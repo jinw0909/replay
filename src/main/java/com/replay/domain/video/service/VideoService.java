@@ -11,6 +11,9 @@ import com.replay.infra.storage.s3.S3Service;
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -228,5 +231,40 @@ public class VideoService {
                                 "영상을 찾을 수 없습니다."
                         )
                 );
+    }
+
+
+    public VideoPageResponse getVideos(
+            String username,
+            int page,
+            int size
+    ) {
+        if (page < 0 || size < 1 || size > 100) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "잘못된 페이지 요청입니다."
+            );
+        }
+
+        User owner = findUser(username);
+
+        PageRequest pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by(
+                        Sort.Order.desc("createdAt"),
+                        Sort.Order.desc("id")
+                )
+        );
+
+        Page<VideoSummaryResponse> result = videoRepository
+                .findByOwner_IdAndStatus(
+                        owner.getId(),
+                        VideoStatus.READY,
+                        pageable
+                )
+                .map(VideoSummaryResponse::from);
+
+        return VideoPageResponse.from(result);
     }
 }

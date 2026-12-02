@@ -62,4 +62,19 @@ public class VideoApiController {
                 .cacheControl(CacheControl.noStore())
                 .body(Map.of("url", url));
     }
+
+    @GetMapping
+    public ResponseEntity<VideoPageResponse> getVideos(
+            Principal principal,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size
+    ) {
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(videoService.getVideos(
+                        principal.getName(),
+                        page,
+                        size
+                ));
+    }
 }

@@ -6,15 +6,19 @@
 <section class="library">
 
   <div class="library-header">
-
     <h1>Library</h1>
 
     <button class="upload-button"
-            type="button"
-            disabled>
+            id="upload-button"
+            type="button">
       + Upload
     </button>
 
+    <input type="file"
+           id="video-input"
+           accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm"
+           multiple
+           hidden>
   </div>
 
   <div class="library-filters">
@@ -23,24 +27,59 @@
     <button class="filter" disabled>Favorites</button>
   </div>
 
-  <div class="empty-state">
+  <div id="upload-queue" class="upload-queue" hidden>
+    <h3>Uploads</h3>
+    <div id="upload-items"></div>
+  </div>
+
+  <p id="library-message" role="status"></p>
+
+  <div id="video-grid" class="video-grid"></div>
+
+  <div class="empty-state" id="empty-state" hidden>
 
     <span class="empty-icon">▷</span>
-
     <h2>No videos yet</h2>
 
-    <p>
-      Your tennis journey starts
-      with your first replay.
-    </p>
+    <p>Your tennis journey starts with your first replay.</p>
 
     <button class="upload-button"
-            type="button"
-            disabled>
+            id="first-upload-button"
+            type="button">
       Upload your first video
     </button>
-
   </div>
+
+  <button class="load-more-button"
+          id="load-more-button"
+          type="button"
+          hidden>
+    Load more
+  </button>
+
+  <dialog id="player-dialog" class="player-dialog">
+
+    <div class="player-header">
+
+      <span id="player-title"></span>
+
+      <form method="dialog">
+        <button class="close-button" type="submit">×</button>
+      </form>
+
+    </div>
+
+    <video id="video-player"
+           controls
+           playsinline
+           preload="metadata">
+    </video>
+
+    <p id="player-message" role="status"></p>
+
+  </dialog>
+
+  <script th:src="@{/js/library.js}" defer></script>
 
 </section>
 
