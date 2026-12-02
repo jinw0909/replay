@@ -17,7 +17,9 @@ public record VideoSummaryResponse(
         boolean favorite,
         LocalDateTime capturedAt,
         LocalDateTime createdAt,
-        String thumbnailUrl
+        String thumbnailUrl,
+
+        String memo
 ) {
 
     public static VideoSummaryResponse from(Video video, String thumbnailUrl) {
@@ -32,7 +34,8 @@ public record VideoSummaryResponse(
                 video.isFavorite(),
                 video.getCapturedAt(),
                 video.getCreatedAt(),
-                thumbnailUrl
+                thumbnailUrl,
+                video.getMemo()
         );
     }
 }
