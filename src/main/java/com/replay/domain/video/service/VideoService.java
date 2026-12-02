@@ -1,0 +1,232 @@
+package com.replay.domain.video.service;
+
+import com.replay.domain.user.entity.User;
+import com.replay.domain.user.repository.UserRepository;
+import com.replay.domain.video.dto.*;
+import com.replay.domain.video.entity.Video;
+import com.replay.domain.video.entity.VideoStatus;
+import com.replay.domain.video.repository.VideoRepository;
+import com.replay.infra.storage.s3.S3Service;
+
+import lombok.RequiredArgsConstructor;
+
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+import software.amazon.awssdk.services.s3.model.HeadObjectResponse;
+import software.amazon.awssdk.services.s3.model.S3Exception;
+import software.amazon.awssdk.services.s3.presigner.model.PresignedPutObjectRequest;
+
+import java.util.Base64;
+import java.util.HashMap;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
+
+@Service
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
+public class VideoService {
+
+    private final VideoRepository videoRepository;
+    private final UserRepository userRepository;
+    private final S3Service s3Service;
+
+    @Transactional
+    public VideoUploadInitResponse initUpload(
+            String username,
+            VideoUploadInitRequest request
+    ) {
+        User owner = findUser(username);
+
+        String sha256 = request.sha256()
+                .toLowerCase(Locale.ROOT);
+
+        Video video = videoRepository
+                .findByOwner_IdAndSha256(owner.getId(), sha256)
+                .orElse(null);
+
+        if (video != null) {
+
+            if (video.getStatus() != VideoStatus.PENDING) {
+                throw new ResponseStatusException(
+                        HttpStatus.CONFLICT,
+                        "이미 등록된 영상입니다."
+                );
+            }
+
+            if (video.getSizeBytes() != request.sizeBytes()
+                    || !video.getContentType()
+                    .equals(request.contentType())) {
+                throw new ResponseStatusException(
+                        HttpStatus.CONFLICT,
+                        "기존 업로드 정보와 일치하지 않습니다."
+                );
+            }
+
+        } else {
+
+            String storageKey = "videos/"
+                    + owner.getId() + "/"
+                    + UUID.randomUUID();
+
+            video = new Video(
+                    owner,
+                    storageKey,
+                    request.originalFilename(),
+                    request.contentType(),
+                    request.sizeBytes(),
+                    sha256
+            );
+
+            try {
+                video = videoRepository.saveAndFlush(video);
+            } catch (DataIntegrityViolationException e) {
+                throw new ResponseStatusException(
+                        HttpStatus.CONFLICT,
+                        "영상 등록 정보가 충돌했습니다."
+                );
+            }
+        }
+
+        PresignedPutObjectRequest presigned =
+                s3Service.presignUpload(
+                        video.getStorageKey(),
+                        video.getContentType(),
+                        video.getSha256()
+                );
+
+        Map<String, List<String>> headers = new HashMap<>();
+
+        presigned.signedHeaders().forEach((name, values) -> {
+            if (!name.equalsIgnoreCase("host")
+                    && !name.equalsIgnoreCase("content-length")) {
+                headers.put(name, values);
+            }
+        });
+
+        return new VideoUploadInitResponse(
+                video.getId(),
+                presigned.url().toString(),
+                headers,
+                presigned.expiration()
+        );
+    }
+
+    @Transactional
+    public void completeUpload(
+            String username,
+            Long videoId,
+            VideoUploadCompleteRequest request
+    ) {
+        Video video = findOwnedVideo(username, videoId);
+
+        if (video.getStatus() == VideoStatus.READY) {
+            return;
+        }
+
+        if (video.getStatus() != VideoStatus.PENDING) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "업로드할 수 없는 상태입니다."
+            );
+        }
+
+        HeadObjectResponse metadata;
+
+        try {
+            metadata = s3Service.getObjectMetadata(
+                    video.getStorageKey()
+            );
+        } catch (S3Exception e) {
+            if (e.statusCode() == 404 || e.statusCode() == 403) {
+                throw new ResponseStatusException(
+                        HttpStatus.CONFLICT,
+                        "업로드된 파일을 확인할 수 없습니다."
+                );
+            }
+            throw e;
+        }
+
+        if (metadata.contentLength() == null
+                || metadata.contentLength() != video.getSizeBytes()) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "파일 크기가 일치하지 않습니다."
+            );
+        }
+
+        if (!Objects.equals(
+                metadata.contentType(),
+                video.getContentType()
+        )) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "파일 형식이 일치하지 않습니다."
+            );
+        }
+
+        String expectedChecksum =
+                Base64.getEncoder().encodeToString(
+                        HexFormat.of().parseHex(video.getSha256())
+                );
+
+        if (!expectedChecksum.equals(metadata.checksumSHA256())) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "파일 체크섬이 일치하지 않습니다."
+            );
+        }
+
+        video.markReady(request.durationMs(), null);
+    }
+
+    public String getPlaybackUrl(
+            String username,
+            Long videoId
+    ) {
+        Video video = findOwnedVideo(username, videoId);
+
+        if (video.getStatus() != VideoStatus.READY) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "아직 재생할 수 없는 영상입니다."
+            );
+        }
+
+        return s3Service.presignPlayback(
+                video.getStorageKey()
+        );
+    }
+
+    private User findUser(String username) {
+        return userRepository.findByUsername(username)
+                .orElseThrow(() ->
+                        new ResponseStatusException(
+                                HttpStatus.UNAUTHORIZED
+                        )
+                );
+    }
+
+    private Video findOwnedVideo(
+            String username,
+            Long videoId
+    ) {
+        User user = findUser(username);
+
+        return videoRepository
+                .findByIdAndOwner_Id(videoId, user.getId())
+                .orElseThrow(() ->
+                        new ResponseStatusException(
+                                HttpStatus.NOT_FOUND,
+                                "영상을 찾을 수 없습니다."
+                        )
+                );
+    }
+}

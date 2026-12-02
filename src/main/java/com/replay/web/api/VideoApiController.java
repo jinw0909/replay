@@ -1,0 +1,65 @@
+package com.replay.web.api;
+
+import com.replay.domain.video.dto.*;
+import com.replay.domain.video.service.VideoService;
+
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+
+import org.springframework.http.CacheControl;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.security.Principal;
+import java.util.Map;
+
+@RestController
+@RequestMapping("/api/videos")
+@RequiredArgsConstructor
+public class VideoApiController {
+
+    private final VideoService videoService;
+
+    @PostMapping("/upload/init")
+    public ResponseEntity<VideoUploadInitResponse> initUpload(
+            Principal principal,
+            @Valid @RequestBody VideoUploadInitRequest request
+    ) {
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(videoService.initUpload(
+                        principal.getName(),
+                        request
+                ));
+    }
+
+    @PostMapping("/{videoId}/upload/complete")
+    public ResponseEntity<Void> completeUpload(
+            Principal principal,
+            @PathVariable Long videoId,
+            @Valid @RequestBody VideoUploadCompleteRequest request
+    ) {
+        videoService.completeUpload(
+                principal.getName(),
+                videoId,
+                request
+        );
+
+        return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/{videoId}/playback")
+    public ResponseEntity<Map<String, String>> playback(
+            Principal principal,
+            @PathVariable Long videoId
+    ) {
+        String url = videoService.getPlaybackUrl(
+                principal.getName(),
+                videoId
+        );
+
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(Map.of("url", url));
+    }
+}
