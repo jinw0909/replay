@@ -1,0 +1,593 @@
+const uploadButton = document.getElementById('upload-button');
+const firstUploadButton = document.getElementById('first-upload-button');
+const videoInput = document.getElementById('video-input');
+const uploadQueue = document.getElementById('upload-queue');
+const uploadItems = document.getElementById('upload-items');
+
+const videoGrid = document.getElementById('video-grid');
+const emptyState = document.getElementById('empty-state');
+const loadMoreButton = document.getElementById('load-more-button');
+const libraryMessage = document.getElementById('library-message');
+
+const playerDialog = document.getElementById('player-dialog');
+const videoPlayer = document.getElementById('video-player');
+const playerTitle = document.getElementById('player-title');
+const playerMessage = document.getElementById('player-message');
+
+const PAGE_SIZE = 20;
+const MAX_FILE_SIZE = 500 * 1024 * 1024;
+
+let nextPage = 0;
+let uploading = false;
+let loading = false;
+let listRequestId = 0;
+let playbackRequestId = 0;
+
+
+/* =========================================================
+   API
+   ========================================================= */
+
+function getCsrfHeaders() {
+
+    const headerName = document.querySelector(
+        'meta[name="_csrf_header"]'
+    )?.content;
+
+    let token = document.querySelector(
+        'meta[name="_csrf"]'
+    )?.content;
+
+    // Local: Spring Security csrf.spa()
+    if (headerName === 'X-XSRF-TOKEN') {
+
+        const cookie = document.cookie
+            .split('; ')
+            .find(value => value.startsWith('XSRF-TOKEN='));
+
+        token = cookie
+            ? decodeURIComponent(cookie.substring('XSRF-TOKEN='.length))
+            : null;
+    }
+
+    if (!headerName || !token) {
+        throw new Error('CSRF token unavailable. Reload the page.');
+    }
+
+    return {
+        [headerName]: token
+    };
+}
+
+async function api(url, options = {}) {
+
+    const method = options.method || 'GET';
+
+    const headers = {
+        'Accept': 'application/json',
+        ...options.headers
+    };
+
+    if (!['GET', 'HEAD'].includes(method.toUpperCase())) {
+        Object.assign(headers, getCsrfHeaders());
+    }
+
+    if (options.body) {
+        headers['Content-Type'] = 'application/json';
+    }
+
+    const response = await fetch(url, {
+        ...options,
+        headers,
+        credentials: 'same-origin',
+        cache: 'no-store'
+    });
+
+    if (response.redirected || response.status === 401) {
+        throw new Error('Session expired. Please sign in again.');
+    }
+
+    if (!response.ok) {
+        const error = new Error(`Request failed (${response.status})`);
+        error.status = response.status;
+        throw error;
+    }
+
+    if (response.status === 204) {
+        return null;
+    }
+
+    return response.json();
+}
+
+
+/* =========================================================
+   Video metadata
+   ========================================================= */
+
+async function calculateSha256(file) {
+
+    const buffer = await file.arrayBuffer();
+
+    const hash = await crypto.subtle.digest(
+        'SHA-256',
+        buffer
+    );
+
+    return Array.from(new Uint8Array(hash))
+        .map(value => value.toString(16).padStart(2, '0'))
+        .join('');
+}
+
+function getContentType(file) {
+
+    const extension = file.name
+        .split('.')
+        .pop()
+        .toLowerCase();
+
+    const types = {
+        mp4: 'video/mp4',
+        mov: 'video/quicktime',
+        webm: 'video/webm'
+    };
+
+    return types[extension] || null;
+}
+
+function getVideoDuration(file) {
+
+    return new Promise(resolve => {
+
+        const video = document.createElement('video');
+        const url = URL.createObjectURL(file);
+
+        let finished = false;
+
+        function finish(duration) {
+
+            if (finished) return;
+
+            finished = true;
+
+            clearTimeout(timer);
+
+            video.removeAttribute('src');
+            video.load();
+
+            URL.revokeObjectURL(url);
+
+            resolve(duration);
+        }
+
+        const timer = setTimeout(() => finish(null), 10000);
+
+        video.preload = 'metadata';
+
+        video.onloadedmetadata = () => {
+
+            const duration = Math.round(video.duration * 1000);
+
+            finish(
+                Number.isFinite(duration) && duration > 0
+                    ? duration
+                    : null
+            );
+        };
+
+        video.onerror = () => finish(null);
+
+        video.src = url;
+    });
+}
+
+
+/* =========================================================
+   Direct S3 upload
+   ========================================================= */
+
+function uploadToS3(file, uploadUrl, headers, onProgress) {
+
+    return new Promise((resolve, reject) => {
+
+        const xhr = new XMLHttpRequest();
+
+        xhr.open('PUT', uploadUrl);
+
+        xhr.timeout = 15 * 60 * 1000;
+
+        for (const [name, values] of Object.entries(headers)) {
+            xhr.setRequestHeader(name, values.join(', '));
+        }
+
+        xhr.upload.onprogress = event => {
+
+            if (event.lengthComputable) {
+
+                const percent = Math.round(
+                    event.loaded / event.total * 100
+                );
+
+                onProgress(percent);
+            }
+        };
+
+        xhr.onload = () => {
+
+            // 412: the same pending object may already exist.
+            if ((xhr.status >= 200 && xhr.status < 300)
+                || xhr.status === 412) {
+
+                resolve();
+
+            } else {
+
+                reject(new Error(`S3 upload failed (${xhr.status})`));
+            }
+        };
+
+        xhr.onerror = () => {
+            reject(new Error('Network error'));
+        };
+
+        xhr.ontimeout = () => {
+            reject(new Error('Upload timed out'));
+        };
+
+        xhr.send(file);
+    });
+}
+
+
+/* =========================================================
+   Upload queue
+   ========================================================= */
+
+function createUploadItem(file) {
+
+    const item = document.createElement('div');
+    item.className = 'upload-item';
+
+    const name = document.createElement('div');
+    name.className = 'upload-name';
+    name.textContent = file.name;
+
+    const status = document.createElement('div');
+    status.className = 'upload-status';
+    status.textContent = 'Waiting';
+
+    const progress = document.createElement('progress');
+    progress.max = 100;
+    progress.value = 0;
+
+    const retry = document.createElement('button');
+    retry.className = 'retry-button';
+    retry.textContent = 'Retry';
+    retry.type = 'button';
+    retry.hidden = true;
+
+    item.append(name, status, progress, retry);
+    uploadItems.append(item);
+
+    return {
+        item,
+        file,
+        status,
+        progress,
+        retry
+    };
+}
+
+function removeUploadItem(job, delay = 0) {
+
+    setTimeout(() => {
+
+        job.item.remove();
+        job.file = null;
+
+        if (uploadItems.childElementCount === 0) {
+            uploadQueue.hidden = true;
+        }
+
+    }, delay);
+}
+
+async function uploadVideo(job) {
+
+    const file = job.file;
+
+    job.retry.hidden = true;
+    job.progress.value = 0;
+    job.item.classList.remove('failed', 'completed');
+
+    try {
+
+        const contentType = getContentType(file);
+
+        if (!contentType) {
+            throw new Error('Unsupported video format');
+        }
+
+        if (file.size <= 0 || file.size > MAX_FILE_SIZE) {
+            throw new Error('Invalid file size (max. 500 MiB)');
+        }
+
+        job.status.textContent = 'Checking video...';
+
+        const sha256 = await calculateSha256(file);
+        const durationMs = await getVideoDuration(file);
+
+        const init = await api('/api/videos/upload/init', {
+            method: 'POST',
+            body: JSON.stringify({
+                originalFilename: file.name,
+                contentType,
+                sizeBytes: file.size,
+                sha256
+            })
+        });
+
+        job.status.textContent = 'Uploading...';
+
+        await uploadToS3(
+            file,
+            init.uploadUrl,
+            init.headers,
+            percent => {
+                job.progress.value = percent;
+                job.status.textContent = `Uploading... ${percent}%`;
+            }
+        );
+
+        job.status.textContent = 'Verifying...';
+
+        await api(
+            `/api/videos/${init.videoId}/upload/complete`,
+            {
+                method: 'POST',
+                body: JSON.stringify({ durationMs })
+            }
+        );
+
+        job.progress.value = 100;
+        job.status.textContent = 'Completed';
+        job.item.classList.add('completed');
+
+        job.file = null;
+
+        removeUploadItem(job, 3000);
+
+    } catch (error) {
+
+        if (error.status === 409) {
+            job.status.textContent =
+                'Already registered or upload conflict';
+        } else {
+            job.status.textContent = error.message;
+        }
+
+        job.item.classList.add('failed');
+        job.retry.hidden = false;
+    }
+}
+
+function setUploading(value) {
+
+    uploading = value;
+
+    uploadButton.disabled = value;
+    firstUploadButton.disabled = value;
+    videoInput.disabled = value;
+
+    document.querySelectorAll('.retry-button')
+        .forEach(button => button.disabled = value);
+}
+
+async function processUploads(jobs) {
+
+    if (uploading) return;
+
+    setUploading(true);
+
+    try {
+
+        // Process one video at a time.
+        for (const job of jobs) {
+            await uploadVideo(job);
+        }
+
+        await loadVideos(true);
+
+    } finally {
+
+        setUploading(false);
+    }
+}
+
+uploadButton.onclick = () => videoInput.click();
+firstUploadButton.onclick = () => videoInput.click();
+
+videoInput.addEventListener('change', async () => {
+
+    const files = Array.from(videoInput.files);
+
+    videoInput.value = '';
+
+    if (!files.length || uploading) return;
+
+    uploadQueue.hidden = false;
+
+    const jobs = files.map(createUploadItem);
+
+    jobs.forEach(job => {
+
+        job.retry.onclick = () => {
+            processUploads([job]);
+        };
+    });
+
+    await processUploads(jobs);
+});
+
+
+/* =========================================================
+   Video library
+   ========================================================= */
+
+function formatDuration(durationMs) {
+
+    if (!durationMs) return '--:--';
+
+    const seconds = Math.floor(durationMs / 1000);
+
+    const minutes = Math.floor(seconds / 60);
+    const remainder = seconds % 60;
+
+    return `${minutes}:${String(remainder).padStart(2, '0')}`;
+}
+
+function renderVideo(video) {
+
+    const card = document.createElement('button');
+    card.className = 'video-card';
+    card.type = 'button';
+
+    const preview = document.createElement('div');
+    preview.className = 'video-preview';
+
+    const playIcon = document.createElement('span');
+    playIcon.className = 'play-icon';
+    playIcon.textContent = '▶';
+
+    const duration = document.createElement('span');
+    duration.className = 'video-duration';
+    duration.textContent = formatDuration(video.durationMs);
+
+    preview.append(playIcon, duration);
+
+    const filename = document.createElement('div');
+    filename.className = 'video-filename';
+    filename.textContent = video.originalFilename;
+
+    const meta = document.createElement('div');
+    meta.className = 'video-meta';
+
+    const category = video.category || 'Unsorted';
+
+    const date = new Date(
+        video.capturedAt || video.createdAt
+    ).toLocaleDateString();
+
+    meta.textContent = `${category} · ${date}`;
+
+    card.append(preview, filename, meta);
+
+    card.onclick = () => openVideo(video);
+
+    videoGrid.append(card);
+}
+
+async function loadVideos(reset = false) {
+
+    if (loading && !reset) return;
+
+    loading = true;
+    loadMoreButton.disabled = true;
+
+    const requestId = ++listRequestId;
+    const page = reset ? 0 : nextPage;
+
+    libraryMessage.textContent = 'Loading...';
+
+    try {
+
+        const result = await api(
+            `/api/videos?page=${page}&size=${PAGE_SIZE}`
+        );
+
+        if (requestId !== listRequestId) return;
+
+        if (reset) {
+            videoGrid.replaceChildren();
+        }
+
+        result.items.forEach(renderVideo);
+
+        nextPage = page + 1;
+
+        emptyState.hidden = result.totalElements > 0;
+
+        loadMoreButton.hidden = !result.hasNext;
+
+        libraryMessage.textContent = '';
+
+    } catch (error) {
+
+        if (requestId === listRequestId) {
+            libraryMessage.textContent = error.message;
+        }
+
+    } finally {
+
+        if (requestId === listRequestId) {
+            loading = false;
+            loadMoreButton.disabled = false;
+        }
+    }
+}
+
+loadMoreButton.onclick = () => loadVideos();
+
+
+/* =========================================================
+   Video player
+   ========================================================= */
+
+async function openVideo(video) {
+
+    const requestId = ++playbackRequestId;
+
+    playerTitle.textContent = video.originalFilename;
+    playerMessage.textContent = 'Loading...';
+
+    if (!playerDialog.open) {
+        playerDialog.showModal();
+    }
+
+    try {
+
+        const result = await api(
+            `/api/videos/${video.id}/playback`
+        );
+
+        if (requestId !== playbackRequestId
+            || !playerDialog.open) return;
+
+        videoPlayer.src = result.url;
+        videoPlayer.load();
+
+        playerMessage.textContent = '';
+
+    } catch (error) {
+
+        if (requestId === playbackRequestId) {
+            playerMessage.textContent = error.message;
+        }
+    }
+}
+
+playerDialog.addEventListener('close', () => {
+
+    playbackRequestId++;
+
+    videoPlayer.pause();
+    videoPlayer.removeAttribute('src');
+    videoPlayer.load();
+});
+
+
+/* =========================================================
+   Initialize
+   ========================================================= */
+
+loadVideos(true);
