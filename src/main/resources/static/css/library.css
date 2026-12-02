@@ -330,3 +330,30 @@
         padding: 10px;
     }
 }
+
+/* Video player actions */
+
+.player-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 16px;
+}
+
+.delete-video-button {
+    padding: 10px 16px;
+
+    border: 1px solid #784747;
+    border-radius: 8px;
+
+    background: transparent;
+    color: #f87171;
+
+    font-size: 13px;
+    font-weight: 600;
+
+    transition: background 0.15s;
+}
+
+.delete-video-button:not(:disabled):hover {
+    background: rgba(248, 113, 113, 0.1);
+}

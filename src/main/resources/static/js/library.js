@@ -14,6 +14,8 @@ const videoPlayer = document.getElementById('video-player');
 const playerTitle = document.getElementById('player-title');
 const playerMessage = document.getElementById('player-message');
 
+const deleteVideoButton= document.getElementById('delete-video-button');
+
 const PAGE_SIZE = 20;
 const MAX_FILE_SIZE = 500 * 1024 * 1024;
 
@@ -546,6 +548,51 @@ loadMoreButton.onclick = () => loadVideos();
 async function openVideo(video) {
 
     const requestId = ++playbackRequestId;
+
+    deleteVideoButton.disabled = false;
+
+    deleteVideoButton.onclick = async () => {
+
+        const confirmed = window.confirm(
+            `Delete "${video.originalFilename}"?\n\n` +
+            'This action cannot be undone.'
+        );
+
+        if (!confirmed) return;
+
+        deleteVideoButton.disabled = true;
+
+        playerMessage.textContent = 'Deleting...';
+
+        try {
+
+            await api(`/api/videos/${video.id}`, {
+                method: 'DELETE'
+            });
+
+            if (requestId === playbackRequestId
+                && playerDialog.open) {
+
+                playerDialog.close();
+            }
+
+            await loadVideos(true);
+
+        } catch (error) {
+
+            if (requestId === playbackRequestId) {
+                playerMessage.textContent = error.message;
+            } else {
+                libraryMessage.textContent = error.message;
+            }
+
+        } finally {
+
+            if (requestId === playbackRequestId) {
+                deleteVideoButton.disabled = false;
+            }
+        }
+    };
 
     playerTitle.textContent = video.originalFilename;
     playerMessage.textContent = 'Loading...';
