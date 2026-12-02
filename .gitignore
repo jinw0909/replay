@@ -35,3 +35,13 @@ out/
 
 ### VS Code ###
 .vscode/
+
+# Secrets
+.env
+.env.*
+*.env
+*.pem
+*.key
+
+# Private local configuration
+application-secret.properties

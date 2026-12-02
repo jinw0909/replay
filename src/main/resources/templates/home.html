@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('Library', 'library', ~{::section})}">
+
+<section class="library">
+
+  <div class="library-header">
+
+    <h1>Library</h1>
+
+    <button class="upload-button"
+            type="button"
+            disabled>
+      + Upload
+    </button>
+
+  </div>
+
+  <div class="library-filters">
+    <button class="filter active">All</button>
+    <button class="filter" disabled>Unsorted</button>
+    <button class="filter" disabled>Favorites</button>
+  </div>
+
+  <div class="empty-state">
+
+    <span class="empty-icon">▷</span>
+
+    <h2>No videos yet</h2>
+
+    <p>
+      Your tennis journey starts
+      with your first replay.
+    </p>
+
+    <button class="upload-button"
+            type="button"
+            disabled>
+      Upload your first video
+    </button>
+
+  </div>
+
+</section>
+
+</html>

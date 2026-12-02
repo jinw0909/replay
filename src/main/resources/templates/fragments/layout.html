@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en"
+      xmlns:th="http://www.thymeleaf.org"
+      th:fragment="layout(title, activeMenu, content)">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1">
+
+  <title th:text="${title + ' | re:play'}">re:play</title>
+
+  <link rel="stylesheet" th:href="@{/css/common.css}">
+  <link rel="stylesheet" th:href="@{/css/library.css}">
+</head>
+
+<body>
+
+<header class="app-header">
+  <a th:href="@{/}" class="brand">re:play</a>
+
+  <form th:action="@{/logout}" method="post">
+    <button class="logout-button" type="submit">
+      Sign out
+    </button>
+  </form>
+</header>
+
+<div class="app-layout">
+
+  <nav class="app-nav">
+
+    <a th:href="@{/}"
+       class="nav-item"
+       th:classappend="${activeMenu == 'library' ? 'active' : ''}">
+      Library
+    </a>
+
+    <button class="nav-item" disabled>
+      Training
+    </button>
+
+    <button class="nav-item" disabled>
+      Progress
+    </button>
+
+    <button class="nav-item" disabled>
+      Settings
+    </button>
+
+  </nav>
+
+  <main class="app-content">
+    <th:block th:replace="${content}"></th:block>
+  </main>
+
+</div>
+
+</body>
+</html>
