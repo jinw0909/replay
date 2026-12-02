@@ -1,22 +1,47 @@
 <!DOCTYPE html>
-<html lang="ko" xmlns:th="http://www.thymeleaf.org">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>re:play</title>
-</head>
-<body>
+<html lang="en"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('Library', 'library', ~{::section})}">
 
-<h1>re:play</h1>
-<p>Watch yourself. Play better.</p>
+<section class="library">
 
-<p>
-  Welcome, <span th:text="${username}"></span>
-</p>
+  <div class="library-header">
 
-<form th:action="@{/logout}" method="post">
-  <button type="submit">Logout</button>
-</form>
+    <h1>Library</h1>
 
-</body>
+    <button class="upload-button"
+            type="button"
+            disabled>
+      + Upload
+    </button>
+
+  </div>
+
+  <div class="library-filters">
+    <button class="filter active">All</button>
+    <button class="filter" disabled>Unsorted</button>
+    <button class="filter" disabled>Favorites</button>
+  </div>
+
+  <div class="empty-state">
+
+    <span class="empty-icon">▷</span>
+
+    <h2>No videos yet</h2>
+
+    <p>
+      Your tennis journey starts
+      with your first replay.
+    </p>
+
+    <button class="upload-button"
+            type="button"
+            disabled>
+      Upload your first video
+    </button>
+
+  </div>
+
+</section>
+
 </html>
