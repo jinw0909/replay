@@ -1,0 +1,146 @@
+package com.replay.web.api;
+
+import com.replay.domain.video.dto.*;
+import com.replay.domain.video.entity.VideoCategory;
+import com.replay.domain.video.service.VideoService;
+
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+
+import org.springframework.http.CacheControl;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.security.Principal;
+import java.util.Map;
+
+@RestController
+@RequestMapping("/api/videos")
+@RequiredArgsConstructor
+public class VideoApiController {
+
+    private final VideoService videoService;
+
+    @PostMapping("/upload/init")
+    public ResponseEntity<VideoUploadInitResponse> initUpload(
+            Principal principal,
+            @Valid @RequestBody VideoUploadInitRequest request
+    ) {
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(videoService.initUpload(
+                        principal.getName(),
+                        request
+                ));
+    }
+
+    @PostMapping("/{videoId}/upload/complete")
+    public ResponseEntity<Void> completeUpload(
+            Principal principal,
+            @PathVariable Long videoId,
+            @Valid @RequestBody VideoUploadCompleteRequest request
+    ) {
+        videoService.completeUpload(
+                principal.getName(),
+                videoId,
+                request
+        );
+
+        return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/{videoId}/playback")
+    public ResponseEntity<Map<String, String>> playback(
+            Principal principal,
+            @PathVariable Long videoId
+    ) {
+        String url = videoService.getPlaybackUrl(
+                principal.getName(),
+                videoId
+        );
+
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(Map.of("url", url));
+    }
+
+    @GetMapping
+    public ResponseEntity<VideoPageResponse> getVideos(
+            Principal principal,
+
+            @RequestParam(defaultValue = "0")
+            int page,
+
+            @RequestParam(defaultValue = "20")
+            int size,
+
+            @RequestParam(required = false)
+            VideoCategory category,
+
+            @RequestParam(defaultValue = "false")
+            boolean unsorted,
+
+            @RequestParam(defaultValue = "false")
+            boolean favorite
+    ) {
+
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(videoService.getVideos(
+                        principal.getName(),
+                        page,
+                        size,
+                        category,
+                        unsorted,
+                        favorite
+                ));
+    }
+
+    @DeleteMapping("/{videoId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteVideo(
+            @PathVariable Long videoId,
+            Principal principal
+    ) {
+        videoService.deleteVideo(
+                principal.getName(),
+                videoId
+        );
+    }
+
+    @PostMapping(
+            value = "/{videoId}/thumbnail",
+            consumes = MediaType.MULTIPART_FORM_DATA_VALUE
+    )
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void uploadThumbnail(
+            @PathVariable Long videoId,
+            @RequestParam("file") MultipartFile file,
+            Principal principal
+    ) {
+
+        videoService.uploadThumbnail(
+                principal.getName(),
+                videoId,
+                file
+        );
+    }
+
+    @PutMapping("/{videoId}/metadata")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void updateMetadata(
+            Principal principal,
+            @PathVariable Long videoId,
+            @Valid @RequestBody VideoMetadataUpdateRequest request
+    ) {
+
+        videoService.updateMetadata(
+                principal.getName(),
+                videoId,
+                request
+        );
+    }
+}

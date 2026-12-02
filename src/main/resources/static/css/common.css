@@ -44,6 +44,18 @@ button:disabled {
     opacity: 0.45;
 }
 
+button,
+a,
+input,
+select,
+textarea {
+    -webkit-tap-highlight-color: transparent;
+}
+
+button:not(:disabled):active {
+    opacity: 0.75;
+}
+
 /* Header */
 
 .app-header {

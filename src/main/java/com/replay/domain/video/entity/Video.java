@@ -127,4 +127,8 @@ public class Video {
     public void changeCapturedAt(LocalDateTime capturedAt) {
         this.capturedAt = capturedAt;
     }
+
+    public void changeThumbnailKey(String thumbnailKey) {
+        this.thumbnailKey = thumbnailKey;
+    }
 }
