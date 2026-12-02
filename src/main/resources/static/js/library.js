@@ -74,7 +74,9 @@ async function api(url, options = {}) {
         Object.assign(headers, getCsrfHeaders());
     }
 
-    if (options.body) {
+    if (options.body
+        && !(options.body instanceof FormData)) {
+
         headers['Content-Type'] = 'application/json';
     }
 
@@ -183,6 +185,135 @@ function getVideoDuration(file) {
     });
 }
 
+function generateThumbnail(file) {
+
+    return new Promise(resolve => {
+
+        const video = document.createElement('video');
+        const url = URL.createObjectURL(file);
+
+        let finished = false;
+        let capturing = false;
+
+        function finish(blob) {
+
+            if (finished) return;
+
+            finished = true;
+
+            clearTimeout(timer);
+
+            video.onloadedmetadata = null;
+            video.onseeked = null;
+            video.onerror = null;
+
+            video.removeAttribute('src');
+            video.load();
+
+            URL.revokeObjectURL(url);
+
+            resolve(blob);
+        }
+
+        const timer = setTimeout(
+            () => finish(null),
+            15000
+        );
+
+        video.preload = 'auto';
+        video.muted = true;
+        video.playsInline = true;
+
+        video.onloadedmetadata = () => {
+
+            if (!Number.isFinite(video.duration)
+                || video.duration <= 0) {
+
+                finish(null);
+                return;
+            }
+
+            // Capture at 25% of the video.
+            video.currentTime = video.duration * 0.25;
+        };
+
+        video.onseeked = () => {
+
+            if (finished || capturing) return;
+
+            capturing = true;
+
+            try {
+
+                const width = video.videoWidth;
+                const height = video.videoHeight;
+
+                if (!width || !height) {
+                    finish(null);
+                    return;
+                }
+
+                const scale = Math.min(
+                    1,
+                    480 / Math.max(width, height)
+                );
+
+                const canvas = document.createElement('canvas');
+
+                canvas.width = Math.max(
+                    1,
+                    Math.round(width * scale)
+                );
+
+                canvas.height = Math.max(
+                    1,
+                    Math.round(height * scale)
+                );
+
+                const context = canvas.getContext('2d');
+
+                context.drawImage(
+                    video,
+                    0,
+                    0,
+                    canvas.width,
+                    canvas.height
+                );
+
+                canvas.toBlob(
+                    blob => finish(blob),
+                    'image/jpeg',
+                    0.8
+                );
+
+            } catch (error) {
+                finish(null);
+            }
+        };
+
+        video.onerror = () => finish(null);
+
+        video.src = url;
+    });
+}
+
+async function uploadThumbnail(videoId, blob) {
+
+    if (!blob) return;
+
+    const formData = new FormData();
+
+    formData.append(
+        'file',
+        blob,
+        'thumbnail.jpg'
+    );
+
+    await api(`/api/videos/${videoId}/thumbnail`, {
+        method: 'POST',
+        body: formData
+    });
+}
 
 /* =========================================================
    Direct S3 upload
@@ -351,6 +482,24 @@ async function uploadVideo(job) {
             }
         );
 
+        job.status.textContent = 'Creating thumbnail...';
+
+        try {
+
+            const thumbnail = await generateThumbnail(file);
+
+            if (thumbnail) {
+                await uploadThumbnail(
+                    init.videoId,
+                    thumbnail
+                );
+            }
+
+        } catch (error) {
+
+            console.warn('Thumbnail generation failed', error);
+        }
+
         job.progress.value = 100;
         job.status.textContent = 'Completed';
         job.item.classList.add('completed');
@@ -467,6 +616,27 @@ function renderVideo(video) {
 
     preview.append(playIcon, duration);
 
+    if (video.thumbnailUrl) {
+
+        const image = document.createElement('img');
+
+        image.className = 'video-thumbnail';
+        image.alt = '';
+        image.loading = 'lazy';
+        image.decoding = 'async';
+
+        image.onload = () => {
+            preview.classList.add('has-thumbnail');
+        };
+
+        image.onerror = () => {
+            image.remove();
+        };
+
+        preview.prepend(image);
+
+        image.src = video.thumbnailUrl;
+    }
     const filename = document.createElement('div');
     filename.className = 'video-filename';
     filename.textContent = video.originalFilename;

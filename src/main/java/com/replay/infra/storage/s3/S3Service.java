@@ -2,6 +2,7 @@ package com.replay.infra.storage.s3;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.*;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
@@ -89,5 +90,21 @@ public class S3Service {
                 HexFormat.of().parseHex(sha256)
         );
     }
+
+    public void uploadThumbnail(String key, byte[] bytes) {
+
+        PutObjectRequest request = PutObjectRequest.builder()
+                .bucket(properties.bucket())
+                .key(key)
+                .contentType("image/jpeg")
+                .build();
+
+        s3Client.putObject(
+                request,
+                RequestBody.fromBytes(bytes)
+        );
+    }
+
+
 
 }

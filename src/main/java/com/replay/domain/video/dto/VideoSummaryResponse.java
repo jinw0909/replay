@@ -16,10 +16,11 @@ public record VideoSummaryResponse(
         VideoVisibility visibility,
         boolean favorite,
         LocalDateTime capturedAt,
-        LocalDateTime createdAt
+        LocalDateTime createdAt,
+        String thumbnailUrl
 ) {
 
-    public static VideoSummaryResponse from(Video video) {
+    public static VideoSummaryResponse from(Video video, String thumbnailUrl) {
         return new VideoSummaryResponse(
                 video.getId(),
                 video.getOriginalFilename(),
@@ -30,7 +31,8 @@ public record VideoSummaryResponse(
                 video.getVisibility(),
                 video.isFavorite(),
                 video.getCapturedAt(),
-                video.getCreatedAt()
+                video.getCreatedAt(),
+                thumbnailUrl
         );
     }
 }
