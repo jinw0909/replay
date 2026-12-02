@@ -8,8 +8,10 @@ import lombok.RequiredArgsConstructor;
 
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.security.Principal;
 import java.util.Map;
@@ -88,6 +90,24 @@ public class VideoApiController {
         videoService.deleteVideo(
                 principal.getName(),
                 videoId
+        );
+    }
+
+    @PostMapping(
+            value = "/{videoId}/thumbnail",
+            consumes = MediaType.MULTIPART_FORM_DATA_VALUE
+    )
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void uploadThumbnail(
+            @PathVariable Long videoId,
+            @RequestParam("file") MultipartFile file,
+            Principal principal
+    ) {
+
+        videoService.uploadThumbnail(
+                principal.getName(),
+                videoId,
+                file
         );
     }
 }

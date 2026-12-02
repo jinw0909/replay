@@ -17,12 +17,18 @@ import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
 import software.amazon.awssdk.services.s3.model.HeadObjectResponse;
 import software.amazon.awssdk.services.s3.model.S3Exception;
 import software.amazon.awssdk.services.s3.presigner.model.PresignedPutObjectRequest;
 
+import javax.imageio.ImageIO;
+import javax.imageio.ImageReader;
+import javax.imageio.stream.ImageInputStream;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
 import java.util.Base64;
 import java.util.HashMap;
 import java.util.HexFormat;
@@ -263,7 +269,14 @@ public class VideoService {
                         VideoStatus.READY,
                         pageable
                 )
-                .map(VideoSummaryResponse::from);
+                .map(video -> VideoSummaryResponse.from(
+                        video,
+                        video.getThumbnailKey() == null
+                                ? null
+                                : s3Service.presignPlayback(
+                                video.getThumbnailKey()
+                        )
+                ));
 
         return VideoPageResponse.from(result);
     }
@@ -298,4 +311,105 @@ public class VideoService {
 
         videoRepository.delete(video);
     }
+
+
+    @Transactional
+    public void uploadThumbnail(
+            String username,
+            Long videoId,
+            MultipartFile file
+    ) {
+
+        User owner = userRepository.findByUsername(username)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.UNAUTHORIZED
+                ));
+
+        Video video = videoRepository
+                .findByIdAndOwner_Id(videoId, owner.getId())
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Video not found"
+                ));
+
+        if (video.getStatus() != VideoStatus.READY) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Video is not ready"
+            );
+        }
+
+        if (file.isEmpty() || file.getSize() > 512 * 1024) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Invalid thumbnail size"
+            );
+        }
+
+        try {
+
+            byte[] bytes = file.getBytes();
+
+            validateThumbnail(bytes);
+
+            String thumbnailKey = "thumbnails/"
+                    + owner.getId()
+                    + "/"
+                    + videoId
+                    + ".jpg";
+
+            s3Service.uploadThumbnail(thumbnailKey, bytes);
+
+            video.changeThumbnailKey(thumbnailKey);
+
+        } catch (IOException e) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Invalid thumbnail",
+                    e
+            );
+        }
+    }
+
+    private void validateThumbnail(byte[] bytes) throws IOException {
+
+        try (ImageInputStream input = ImageIO.createImageInputStream(
+                new ByteArrayInputStream(bytes)
+        )) {
+
+            if (input == null) {
+                throw new IOException("Invalid image");
+            }
+
+            var readers = ImageIO.getImageReaders(input);
+
+            if (!readers.hasNext()) {
+                throw new IOException("Invalid image");
+            }
+
+            ImageReader reader = readers.next();
+
+            try {
+
+                reader.setInput(input);
+
+                if (!"JPEG".equalsIgnoreCase(reader.getFormatName())) {
+                    throw new IOException("JPEG required");
+                }
+
+                if (reader.getWidth(0) > 480
+                        || reader.getHeight(0) > 480) {
+
+                    throw new IOException("Image is too large");
+                }
+
+                reader.read(0);
+
+            } finally {
+                reader.dispose();
+            }
+        }
+    }
+
 }
