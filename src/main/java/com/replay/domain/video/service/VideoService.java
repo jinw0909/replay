@@ -267,4 +267,35 @@ public class VideoService {
 
         return VideoPageResponse.from(result);
     }
+
+    @Transactional
+    public void deleteVideo(String username, Long videoId) {
+
+        User owner = userRepository.findByUsername(username)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.UNAUTHORIZED
+                ));
+
+        Video video = videoRepository
+                .findByIdAndOwner_Id(videoId, owner.getId())
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Video not found"
+                ));
+
+        if (video.getStatus() != VideoStatus.READY) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Video is not ready"
+            );
+        }
+
+        if (video.getThumbnailKey() != null) {
+            s3Service.deleteObject(video.getThumbnailKey());
+        }
+
+        s3Service.deleteObject(video.getStorageKey());
+
+        videoRepository.delete(video);
+    }
 }

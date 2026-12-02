@@ -7,6 +7,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.http.CacheControl;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -76,5 +77,17 @@ public class VideoApiController {
                         page,
                         size
                 ));
+    }
+
+    @DeleteMapping("/{videoId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteVideo(
+            @PathVariable Long videoId,
+            Principal principal
+    ) {
+        videoService.deleteVideo(
+                principal.getName(),
+                videoId
+        );
     }
 }
