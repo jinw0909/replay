@@ -1,6 +1,7 @@
 package com.replay.web.api;
 
 import com.replay.domain.video.dto.*;
+import com.replay.domain.video.entity.VideoCategory;
 import com.replay.domain.video.service.VideoService;
 
 import jakarta.validation.Valid;
@@ -69,15 +70,32 @@ public class VideoApiController {
     @GetMapping
     public ResponseEntity<VideoPageResponse> getVideos(
             Principal principal,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size
+
+            @RequestParam(defaultValue = "0")
+            int page,
+
+            @RequestParam(defaultValue = "20")
+            int size,
+
+            @RequestParam(required = false)
+            VideoCategory category,
+
+            @RequestParam(defaultValue = "false")
+            boolean unsorted,
+
+            @RequestParam(defaultValue = "false")
+            boolean favorite
     ) {
+
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
                 .body(videoService.getVideos(
                         principal.getName(),
                         page,
-                        size
+                        size,
+                        category,
+                        unsorted,
+                        favorite
                 ));
     }
 
@@ -108,6 +126,21 @@ public class VideoApiController {
                 principal.getName(),
                 videoId,
                 file
+        );
+    }
+
+    @PutMapping("/{videoId}/metadata")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void updateMetadata(
+            Principal principal,
+            @PathVariable Long videoId,
+            @Valid @RequestBody VideoMetadataUpdateRequest request
+    ) {
+
+        videoService.updateMetadata(
+                principal.getName(),
+                videoId,
+                request
         );
     }
 }

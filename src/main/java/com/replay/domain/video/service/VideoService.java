@@ -4,6 +4,7 @@ import com.replay.domain.user.entity.User;
 import com.replay.domain.user.repository.UserRepository;
 import com.replay.domain.video.dto.*;
 import com.replay.domain.video.entity.Video;
+import com.replay.domain.video.entity.VideoCategory;
 import com.replay.domain.video.entity.VideoStatus;
 import com.replay.domain.video.repository.VideoRepository;
 import com.replay.infra.storage.s3.S3Service;
@@ -243,12 +244,23 @@ public class VideoService {
     public VideoPageResponse getVideos(
             String username,
             int page,
-            int size
+            int size,
+            VideoCategory category,
+            boolean unsorted,
+            boolean favorite
     ) {
+
         if (page < 0 || size < 1 || size > 100) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
                     "잘못된 페이지 요청입니다."
+            );
+        }
+
+        if (category != null && unsorted) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "카테고리와 미분류 조건을 함께 사용할 수 없습니다."
             );
         }
 
@@ -264,9 +276,12 @@ public class VideoService {
         );
 
         Page<VideoSummaryResponse> result = videoRepository
-                .findByOwner_IdAndStatus(
+                .findLibraryVideos(
                         owner.getId(),
                         VideoStatus.READY,
+                        category,
+                        unsorted,
+                        favorite,
                         pageable
                 )
                 .map(video -> VideoSummaryResponse.from(
@@ -410,6 +425,38 @@ public class VideoService {
                 reader.dispose();
             }
         }
+    }
+
+    @Transactional
+    public void updateMetadata(
+            String username,
+            Long videoId,
+            VideoMetadataUpdateRequest request
+    ) {
+
+        Video video = findOwnedVideo(username, videoId);
+
+        if (video.getStatus() != VideoStatus.READY) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "수정할 수 없는 영상입니다."
+            );
+        }
+
+        String memo = request.memo();
+
+        if (memo != null) {
+            memo = memo.strip();
+
+            if (memo.isEmpty()) {
+                memo = null;
+            }
+        }
+
+        video.changeCategory(request.category());
+        video.changeFavorite(request.favorite());
+        video.changeMemo(memo);
+        video.changeCapturedAt(request.capturedAt());
     }
 
 }

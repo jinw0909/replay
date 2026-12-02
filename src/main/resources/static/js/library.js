@@ -16,6 +16,28 @@ const playerMessage = document.getElementById('player-message');
 
 const deleteVideoButton= document.getElementById('delete-video-button');
 
+const filterAll = document.getElementById('filter-all');
+const filterUnsorted = document.getElementById('filter-unsorted');
+const filterFavorites = document.getElementById('filter-favorites');
+const filterCategory = document.getElementById('filter-category');
+
+const metadataForm = document.getElementById('video-metadata-form');
+const metadataFields = document.getElementById('metadata-fields');
+
+const metadataCategory = document.getElementById('metadata-category');
+const metadataFavorite = document.getElementById('metadata-favorite');
+const metadataCapturedAt = document.getElementById('metadata-captured-at');
+const metadataMemo = document.getElementById('metadata-memo');
+const metadataMessage = document.getElementById('metadata-message');
+
+const metadataEditButton = document.getElementById('metadata-edit-button');
+
+const metadataCancelButton = document.getElementById('metadata-cancel-button');
+
+const playerCloseButton = playerDialog.querySelector('.close-button');
+
+
+
 const PAGE_SIZE = 20;
 const MAX_FILE_SIZE = 500 * 1024 * 1024;
 
@@ -24,6 +46,24 @@ let uploading = false;
 let loading = false;
 let listRequestId = 0;
 let playbackRequestId = 0;
+let selectedCategory = '';
+let favoritesOnly = false;
+let playerMutationInProgress = false;
+let metadataEditing = false;
+
+const VIDEO_CATEGORIES = [
+    'FOREHAND',
+    'BACKHAND',
+    'SERVE',
+    'RETURN',
+    'VOLLEY',
+    'SLICE',
+    'SMASH',
+    'FOOTWORK',
+    'RALLY',
+    'MATCH',
+    'OTHER'
+];
 
 
 /* =========================================================
@@ -585,6 +625,97 @@ videoInput.addEventListener('change', async () => {
    Video library
    ========================================================= */
 
+function formatCategory(category) {
+
+    if (!category) return 'Unsorted';
+
+    return category.charAt(0)
+        + category.slice(1).toLowerCase();
+}
+
+function initializeCategoryOptions() {
+
+    for (const category of VIDEO_CATEGORIES) {
+
+        filterCategory.add(
+            new Option(formatCategory(category), category)
+        );
+
+        metadataCategory.add(
+            new Option(formatCategory(category), category)
+        );
+    }
+}
+
+function setFilterActive(button, active) {
+
+    button.classList.toggle('active', active);
+
+    button.setAttribute(
+        'aria-pressed',
+        String(active)
+    );
+}
+
+function updateFilterUI() {
+
+    setFilterActive(
+        filterAll,
+        !selectedCategory && !favoritesOnly
+    );
+
+    setFilterActive(
+        filterUnsorted,
+        selectedCategory === 'UNSORTED'
+    );
+
+    setFilterActive(
+        filterFavorites,
+        favoritesOnly
+    );
+
+    filterCategory.value = selectedCategory;
+}
+
+function applyFilters() {
+
+    updateFilterUI();
+
+    loadVideos(true);
+}
+
+filterAll.onclick = () => {
+
+    selectedCategory = '';
+    favoritesOnly = false;
+
+    applyFilters();
+};
+
+filterUnsorted.onclick = () => {
+
+    selectedCategory =
+        selectedCategory === 'UNSORTED'
+            ? ''
+            : 'UNSORTED';
+
+    applyFilters();
+};
+
+filterFavorites.onclick = () => {
+
+    favoritesOnly = !favoritesOnly;
+
+    applyFilters();
+};
+
+filterCategory.onchange = () => {
+
+    selectedCategory = filterCategory.value;
+
+    applyFilters();
+};
+
 function formatDuration(durationMs) {
 
     if (!durationMs) return '--:--';
@@ -616,6 +747,17 @@ function renderVideo(video) {
 
     preview.append(playIcon, duration);
 
+    if (video.favorite) {
+
+        const favoriteBadge = document.createElement('span');
+
+        favoriteBadge.className = 'video-favorite';
+        favoriteBadge.textContent = '★';
+        favoriteBadge.setAttribute('aria-label', 'Favorite');
+
+        preview.append(favoriteBadge);
+    }
+
     if (video.thumbnailUrl) {
 
         const image = document.createElement('img');
@@ -644,7 +786,7 @@ function renderVideo(video) {
     const meta = document.createElement('div');
     meta.className = 'video-meta';
 
-    const category = video.category || 'Unsorted';
+    const category = formatCategory(video.category);
 
     const date = new Date(
         video.capturedAt || video.createdAt
@@ -669,25 +811,64 @@ async function loadVideos(reset = false) {
     const requestId = ++listRequestId;
     const page = reset ? 0 : nextPage;
 
+    if (reset) {
+
+        nextPage = 0;
+
+        videoGrid.replaceChildren();
+
+        emptyState.hidden = true;
+        loadMoreButton.hidden = true;
+    }
+
     libraryMessage.textContent = 'Loading...';
+
+    const params = new URLSearchParams({
+        page: String(page),
+        size: String(PAGE_SIZE)
+    });
+
+    if (selectedCategory === 'UNSORTED') {
+
+        params.set('unsorted', 'true');
+
+    } else if (selectedCategory) {
+
+        params.set('category', selectedCategory);
+    }
+
+    if (favoritesOnly) {
+        params.set('favorite', 'true');
+    }
 
     try {
 
         const result = await api(
-            `/api/videos?page=${page}&size=${PAGE_SIZE}`
+            `/api/videos?${params.toString()}`
         );
 
         if (requestId !== listRequestId) return;
-
-        if (reset) {
-            videoGrid.replaceChildren();
-        }
 
         result.items.forEach(renderVideo);
 
         nextPage = page + 1;
 
+        const filtered =
+            Boolean(selectedCategory) || favoritesOnly;
+
         emptyState.hidden = result.totalElements > 0;
+
+        emptyState.querySelector('h2').textContent =
+            filtered
+                ? 'No matching videos'
+                : 'No videos yet';
+
+        emptyState.querySelector('p').textContent =
+            filtered
+                ? 'Try another filter.'
+                : 'Your tennis journey starts with your first replay.';
+
+        firstUploadButton.hidden = filtered;
 
         loadMoreButton.hidden = !result.hasNext;
 
@@ -702,6 +883,7 @@ async function loadVideos(reset = false) {
     } finally {
 
         if (requestId === listRequestId) {
+
             loading = false;
             loadMoreButton.disabled = false;
         }
@@ -715,13 +897,157 @@ loadMoreButton.onclick = () => loadVideos();
    Video player
    ========================================================= */
 
+function populateMetadata(video) {
+
+    metadataCategory.value = video.category || '';
+
+    metadataFavorite.checked = video.favorite;
+
+    metadataCapturedAt.value = video.capturedAt
+        ? video.capturedAt.slice(0, 19)
+        : '';
+
+    metadataMemo.value = video.memo || '';
+
+    metadataMessage.textContent = '';
+}
+function setPlayerBusy(value) {
+
+    playerMutationInProgress = value;
+
+    deleteVideoButton.disabled = value;
+    playerCloseButton.disabled = value;
+
+    updateMetadataEditingUI();
+}
+
+function updateMetadataEditingUI() {
+
+    metadataFields.disabled =
+        !metadataEditing || playerMutationInProgress;
+
+    metadataEditButton.textContent =
+        metadataEditing ? 'Save changes' : 'Edit';
+
+    metadataEditButton.classList.toggle(
+        'save-button',
+        metadataEditing
+    );
+
+    metadataCancelButton.hidden = !metadataEditing;
+
+    metadataEditButton.disabled =
+        playerMutationInProgress;
+
+    metadataCancelButton.disabled =
+        playerMutationInProgress;
+
+    metadataForm.classList.toggle(
+        'editing',
+        metadataEditing
+    );
+}
+
+function setMetadataEditing(value) {
+
+    metadataEditing = value;
+
+    updateMetadataEditingUI();
+}
+
+async function saveMetadata(video) {
+
+    if (playerMutationInProgress || !metadataEditing) {
+        return;
+    }
+
+    const request = {
+
+        category: metadataCategory.value || null,
+
+        favorite: metadataFavorite.checked,
+
+        memo: metadataMemo.value.trim() || null,
+
+        capturedAt: metadataCapturedAt.value || null
+    };
+
+    setPlayerBusy(true);
+
+    metadataMessage.textContent = 'Saving...';
+
+    try {
+
+        await api(`/api/videos/${video.id}/metadata`, {
+
+            method: 'PUT',
+
+            body: JSON.stringify(request)
+        });
+
+        Object.assign(video, request);
+
+        setMetadataEditing(false);
+
+        metadataMessage.textContent = 'Saved';
+
+        await loadVideos(true);
+
+    } catch (error) {
+
+        metadataMessage.textContent = error.message;
+
+    } finally {
+
+        setPlayerBusy(false);
+    }
+}
+
 async function openVideo(video) {
 
     const requestId = ++playbackRequestId;
 
-    deleteVideoButton.disabled = false;
+    setMetadataEditing(false);
+
+    setPlayerBusy(false);
+
+    populateMetadata(video);
+
+    metadataEditButton.onclick = () => {
+
+        if (playerMutationInProgress) return;
+
+        if (!metadataEditing) {
+
+            metadataMessage.textContent = '';
+
+            setMetadataEditing(true);
+
+        } else {
+
+            metadataForm.requestSubmit();
+        }
+    };
+
+    metadataCancelButton.onclick = () => {
+
+        if (playerMutationInProgress) return;
+
+        populateMetadata(video);
+
+        setMetadataEditing(false);
+    };
+
+    metadataForm.onsubmit = event => {
+
+        event.preventDefault();
+
+        saveMetadata(video);
+    };
 
     deleteVideoButton.onclick = async () => {
+
+        if (playerMutationInProgress) return;
 
         const confirmed = window.confirm(
             `Delete "${video.originalFilename}"?\n\n` +
@@ -730,9 +1056,11 @@ async function openVideo(video) {
 
         if (!confirmed) return;
 
-        deleteVideoButton.disabled = true;
+        setPlayerBusy(true);
 
-        playerMessage.textContent = 'Deleting...';
+        videoPlayer.pause();
+
+        metadataMessage.textContent = 'Deleting...';
 
         try {
 
@@ -743,6 +1071,8 @@ async function openVideo(video) {
             if (requestId === playbackRequestId
                 && playerDialog.open) {
 
+                setPlayerBusy(false);
+
                 playerDialog.close();
             }
 
@@ -751,15 +1081,20 @@ async function openVideo(video) {
         } catch (error) {
 
             if (requestId === playbackRequestId) {
-                playerMessage.textContent = error.message;
+
+                metadataMessage.textContent =
+                    error.message;
+
             } else {
-                libraryMessage.textContent = error.message;
+
+                libraryMessage.textContent =
+                    error.message;
             }
 
         } finally {
 
             if (requestId === playbackRequestId) {
-                deleteVideoButton.disabled = false;
+                setPlayerBusy(false);
             }
         }
     };
@@ -802,9 +1137,19 @@ playerDialog.addEventListener('close', () => {
     videoPlayer.load();
 });
 
+playerDialog.addEventListener('cancel', event => {
+
+    if (playerMutationInProgress) {
+        event.preventDefault();
+    }
+});
+
 
 /* =========================================================
    Initialize
    ========================================================= */
+initializeCategoryOptions();
+
+updateFilterUI();
 
 loadVideos(true);

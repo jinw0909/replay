@@ -22,9 +22,35 @@
   </div>
 
   <div class="library-filters">
-    <button class="filter active">All</button>
-    <button class="filter" disabled>Unsorted</button>
-    <button class="filter" disabled>Favorites</button>
+
+    <button class="filter active"
+            id="filter-all"
+            type="button"
+            aria-pressed="true">
+      All
+    </button>
+
+    <button class="filter"
+            id="filter-unsorted"
+            type="button"
+            aria-pressed="false">
+      Unsorted
+    </button>
+
+    <button class="filter"
+            id="filter-favorites"
+            type="button"
+            aria-pressed="false">
+      Favorites
+    </button>
+
+    <select id="filter-category"
+            class="category-select"
+            aria-label="Filter by category">
+      <option value="">All categories</option>
+      <option value="UNSORTED">Unsorted</option>
+    </select>
+
   </div>
 
   <div id="upload-queue" class="upload-queue" hidden>
@@ -76,13 +102,81 @@
     </video>
 
     <p id="player-message" role="status"></p>
+    <form id="video-metadata-form"
+          class="video-metadata-form">
+
+      <fieldset id="metadata-fields" disabled>
+
+        <div class="metadata-heading">
+          <h3>Video details</h3>
+
+          <label class="favorite-check">
+            <input id="metadata-favorite"
+                   type="checkbox">
+            Favorite
+          </label>
+        </div>
+
+        <div class="metadata-grid">
+
+          <label class="metadata-field">
+            <span>Category</span>
+
+            <select id="metadata-category">
+              <option value="">Unsorted</option>
+            </select>
+          </label>
+
+          <label class="metadata-field">
+            <span>Captured at</span>
+
+            <input id="metadata-captured-at"
+                   type="datetime-local"
+                   step="1">
+          </label>
+
+        </div>
+
+        <label class="metadata-field">
+          <span>Personal memo</span>
+
+          <textarea id="metadata-memo"
+                    rows="4"
+                    maxlength="2000"
+                    placeholder="What should you work on next?"></textarea>
+        </label>
+
+      </fieldset>
+
+    </form>
+
+    <p id="metadata-message" role="status"></p>
 
     <div class="player-actions">
+
+      <div class="edit-actions">
+
+        <button id="metadata-edit-button"
+                class="edit-button"
+                type="button">
+          Edit
+        </button>
+
+        <button id="metadata-cancel-button"
+                class="cancel-button"
+                type="button"
+                hidden>
+          Cancel
+        </button>
+
+      </div>
+
       <button id="delete-video-button"
               class="delete-video-button"
               type="button">
         Delete video
       </button>
+
     </div>
 
   </dialog>

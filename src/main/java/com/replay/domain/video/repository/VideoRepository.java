@@ -1,10 +1,13 @@
 package com.replay.domain.video.repository;
 
 import com.replay.domain.video.entity.Video;
+import com.replay.domain.video.entity.VideoCategory;
 import com.replay.domain.video.entity.VideoStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.Optional;
 
@@ -25,4 +28,23 @@ public interface VideoRepository extends JpaRepository<Video, Long> {
             Long ownerId,
             String sha256
     );
+
+    @Query("""
+            SELECT v
+            FROM Video v
+            WHERE v.owner.id = :ownerId
+              AND v.status = :status
+              AND (:category IS NULL OR v.category = :category)
+              AND (:unsorted = false OR v.category IS NULL)
+              AND (:favorite = false OR v.favorite = true)
+            """)
+    Page<Video> findLibraryVideos(
+            @Param("ownerId") Long ownerId,
+            @Param("status") VideoStatus status,
+            @Param("category") VideoCategory category,
+            @Param("unsorted") boolean unsorted,
+            @Param("favorite") boolean favorite,
+            Pageable pageable
+    );
+
 }
