@@ -193,6 +193,8 @@ public class VideoService {
             );
         }
 
+        video.changeCapturedAt(request.capturedAt());
+
         video.markReady(request.durationMs(), null);
     }
 
@@ -599,16 +601,80 @@ public class VideoService {
             }
         }
 
-        Set<Long> parentIds = categories.stream()
-                .filter(category -> category.getParent() != null)
-                .map(category -> category.getParent().getId())
-                .collect(Collectors.toSet());
+        return categories;
+    }
 
-        return categories.stream()
-                .filter(category ->
-                        !parentIds.contains(category.getId())
+    @Transactional(readOnly = true)
+    public VideoNavigationResponse getNavigation(
+            String username,
+            Long videoId,
+            String category,
+            boolean unsorted,
+            boolean favorite
+    ) {
+
+        if (category != null && unsorted) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "잘못된 필터 조건입니다."
+            );
+        }
+
+        Video video = findOwnedVideo(username, videoId);
+
+        if (video.getStatus() != VideoStatus.READY) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "아직 조회할 수 없는 영상입니다."
+            );
+        }
+
+        PageRequest previousPage = PageRequest.of(
+                0,
+                1,
+                Sort.by(
+                        Sort.Order.asc("createdAt"),
+                        Sort.Order.asc("id")
                 )
-                .toList();
+        );
+
+        PageRequest nextPage = PageRequest.of(
+                0,
+                1,
+                Sort.by(
+                        Sort.Order.desc("createdAt"),
+                        Sort.Order.desc("id")
+                )
+        );
+
+        Long previousId = videoRepository.findNavigationVideoIds(
+                video.getOwner().getId(),
+                VideoStatus.READY,
+                category,
+                unsorted,
+                favorite,
+                video.getCreatedAt(),
+                video.getId(),
+                true,
+                previousPage
+        ).stream().findFirst().orElse(null);
+
+        Long nextId = videoRepository.findNavigationVideoIds(
+                video.getOwner().getId(),
+                VideoStatus.READY,
+                category,
+                unsorted,
+                favorite,
+                video.getCreatedAt(),
+                video.getId(),
+                false,
+                nextPage
+        ).stream().findFirst().orElse(null);
+
+        return new VideoNavigationResponse(
+                previousId,
+                nextId
+        );
     }
 
 }

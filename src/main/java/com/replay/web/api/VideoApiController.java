@@ -171,4 +171,25 @@ public class VideoApiController {
         );
     }
 
+    @GetMapping("/{videoId}/navigation")
+    public VideoNavigationResponse getNavigation(
+            Principal principal,
+            @PathVariable Long videoId,
+            @RequestParam(required = false)
+            String category,
+            @RequestParam(defaultValue = "false")
+            boolean unsorted,
+            @RequestParam(defaultValue = "false")
+            boolean favorite
+    ) {
+
+        return videoService.getNavigation(
+                principal.getName(),
+                videoId,
+                category,
+                unsorted,
+                favorite
+        );
+    }
+
 }
