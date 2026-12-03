@@ -19,7 +19,7 @@ const filterSubcategory =
 
 let libraryCategories = [];
 
-const PAGE_SIZE = 3;
+const PAGE_SIZE = 20;
 const MAX_FILE_SIZE = 500 * 1024 * 1024;
 
 let nextPage = 0;
