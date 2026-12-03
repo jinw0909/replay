@@ -22,6 +22,12 @@ const metadataEditButton = document.getElementById('metadata-edit-button');
 const metadataCancelButton = document.getElementById('metadata-cancel-button');
 const deleteVideoButton = document.getElementById('delete-video-button');
 
+const metadataToggleButton =
+    document.getElementById('metadata-toggle-button');
+
+const metadataContent =
+    document.getElementById('metadata-content');
+
 const selectedCategoriesContainer =
     document.getElementById('selected-categories');
 
@@ -37,6 +43,18 @@ const categoryChildSelect =
 const categoryAddButton =
     document.getElementById('category-add-button');
 
+const videoNavigation =
+    document.getElementById('video-navigation');
+
+const previousVideoButton =
+    document.getElementById('previous-video-button');
+
+const nextVideoButton =
+    document.getElementById('next-video-button');
+
+const backToLibrary =
+    document.getElementById('back-to-library');
+
 let availableCategories = [];
 let selectedCategoryIds = new Set();
 let categoryById = new Map();
@@ -46,7 +64,241 @@ let currentVideo = null;
 let metadataEditing = false;
 let mutationInProgress = false;
 
+let navigationSession = null;
 
+let previousVideoId = null;
+let nextVideoId = null;
+
+let navigationLoading = false;
+
+/* =========================================================
+   Video navigation
+   ========================================================= */
+
+function initializeNavigationSession() {
+
+    const params = new URLSearchParams(
+        window.location.search
+    );
+
+    const token = params.get('nav');
+
+    let stored = null;
+
+    try {
+
+        stored = JSON.parse(
+            sessionStorage.getItem(
+                'replay.videoNavigation'
+            )
+        );
+
+    } catch (error) {
+
+        console.warn(error);
+    }
+
+    if (stored
+        && stored.token === token
+        && Array.isArray(stored.visitedIds)
+        && stored.visitedIds.includes(String(videoId))) {
+
+        navigationSession = stored;
+
+    } else {
+
+        navigationSession = {
+            token: crypto.randomUUID(),
+            selectedCategory: '',
+            favoritesOnly: false,
+            visitedIds: [String(videoId)]
+        };
+
+        saveNavigationSession();
+
+        const url = new URL(window.location.href);
+
+        url.searchParams.set(
+            'nav',
+            navigationSession.token
+        );
+
+        history.replaceState(
+            history.state,
+            '',
+            url
+        );
+    }
+}
+
+function saveNavigationSession() {
+
+    sessionStorage.setItem(
+        'replay.videoNavigation',
+        JSON.stringify(navigationSession)
+    );
+}
+
+function getNavigationParams() {
+
+    const params = new URLSearchParams();
+
+    if (navigationSession.selectedCategory === 'UNSORTED') {
+
+        params.set('unsorted', 'true');
+
+    } else if (navigationSession.selectedCategory) {
+
+        params.set(
+            'category',
+            navigationSession.selectedCategory
+        );
+    }
+
+    if (navigationSession.favoritesOnly) {
+
+        params.set('favorite', 'true');
+    }
+
+    return params;
+}
+
+function getLibraryUrl() {
+
+    if (!navigationSession) return '/';
+
+    const params = getNavigationParams();
+
+    if (navigationSession.loadedPages) {
+
+        params.set(
+            'returnNav',
+            navigationSession.token
+        );
+    }
+
+    const query = params.toString();
+
+    return query ? `/?${query}` : '/';
+}
+
+function updateVideoNavigationUI() {
+
+    const disabled =
+        mutationInProgress || navigationLoading;
+
+    previousVideoButton.disabled =
+        disabled || previousVideoId === null;
+
+    nextVideoButton.disabled =
+        disabled || nextVideoId === null;
+}
+
+async function loadVideoNavigation() {
+
+    initializeNavigationSession();
+
+    backToLibrary.href = getLibraryUrl();
+
+    const libraryNav = document.querySelector(
+        '.app-nav a.nav-item.active'
+    );
+
+    if (libraryNav) {
+
+        libraryNav.href = getLibraryUrl();
+    }
+
+    videoNavigation.hidden = false;
+
+    const ids = navigationSession.visitedIds;
+
+    const index = ids.indexOf(String(videoId));
+
+    previousVideoId = ids[index - 1] ?? null;
+    nextVideoId = ids[index + 1] ?? null;
+
+    // 두 방향 모두 방문 기록이 있으면 API 호출 불필요
+    if (previousVideoId !== null
+        && nextVideoId !== null) {
+
+        updateVideoNavigationUI();
+
+        return;
+    }
+
+    navigationLoading = true;
+
+    updateVideoNavigationUI();
+
+    try {
+
+        const query = getNavigationParams().toString();
+
+        const result = await api(
+            `/api/videos/${videoId}/navigation`
+            + (query ? `?${query}` : '')
+        );
+
+        previousVideoId ??= result.previousId;
+        nextVideoId ??= result.nextId;
+
+    } catch (error) {
+
+        console.error(
+            'Failed to load video navigation',
+            error
+        );
+
+    } finally {
+
+        navigationLoading = false;
+
+        updateVideoNavigationUI();
+    }
+}
+
+function navigateVideo(id, direction) {
+
+    if (id === null
+        || mutationInProgress
+        || navigationLoading) {
+
+        return;
+    }
+
+    if (metadataEditing
+        && !window.confirm(
+            'Discard unsaved changes?'
+        )) {
+
+        return;
+    }
+
+    const targetId = String(id);
+
+    const ids = navigationSession.visitedIds;
+
+    if (!ids.includes(targetId)) {
+
+        if (direction === 'previous') {
+
+            ids.unshift(targetId);
+
+        } else {
+
+            ids.push(targetId);
+        }
+    }
+
+    saveNavigationSession();
+
+    videoPlayer.pause();
+
+    window.location.replace(
+        `/videos/${targetId}?nav=${navigationSession.token}`
+    );
+}
 
 /* =========================================================
    Video information
@@ -114,6 +366,9 @@ function updateMetadataEditingUI() {
         metadataEditing
     );
 
+    metadataToggleButton.disabled =
+        metadataEditing || mutationInProgress;
+
     metadataFavorite.disabled =
         !currentVideo || mutationInProgress;
 
@@ -134,6 +389,7 @@ function updateMetadataEditingUI() {
     categoryTree.hidden = !metadataEditing;
 
     refreshCategoryUI();
+    updateVideoNavigationUI();
 }
 
 async function updateFavorite() {
@@ -275,25 +531,8 @@ async function loadCategoryOptions() {
 function selectCategory(category, checked) {
 
     if (checked) {
-
-        // 하위 카테고리를 선택하면 상위 카테고리 해제
-        if (category.parentId !== null) {
-            selectedCategoryIds.delete(category.parentId);
-        }
-
-        // 상위 카테고리를 선택하면 해당 하위 카테고리 해제
-        for (const id of selectedCategoryIds) {
-
-            if (categoryById.get(id)?.parentId === category.id) {
-
-                selectedCategoryIds.delete(id);
-            }
-        }
-
         selectedCategoryIds.add(category.id);
-
     } else {
-
         selectedCategoryIds.delete(category.id);
     }
 
@@ -480,7 +719,7 @@ async function deleteVideo() {
             method: 'DELETE'
         });
 
-        window.location.assign('/');
+        window.location.assign(getLibraryUrl());
 
     } catch (error) {
 
@@ -520,6 +759,8 @@ async function loadVideoDetail() {
         detailMessage.textContent = '';
 
         loadCategoryOptions();
+
+        loadVideoNavigation();
 
     } catch (error) {
 
@@ -618,7 +859,56 @@ categoryAddButton.onclick = () => {
     selectCategory(category, true);
 };
 
+metadataToggleButton.onclick = () => {
 
+    if (metadataEditing || mutationInProgress) return;
+
+    metadataContent.hidden = !metadataContent.hidden;
+
+    metadataToggleButton.setAttribute(
+        'aria-expanded',
+        String(!metadataContent.hidden)
+    );
+};
+
+previousVideoButton.onclick = () => {
+
+    navigateVideo(previousVideoId, 'previous');
+};
+
+nextVideoButton.onclick = () => {
+
+    navigateVideo(nextVideoId, 'next');
+};
+
+function confirmLibraryNavigation(event) {
+
+    if (mutationInProgress) {
+
+        event.preventDefault();
+
+        return;
+    }
+
+    if (metadataEditing
+        && !window.confirm(
+            'Discard unsaved changes?'
+        )) {
+
+        event.preventDefault();
+    }
+}
+
+backToLibrary.addEventListener(
+    'click',
+    confirmLibraryNavigation
+);
+
+document.querySelector('.app-nav a.nav-item.active')
+    ?.addEventListener(
+        'click',
+        confirmLibraryNavigation
+    );
 
 
 /* =========================================================
