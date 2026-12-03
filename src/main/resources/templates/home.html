@@ -44,12 +44,25 @@
       Favorites
     </button>
 
-    <select id="filter-category"
-            class="category-select"
-            aria-label="Filter by category">
-      <option value="">All categories</option>
-      <option value="UNSORTED">Unsorted</option>
-    </select>
+    <div class="library-category-filters">
+
+      <select id="filter-category"
+              class="category-dropdown"
+              aria-label="Filter by category">
+
+        <option value="">All categories</option>
+        <option value="UNSORTED">Unsorted</option>
+
+      </select>
+
+      <select id="filter-subcategory"
+              class="category-dropdown"
+              aria-label="Filter by subcategory"
+              disabled>
+        <option value="">Select subcategory</option>
+      </select>
+
+    </div>
 
   </div>
 

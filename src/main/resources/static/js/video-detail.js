@@ -13,7 +13,6 @@ const detailContent = document.querySelector('.video-detail-content');
 const metadataForm = document.getElementById('video-metadata-form');
 const metadataFields = document.getElementById('metadata-fields');
 
-const metadataCategory = document.getElementById('metadata-category');
 const metadataFavorite = document.getElementById('metadata-favorite');
 const metadataCapturedAt = document.getElementById('metadata-captured-at');
 const metadataMemo = document.getElementById('metadata-memo');
@@ -23,50 +22,50 @@ const metadataEditButton = document.getElementById('metadata-edit-button');
 const metadataCancelButton = document.getElementById('metadata-cancel-button');
 const deleteVideoButton = document.getElementById('delete-video-button');
 
+const selectedCategoriesContainer =
+    document.getElementById('selected-categories');
+
+const categoryTree =
+    document.getElementById('category-tree');
+
+const categoryRootSelect =
+    document.getElementById('category-root');
+
+const categoryChildSelect =
+    document.getElementById('category-child');
+
+const categoryAddButton =
+    document.getElementById('category-add-button');
+
+let availableCategories = [];
+let selectedCategoryIds = new Set();
+let categoryById = new Map();
+let categoriesLoaded = false;
+
 let currentVideo = null;
 let metadataEditing = false;
 let mutationInProgress = false;
 
-const VIDEO_CATEGORIES = [
-    'FOREHAND',
-    'BACKHAND',
-    'SERVE',
-    'RETURN',
-    'VOLLEY',
-    'SLICE',
-    'SMASH',
-    'FOOTWORK',
-    'RALLY',
-    'MATCH',
-    'OTHER'
-];
 
 
 /* =========================================================
    Video information
    ========================================================= */
 
-function formatCategory(category) {
-
-    if (!category) return 'Unsorted';
-
-    return category.charAt(0)
-        + category.slice(1).toLowerCase();
-}
-
 function renderVideoInformation(video) {
 
-    const category = formatCategory(video.category);
+    const names = (video.categories || [])
+        .map(category => category.name);
 
     const date = new Date(
         video.capturedAt || video.createdAt
     ).toLocaleDateString();
 
-    videoTitle.textContent =
-        video.title || category;
+    videoTitle.textContent = names.length > 0
+        ? names.join(' · ')
+        : 'Unsorted';
 
-    videoSubtitle.textContent =
-        `${category} · ${date}`;
+    videoSubtitle.textContent = date;
 }
 
 
@@ -74,19 +73,22 @@ function renderVideoInformation(video) {
    Video metadata
    ========================================================= */
 
-function initializeCategoryOptions() {
-
-    for (const category of VIDEO_CATEGORIES) {
-
-        metadataCategory.add(
-            new Option(formatCategory(category), category)
-        );
-    }
-}
-
 function populateMetadata(video) {
 
-    metadataCategory.value = video.category || '';
+    selectedCategoryIds = new Set(
+        (video.categories || []).map(
+            category => category.id
+        )
+    );
+
+    for (const category of video.categories || []) {
+
+        categoryById.set(category.id, category);
+    }
+
+    renderCategoryTree();
+
+    refreshCategoryUI();
 
     metadataFavorite.checked = video.favorite;
 
@@ -117,7 +119,8 @@ function updateMetadataEditingUI() {
 
     metadataCancelButton.hidden = !metadataEditing;
 
-    metadataEditButton.disabled = mutationInProgress;
+    metadataEditButton.disabled =
+        mutationInProgress || !categoriesLoaded;
 
     metadataCancelButton.disabled = mutationInProgress;
 
@@ -127,6 +130,10 @@ function updateMetadataEditingUI() {
         'editing',
         metadataEditing
     );
+
+    categoryTree.hidden = !metadataEditing;
+
+    refreshCategoryUI();
 }
 
 async function updateFavorite() {
@@ -193,7 +200,7 @@ async function saveMetadata() {
 
     const request = {
 
-        category: metadataCategory.value || null,
+        categoryIds: Array.from(selectedCategoryIds),
 
         memo: metadataMemo.value.trim() || null,
 
@@ -217,6 +224,10 @@ async function saveMetadata() {
 
         Object.assign(currentVideo, request);
 
+        currentVideo.categories = request.categoryIds
+            .map(id => categoryById.get(id))
+            .filter(Boolean);
+
         populateMetadata(currentVideo);
 
         renderVideoInformation(currentVideo);
@@ -235,6 +246,210 @@ async function saveMetadata() {
     }
 }
 
+
+async function loadCategoryOptions() {
+
+    try {
+
+        availableCategories = await api('/api/categories');
+
+        for (const category of availableCategories) {
+            categoryById.set(category.id, category);
+        }
+
+        categoriesLoaded = true;
+
+        renderCategoryTree();
+
+    } catch (error) {
+
+        metadataMessage.textContent =
+            'Unable to load categories. ' + error.message;
+
+    } finally {
+
+        updateMetadataEditingUI();
+    }
+}
+
+function selectCategory(category, checked) {
+
+    if (checked) {
+
+        // 하위 카테고리를 선택하면 상위 카테고리 해제
+        if (category.parentId !== null) {
+            selectedCategoryIds.delete(category.parentId);
+        }
+
+        // 상위 카테고리를 선택하면 해당 하위 카테고리 해제
+        for (const id of selectedCategoryIds) {
+
+            if (categoryById.get(id)?.parentId === category.id) {
+
+                selectedCategoryIds.delete(id);
+            }
+        }
+
+        selectedCategoryIds.add(category.id);
+
+    } else {
+
+        selectedCategoryIds.delete(category.id);
+    }
+
+    refreshCategoryUI();
+}
+
+function refreshCategoryUI() {
+
+    renderSelectedCategories();
+
+    const categoryId = getSelectedCategoryId();
+
+    categoryAddButton.disabled =
+        !metadataEditing
+        || mutationInProgress
+        || !categoryId
+        || selectedCategoryIds.has(categoryId);
+}
+
+function renderSelectedCategories() {
+
+    selectedCategoriesContainer.replaceChildren();
+
+    if (selectedCategoryIds.size === 0) {
+
+        const empty = document.createElement('span');
+
+        empty.className = 'category-tag unsorted';
+        empty.textContent = 'Unsorted';
+
+        selectedCategoriesContainer.append(empty);
+
+        return;
+    }
+
+    for (const id of selectedCategoryIds) {
+
+        const category = categoryById.get(id);
+
+        if (!category) continue;
+
+        const tag = document.createElement(
+            metadataEditing ? 'button' : 'span'
+        );
+
+        tag.className = 'category-tag';
+
+        tag.textContent = category.name;
+
+        if (metadataEditing) {
+
+            tag.type = 'button';
+
+            tag.textContent += ' ×';
+
+            tag.onclick = () => {
+
+                selectedCategoryIds.delete(id);
+
+                refreshCategoryUI();
+            };
+        }
+
+        selectedCategoriesContainer.append(tag);
+    }
+}
+
+function renderCategoryTree() {
+
+    categoryRootSelect.replaceChildren(
+        new Option('Select category', '')
+    );
+
+    const roots = availableCategories.filter(
+        category =>
+            category.parentId === null
+            && category.active !== false
+    );
+
+    for (const root of roots) {
+
+        categoryRootSelect.add(
+            new Option(root.name, root.id)
+        );
+    }
+
+    renderChildCategoryOptions();
+}
+
+
+function renderChildCategoryOptions() {
+
+    categoryChildSelect.replaceChildren(
+        new Option('Select subcategory', '')
+    );
+
+    categoryChildSelect.disabled = true;
+
+    const rootId = Number(categoryRootSelect.value);
+
+    const root = categoryById.get(rootId);
+
+    if (!root) {
+
+        refreshCategoryUI();
+
+        return;
+    }
+
+    const children = availableCategories.filter(
+        category =>
+            category.parentId === rootId
+            && category.active !== false
+    );
+
+    if (children.length === 0) {
+
+        categoryChildSelect.replaceChildren(
+            new Option('No subcategories', '')
+        );
+
+        refreshCategoryUI();
+
+        return;
+    }
+
+    categoryChildSelect.add(
+        new Option(`${root.name} (General)`, root.id)
+    );
+
+    for (const child of children) {
+
+        categoryChildSelect.add(
+            new Option(child.name, child.id)
+        );
+    }
+
+    categoryChildSelect.disabled = false;
+
+    refreshCategoryUI();
+}
+
+function getSelectedCategoryId() {
+
+    if (!categoryRootSelect.value) {
+        return null;
+    }
+
+    if (categoryChildSelect.disabled) {
+        return Number(categoryRootSelect.value);
+    }
+
+    return categoryChildSelect.value
+        ? Number(categoryChildSelect.value)
+        : null;
+}
 
 /* =========================================================
    Video deletion
@@ -303,6 +518,8 @@ async function loadVideoDetail() {
         detailContent.hidden = false;
 
         detailMessage.textContent = '';
+
+        loadCategoryOptions();
 
     } catch (error) {
 
@@ -380,13 +597,31 @@ videoPlayer.addEventListener('error', () => {
         'Unable to play this video.';
 });
 
+categoryRootSelect.onchange = () => {
+
+    renderChildCategoryOptions();
+};
+
+categoryChildSelect.onchange = () => {
+
+    refreshCategoryUI();
+};
+
+categoryAddButton.onclick = () => {
+
+    const categoryId = getSelectedCategoryId();
+
+    const category = categoryById.get(categoryId);
+
+    if (!category) return;
+
+    selectCategory(category, true);
+};
+
 
 
 
 /* =========================================================
    Initialize
    ========================================================= */
-
-initializeCategoryOptions();
-
 loadVideoDetail();

@@ -49,16 +49,42 @@
 
         <fieldset id="metadata-fields" disabled>
 
-          <div class="metadata-grid">
+          <div class="metadata-categories">
 
-            <label class="metadata-field">
-              <span>Category</span>
+            <span class="metadata-label">Categories</span>
 
-              <select id="metadata-category">
-                <option value="">Unsorted</option>
+            <div id="selected-categories"
+                 class="selected-categories">
+            </div>
+
+            <div id="category-tree"
+                 class="category-picker"
+                 hidden>
+
+              <select id="category-root"
+                      class="category-dropdown"
+                      aria-label="Category">
+                <option value="">Select category</option>
               </select>
-            </label>
 
+              <select id="category-child"
+                      class="category-dropdown"
+                      aria-label="Subcategory"
+                      disabled>
+                <option value="">Select subcategory</option>
+              </select>
+
+              <button id="category-add-button"
+                      class="category-add-button"
+                      type="button"
+                      disabled>
+                + Add
+              </button>
+
+            </div>
+
+          </div>
+          <div class="metadata-grid">
             <label class="metadata-field">
               <span>Captured date</span>
 
