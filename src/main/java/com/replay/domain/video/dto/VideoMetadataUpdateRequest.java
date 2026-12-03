@@ -1,15 +1,16 @@
 package com.replay.domain.video.dto;
 
-import com.replay.domain.video.entity.VideoCategory;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 public record VideoMetadataUpdateRequest (
 
-        VideoCategory category,
-
+        @NotNull
+        List<@NotNull @Positive Long> categoryIds,
         @Size(max = 2000)
         String memo,
 

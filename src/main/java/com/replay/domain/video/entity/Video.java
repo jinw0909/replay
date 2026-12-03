@@ -1,5 +1,6 @@
 package com.replay.domain.video.entity;
 
+import com.replay.domain.category.entity.Category;
 import com.replay.domain.user.entity.User;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
@@ -9,6 +10,7 @@ import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDateTime;
+import java.util.*;
 
 @Entity
 @Table(
@@ -59,10 +61,6 @@ public class Video {
     private String sha256;
 
     @Enumerated(EnumType.STRING)
-    @Column(length = 30)
-    private VideoCategory category;
-
-    @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private VideoVisibility visibility = VideoVisibility.PRIVATE;
 
@@ -77,6 +75,13 @@ public class Video {
     private String memo;
 
     private LocalDateTime capturedAt;
+
+    @OneToMany(
+            mappedBy = "video",
+            cascade = CascadeType.ALL,
+            orphanRemoval = true
+    )
+    private List<VideoCategoryLink> categoryLinks = new ArrayList<>();
 
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
@@ -112,10 +117,6 @@ public class Video {
         this.status = VideoStatus.FAILED;
     }
 
-    public void changeCategory(VideoCategory category) {
-        this.category = category;
-    }
-
     public void changeMemo(String memo) {
         this.memo = memo;
     }
@@ -130,5 +131,36 @@ public class Video {
 
     public void changeThumbnailKey(String thumbnailKey) {
         this.thumbnailKey = thumbnailKey;
+    }
+
+    public void changeCategories(Collection<Category> categories) {
+
+        Set<Long> requestedIds = new HashSet<>();
+
+        for (Category category : categories) {
+            requestedIds.add(category.getId());
+        }
+
+        categoryLinks.removeIf(link ->
+                !requestedIds.contains(
+                        link.getCategory().getId()
+                )
+        );
+
+        Set<Long> existingIds = new HashSet<>();
+
+        for (VideoCategoryLink link : categoryLinks) {
+            existingIds.add(link.getCategory().getId());
+        }
+
+        for (Category category : categories) {
+
+            if (existingIds.add(category.getId())) {
+
+                categoryLinks.add(
+                        new VideoCategoryLink(this, category)
+                );
+            }
+        }
     }
 }

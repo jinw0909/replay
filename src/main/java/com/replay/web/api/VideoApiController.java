@@ -1,7 +1,6 @@
 package com.replay.web.api;
 
 import com.replay.domain.video.dto.*;
-import com.replay.domain.video.entity.VideoCategory;
 import com.replay.domain.video.service.VideoService;
 
 import jakarta.validation.Valid;
@@ -91,7 +90,7 @@ public class VideoApiController {
             int size,
 
             @RequestParam(required = false)
-            VideoCategory category,
+            String category,
 
             @RequestParam(defaultValue = "false")
             boolean unsorted,

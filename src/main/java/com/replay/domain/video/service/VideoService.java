@@ -1,11 +1,14 @@
 package com.replay.domain.video.service;
 
+import com.replay.domain.category.dto.CategoryResponse;
+import com.replay.domain.category.entity.Category;
+import com.replay.domain.category.repository.CategoryRepository;
 import com.replay.domain.user.entity.User;
 import com.replay.domain.user.repository.UserRepository;
 import com.replay.domain.video.dto.*;
 import com.replay.domain.video.entity.Video;
-import com.replay.domain.video.entity.VideoCategory;
 import com.replay.domain.video.entity.VideoStatus;
+import com.replay.domain.video.repository.VideoCategoryLinkRepository;
 import com.replay.domain.video.repository.VideoRepository;
 import com.replay.infra.storage.s3.S3Service;
 
@@ -30,14 +33,8 @@ import javax.imageio.ImageReader;
 import javax.imageio.stream.ImageInputStream;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
-import java.util.Base64;
-import java.util.HashMap;
-import java.util.HexFormat;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Objects;
-import java.util.UUID;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -46,6 +43,8 @@ public class VideoService {
 
     private final VideoRepository videoRepository;
     private final UserRepository userRepository;
+    private final CategoryRepository categoryRepository;
+    private final VideoCategoryLinkRepository videoCategoryLinkRepository;
     private final S3Service s3Service;
 
     @Transactional
@@ -202,6 +201,7 @@ public class VideoService {
             String username,
             Long videoId
     ) {
+
         Video video = findOwnedVideo(username, videoId);
 
         if (video.getStatus() != VideoStatus.READY) {
@@ -211,15 +211,15 @@ public class VideoService {
             );
         }
 
-        String thumbnailUrl = video.getThumbnailKey() == null
-                ? null
-                : s3Service.presignPlayback(
-                video.getThumbnailKey()
-        );
+        Map<Long, List<CategoryResponse>> categoryMap =
+                getCategoryMap(List.of(videoId));
 
-        return VideoSummaryResponse.from(
+        return toVideoSummary(
                 video,
-                thumbnailUrl
+                categoryMap.getOrDefault(
+                        videoId,
+                        List.of()
+                )
         );
     }
 
@@ -271,7 +271,7 @@ public class VideoService {
             String username,
             int page,
             int size,
-            VideoCategory category,
+            String category,
             boolean unsorted,
             boolean favorite
     ) {
@@ -301,23 +301,32 @@ public class VideoService {
                 )
         );
 
-        Page<VideoSummaryResponse> result = videoRepository
-                .findLibraryVideos(
-                        owner.getId(),
-                        VideoStatus.READY,
-                        category,
-                        unsorted,
-                        favorite,
-                        pageable
-                )
-                .map(video -> VideoSummaryResponse.from(
+        Page<Video> videos = videoRepository.findLibraryVideos(
+                owner.getId(),
+                VideoStatus.READY,
+                category,
+                unsorted,
+                favorite,
+                pageable
+        );
+
+        List<Long> videoIds = videos.getContent()
+                .stream()
+                .map(Video::getId)
+                .toList();
+
+        Map<Long, List<CategoryResponse>> categoryMap =
+                getCategoryMap(videoIds);
+
+        Page<VideoSummaryResponse> result = videos.map(
+                video -> toVideoSummary(
                         video,
-                        video.getThumbnailKey() == null
-                                ? null
-                                : s3Service.presignPlayback(
-                                video.getThumbnailKey()
+                        categoryMap.getOrDefault(
+                                video.getId(),
+                                List.of()
                         )
-                ));
+                )
+        );
 
         return VideoPageResponse.from(result);
     }
@@ -479,7 +488,12 @@ public class VideoService {
             }
         }
 
-        video.changeCategory(request.category());
+        List<Category> categories = resolveCategories(
+                video,
+                request.categoryIds()
+        );
+
+        video.changeCategories(categories);
         video.changeMemo(memo);
         video.changeCapturedAt(request.capturedAt());
     }
@@ -501,6 +515,100 @@ public class VideoService {
         }
 
         video.changeFavorite(request.favorite());
+    }
+
+    private Map<Long, List<CategoryResponse>> getCategoryMap(
+            List<Long> videoIds
+    ) {
+
+        if (videoIds.isEmpty()) {
+            return Map.of();
+        }
+
+        return videoCategoryLinkRepository
+                .findCategoryRowsByVideoIds(videoIds)
+                .stream()
+                .collect(Collectors.groupingBy(
+                        VideoCategoryRow::videoId,
+                        Collectors.mapping(
+                                VideoCategoryRow::toCategoryResponse,
+                                Collectors.toList()
+                        )
+                ));
+    }
+    private VideoSummaryResponse toVideoSummary(
+            Video video,
+            List<CategoryResponse> categories
+    ) {
+
+        String thumbnailUrl = video.getThumbnailKey() == null
+                ? null
+                : s3Service.presignPlayback(
+                video.getThumbnailKey()
+        );
+
+        return VideoSummaryResponse.from(
+                video,
+                thumbnailUrl,
+                categories
+        );
+    }
+
+
+    private List<Category> resolveCategories(
+            Video video,
+            List<Long> categoryIds
+    ) {
+
+        Set<Long> requestedIds = new HashSet<>(categoryIds);
+
+        if (requestedIds.isEmpty()) {
+            return List.of();
+        }
+
+        List<Category> categories =
+                categoryRepository.findAllWithParentByIds(
+                        requestedIds
+                );
+
+        if (categories.size() != requestedIds.size()) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "존재하지 않는 카테고리가 포함되어 있습니다."
+            );
+        }
+
+        Set<Long> existingIds = video.getCategoryLinks()
+                .stream()
+                .map(link -> link.getCategory().getId())
+                .collect(Collectors.toSet());
+
+        for (Category category : categories) {
+
+            boolean available = category.isActive()
+                    && (category.getParent() == null
+                    || category.getParent().isActive());
+
+            if (!available
+                    && !existingIds.contains(category.getId())) {
+
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "선택할 수 없는 카테고리입니다."
+                );
+            }
+        }
+
+        Set<Long> parentIds = categories.stream()
+                .filter(category -> category.getParent() != null)
+                .map(category -> category.getParent().getId())
+                .collect(Collectors.toSet());
+
+        return categories.stream()
+                .filter(category ->
+                        !parentIds.contains(category.getId())
+                )
+                .toList();
     }
 
 }

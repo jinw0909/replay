@@ -14,6 +14,11 @@ const filterUnsorted = document.getElementById('filter-unsorted');
 const filterFavorites = document.getElementById('filter-favorites');
 const filterCategory = document.getElementById('filter-category');
 
+const filterSubcategory =
+    document.getElementById('filter-subcategory');
+
+let libraryCategories = [];
+
 const PAGE_SIZE = 20;
 const MAX_FILE_SIZE = 500 * 1024 * 1024;
 
@@ -23,20 +28,6 @@ let loading = false;
 let listRequestId = 0;
 let selectedCategory = '';
 let favoritesOnly = false;
-
-const VIDEO_CATEGORIES = [
-    'FOREHAND',
-    'BACKHAND',
-    'SERVE',
-    'RETURN',
-    'VOLLEY',
-    'SLICE',
-    'SMASH',
-    'FOOTWORK',
-    'RALLY',
-    'MATCH',
-    'OTHER'
-];
 
 
 /* =========================================================
@@ -519,22 +510,106 @@ videoInput.addEventListener('change', async () => {
    Video library
    ========================================================= */
 
-function formatCategory(category) {
+async function initializeCategoryOptions() {
 
-    if (!category) return 'Unsorted';
+    filterCategory.disabled = true;
 
-    return category.charAt(0)
-        + category.slice(1).toLowerCase();
-}
+    try {
 
-function initializeCategoryOptions() {
+        libraryCategories =
+            (await api('/api/categories')).filter(
+                category => category.active !== false
+            );
 
-    for (const category of VIDEO_CATEGORIES) {
+        filterCategory.replaceChildren(
+            new Option('All categories', ''),
+            new Option('Unsorted', 'UNSORTED')
+        );
 
-        filterCategory.add(
-            new Option(formatCategory(category), category)
+        const roots = libraryCategories.filter(
+            category => category.parentId === null
+        );
+
+        for (const root of roots) {
+
+            filterCategory.add(
+                new Option(root.name, root.code)
+            );
+        }
+
+        filterCategory.disabled = false;
+
+        updateFilterUI();
+
+    } catch (error) {
+
+        filterCategory.replaceChildren(
+            new Option('Categories unavailable', '')
+        );
+
+        console.error(
+            'Unable to load categories',
+            error
         );
     }
+}
+
+function updateCategoryFilterOptions() {
+
+    filterSubcategory.replaceChildren(
+        new Option('Select subcategory', '')
+    );
+
+    filterSubcategory.disabled = true;
+
+    const selected = libraryCategories.find(
+        category => category.code === selectedCategory
+    );
+
+    if (!selected) {
+
+        filterCategory.value = selectedCategory;
+
+        return;
+    }
+
+    const root = selected.parentId === null
+        ? selected
+        : libraryCategories.find(
+            category => category.id === selected.parentId
+        );
+
+    if (!root) return;
+
+    filterCategory.value = root.code;
+
+    const children = libraryCategories.filter(
+        category => category.parentId === root.id
+    );
+
+    if (children.length === 0) {
+
+        filterSubcategory.replaceChildren(
+            new Option('No subcategories', '')
+        );
+
+        return;
+    }
+
+    filterSubcategory.replaceChildren(
+        new Option(`All ${root.name}`, root.code)
+    );
+
+    for (const child of children) {
+
+        filterSubcategory.add(
+            new Option(child.name, child.code)
+        );
+    }
+
+    filterSubcategory.disabled = false;
+
+    filterSubcategory.value = selectedCategory;
 }
 
 function setFilterActive(button, active) {
@@ -564,7 +639,7 @@ function updateFilterUI() {
         favoritesOnly
     );
 
-    filterCategory.value = selectedCategory;
+    updateCategoryFilterOptions();
 }
 
 function applyFilters() {
@@ -602,6 +677,14 @@ filterFavorites.onclick = () => {
 filterCategory.onchange = () => {
 
     selectedCategory = filterCategory.value;
+
+    applyFilters();
+};
+
+
+filterSubcategory.onchange = () => {
+
+    selectedCategory = filterSubcategory.value;
 
     applyFilters();
 };
@@ -669,22 +752,43 @@ function renderVideo(video) {
 
         image.src = video.thumbnailUrl;
     }
-    const filename = document.createElement('div');
-    filename.className = 'video-filename';
-    filename.textContent = video.originalFilename;
+    const categories = document.createElement('div');
+    categories.className = 'video-categories';
+
+    const videoCategories = video.categories || [];
+
+    if (videoCategories.length === 0) {
+
+        const tag = document.createElement('span');
+
+        tag.className = 'video-category-tag unsorted';
+        tag.textContent = 'Unsorted';
+
+        categories.append(tag);
+
+    } else {
+
+        for (const category of videoCategories) {
+
+            const tag = document.createElement('span');
+
+            tag.className = 'video-category-tag';
+            tag.textContent = category.name;
+
+            categories.append(tag);
+        }
+    }
 
     const meta = document.createElement('div');
     meta.className = 'video-meta';
-
-    const category = formatCategory(video.category);
 
     const date = new Date(
         video.capturedAt || video.createdAt
     ).toLocaleDateString();
 
-    meta.textContent = `${category} · ${date}`;
+    meta.textContent = date;
 
-    card.append(preview, filename, meta);
+    card.append(preview, categories, meta);
 
     card.onclick = () => {
 
