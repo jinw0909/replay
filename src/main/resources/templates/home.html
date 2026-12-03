@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"
       xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{fragments/layout :: layout('Library', 'library', ~{::section})}">
+      th:replace="~{fragments/layout :: layout('Library', 'library', ~{::section}, '/css/library.css')}">
 
 <section class="library">
 
@@ -83,104 +83,7 @@
     Load more
   </button>
 
-  <dialog id="player-dialog" class="player-dialog">
-
-    <div class="player-header">
-
-      <span id="player-title"></span>
-
-      <form method="dialog">
-        <button class="close-button" type="submit">×</button>
-      </form>
-
-    </div>
-
-    <video id="video-player"
-           controls
-           playsinline
-           preload="metadata">
-    </video>
-
-    <p id="player-message" role="status"></p>
-    <form id="video-metadata-form"
-          class="video-metadata-form">
-
-      <fieldset id="metadata-fields" disabled>
-
-        <div class="metadata-heading">
-          <h3>Video details</h3>
-
-          <label class="favorite-check">
-            <input id="metadata-favorite"
-                   type="checkbox">
-            Favorite
-          </label>
-        </div>
-
-        <div class="metadata-grid">
-
-          <label class="metadata-field">
-            <span>Category</span>
-
-            <select id="metadata-category">
-              <option value="">Unsorted</option>
-            </select>
-          </label>
-
-          <label class="metadata-field">
-            <span>Captured at</span>
-
-            <input id="metadata-captured-at"
-                   type="datetime-local"
-                   step="1">
-          </label>
-
-        </div>
-
-        <label class="metadata-field">
-          <span>Personal memo</span>
-
-          <textarea id="metadata-memo"
-                    rows="4"
-                    maxlength="2000"
-                    placeholder="What should you work on next?"></textarea>
-        </label>
-
-      </fieldset>
-
-    </form>
-
-    <p id="metadata-message" role="status"></p>
-
-    <div class="player-actions">
-
-      <div class="edit-actions">
-
-        <button id="metadata-edit-button"
-                class="edit-button"
-                type="button">
-          Edit
-        </button>
-
-        <button id="metadata-cancel-button"
-                class="cancel-button"
-                type="button"
-                hidden>
-          Cancel
-        </button>
-
-      </div>
-
-      <button id="delete-video-button"
-              class="delete-video-button"
-              type="button">
-        Delete video
-      </button>
-
-    </div>
-
-  </dialog>
-
+  <script th:src="@{/js/api.js}" defer></script>
   <script th:src="@{/js/library.js}" defer></script>
 
 </section>

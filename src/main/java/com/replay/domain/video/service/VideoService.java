@@ -197,6 +197,32 @@ public class VideoService {
         video.markReady(request.durationMs(), null);
     }
 
+
+    public VideoSummaryResponse getVideo(
+            String username,
+            Long videoId
+    ) {
+        Video video = findOwnedVideo(username, videoId);
+
+        if (video.getStatus() != VideoStatus.READY) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "아직 조회할 수 없는 영상입니다."
+            );
+        }
+
+        String thumbnailUrl = video.getThumbnailKey() == null
+                ? null
+                : s3Service.presignPlayback(
+                video.getThumbnailKey()
+        );
+
+        return VideoSummaryResponse.from(
+                video,
+                thumbnailUrl
+        );
+    }
+
     public String getPlaybackUrl(
             String username,
             Long videoId
@@ -454,9 +480,27 @@ public class VideoService {
         }
 
         video.changeCategory(request.category());
-        video.changeFavorite(request.favorite());
         video.changeMemo(memo);
         video.changeCapturedAt(request.capturedAt());
+    }
+
+    @Transactional
+    public void updateFavorite(
+            String username,
+            Long videoId,
+            VideoFavoriteUpdateRequest request
+    ) {
+
+        Video video = findOwnedVideo(username, videoId);
+
+        if (video.getStatus() != VideoStatus.READY) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "수정할 수 없는 영상입니다."
+            );
+        }
+
+        video.changeFavorite(request.favorite());
     }
 
 }

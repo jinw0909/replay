@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('Video detail', 'library', ~{::section}, '/css/video-detail.css')}">
+
+<section class="video-detail"
+         id="video-detail"
+         th:data-video-id="${videoId}">
+
+  <a th:href="@{/}" class="back-link">
+    ← Back to Library
+  </a>
+
+  <p id="detail-message" role="status">Loading...</p>
+
+  <div class="video-detail-header" hidden>
+    <h1 id="video-title">Video</h1>
+    <p id="video-subtitle"></p>
+  </div>
+
+  <div class="video-detail-content" hidden>
+
+    <div class="video-main">
+
+      <video id="video-player"
+             controls
+             playsinline
+             preload="metadata">
+      </video>
+
+      <p id="player-message" role="status"></p>
+
+    </div>
+
+    <div class="video-information">
+
+      <div class="metadata-heading">
+        <h2>Video details</h2>
+
+        <label class="favorite-check">
+          <input id="metadata-favorite"
+                 type="checkbox">
+          Favorite
+        </label>
+      </div>
+
+      <form id="video-metadata-form"
+            class="video-metadata-form">
+
+        <fieldset id="metadata-fields" disabled>
+
+          <div class="metadata-grid">
+
+            <label class="metadata-field">
+              <span>Category</span>
+
+              <select id="metadata-category">
+                <option value="">Unsorted</option>
+              </select>
+            </label>
+
+            <label class="metadata-field">
+              <span>Captured date</span>
+
+              <input id="metadata-captured-at"
+                     type="date">
+            </label>
+
+          </div>
+
+          <label class="metadata-field">
+            <span>Personal memo</span>
+
+            <textarea id="metadata-memo"
+                      rows="4"
+                      maxlength="2000"
+                      placeholder="What should you work on next?"></textarea>
+          </label>
+
+        </fieldset>
+
+      </form>
+
+      <p id="metadata-message" role="status"></p>
+
+      <div class="player-actions">
+
+        <div class="edit-actions">
+
+          <button id="metadata-edit-button"
+                  class="edit-button"
+                  type="button">
+            Edit
+          </button>
+
+          <button id="metadata-cancel-button"
+                  class="cancel-button"
+                  type="button"
+                  hidden>
+            Cancel
+          </button>
+
+        </div>
+
+        <button id="delete-video-button"
+                class="delete-video-button"
+                type="button">
+          Delete video
+        </button>
+
+      </div>
+
+    </div>
+  </div>
+
+  <script th:src="@{/js/api.js}" defer></script>
+  <script th:src="@{/js/video-detail.js}" defer></script>
+
+</section>
+
+</html>
