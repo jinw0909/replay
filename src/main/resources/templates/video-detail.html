@@ -7,9 +7,29 @@
          id="video-detail"
          th:data-video-id="${videoId}">
 
-  <a th:href="@{/}" class="back-link">
-    ← Back to Library
-  </a>
+  <div class="video-detail-toolbar">
+
+    <a th:href="@{/}" class="back-link" id="back-to-library">
+      ← Back to Library
+    </a>
+
+    <div class="video-navigation" id="video-navigation" hidden>
+
+      <button id="previous-video-button"
+              type="button"
+              disabled>
+        ‹ Previous
+      </button>
+
+      <button id="next-video-button"
+              type="button"
+              disabled>
+        Next ›
+      </button>
+
+    </div>
+
+  </div>
 
   <p id="detail-message" role="status">Loading...</p>
 
@@ -35,7 +55,20 @@
     <div class="video-information">
 
       <div class="metadata-heading">
-        <h2>Video details</h2>
+        <h2>
+          <button id="metadata-toggle-button"
+                  class="metadata-toggle-button"
+                  type="button"
+                  aria-expanded="true"
+                  aria-controls="metadata-content">
+
+            Video details
+
+            <span class="metadata-chevron"
+                  aria-hidden="true"></span>
+
+          </button>
+        </h2>
 
         <label class="favorite-check">
           <input id="metadata-favorite"
@@ -44,72 +77,74 @@
         </label>
       </div>
 
-      <form id="video-metadata-form"
-            class="video-metadata-form">
+      <div id="metadata-content">
 
-        <fieldset id="metadata-fields" disabled>
+        <form id="video-metadata-form"
+              class="video-metadata-form">
 
-          <div class="metadata-categories">
+          <fieldset id="metadata-fields" disabled>
 
-            <span class="metadata-label">Categories</span>
+            <div class="metadata-categories">
 
-            <div id="selected-categories"
-                 class="selected-categories">
+              <span class="metadata-label">Categories</span>
+
+              <div id="selected-categories"
+                   class="selected-categories">
+              </div>
+
+              <div id="category-tree"
+                   class="category-picker"
+                   hidden>
+
+                <select id="category-root"
+                        class="category-dropdown"
+                        aria-label="Category">
+                  <option value="">Select category</option>
+                </select>
+
+                <select id="category-child"
+                        class="category-dropdown"
+                        aria-label="Subcategory"
+                        disabled>
+                  <option value="">Select subcategory</option>
+                </select>
+
+                <button id="category-add-button"
+                        class="category-add-button"
+                        type="button"
+                        disabled>
+                  + Add
+                </button>
+
+              </div>
+
+            </div>
+            <div class="metadata-grid">
+              <label class="metadata-field">
+                <span>Captured date</span>
+
+                <input id="metadata-captured-at"
+                       type="date">
+              </label>
+
             </div>
 
-            <div id="category-tree"
-                 class="category-picker"
-                 hidden>
-
-              <select id="category-root"
-                      class="category-dropdown"
-                      aria-label="Category">
-                <option value="">Select category</option>
-              </select>
-
-              <select id="category-child"
-                      class="category-dropdown"
-                      aria-label="Subcategory"
-                      disabled>
-                <option value="">Select subcategory</option>
-              </select>
-
-              <button id="category-add-button"
-                      class="category-add-button"
-                      type="button"
-                      disabled>
-                + Add
-              </button>
-
-            </div>
-
-          </div>
-          <div class="metadata-grid">
             <label class="metadata-field">
-              <span>Captured date</span>
+              <span>Personal memo</span>
 
-              <input id="metadata-captured-at"
-                     type="date">
+              <textarea id="metadata-memo"
+                        rows="4"
+                        maxlength="2000"
+                        placeholder="What should you work on next?"></textarea>
             </label>
 
-          </div>
+          </fieldset>
 
-          <label class="metadata-field">
-            <span>Personal memo</span>
+        </form>
 
-            <textarea id="metadata-memo"
-                      rows="4"
-                      maxlength="2000"
-                      placeholder="What should you work on next?"></textarea>
-          </label>
+        <p id="metadata-message" role="status"></p>
 
-        </fieldset>
-
-      </form>
-
-      <p id="metadata-message" role="status"></p>
-
-      <div class="player-actions">
+        <div class="player-actions">
 
         <div class="edit-actions">
 
@@ -129,13 +164,13 @@
         </div>
 
         <button id="delete-video-button"
-                class="delete-video-button"
-                type="button">
-          Delete video
-        </button>
+                  class="delete-video-button"
+                  type="button">
+            Delete video
+          </button>
 
       </div>
-
+      </div>
     </div>
   </div>
 

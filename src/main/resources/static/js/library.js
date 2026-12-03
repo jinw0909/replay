@@ -19,16 +19,152 @@ const filterSubcategory =
 
 let libraryCategories = [];
 
-const PAGE_SIZE = 20;
+const PAGE_SIZE = 3;
 const MAX_FILE_SIZE = 500 * 1024 * 1024;
 
 let nextPage = 0;
 let uploading = false;
 let loading = false;
 let listRequestId = 0;
-let selectedCategory = '';
-let favoritesOnly = false;
+const libraryParams = new URLSearchParams(
+    window.location.search
+);
 
+let selectedCategory =
+    libraryParams.get('unsorted') === 'true'
+        ? 'UNSORTED'
+        : libraryParams.get('category') || '';
+
+let favoritesOnly =
+    libraryParams.get('favorite') === 'true';
+
+
+function openVideoDetail(id) {
+
+    const navigation = {
+        token: crypto.randomUUID(),
+        selectedCategory,
+        favoritesOnly,
+        visitedIds: [String(id)],
+        loadedPages: Math.max(nextPage, 1),
+        scrollY: window.scrollY
+    };
+
+    sessionStorage.setItem(
+        'replay.videoNavigation',
+        JSON.stringify(navigation)
+    );
+
+    const params = new URLSearchParams();
+
+    if (selectedCategory === 'UNSORTED') {
+
+        params.set('unsorted', 'true');
+
+    } else if (selectedCategory) {
+
+        params.set('category', selectedCategory);
+    }
+
+    if (favoritesOnly) {
+
+        params.set('favorite', 'true');
+    }
+    params.set('returnNav', navigation.token);
+    const query = params.toString();
+
+    // 브라우저의 뒤로가기를 사용할 때도 필터 유지
+    history.replaceState(
+        history.state,
+        '',
+        query ? `/?${query}` : '/'
+    );
+
+    window.location.assign(
+        `/videos/${id}?nav=${navigation.token}`
+    );
+}
+
+
+async function initializeLibraryVideos() {
+
+    const returnToken =
+        libraryParams.get('returnNav');
+
+    let saved = null;
+
+    if (returnToken) {
+
+        try {
+
+            const stored = JSON.parse(
+                sessionStorage.getItem(
+                    'replay.videoNavigation'
+                )
+            );
+
+            if (stored
+                && stored.token === returnToken
+                && stored.selectedCategory === selectedCategory
+                && stored.favoritesOnly === favoritesOnly) {
+
+                saved = stored;
+            }
+
+        } catch (error) {
+
+            console.warn(error);
+        }
+
+        const url = new URL(window.location.href);
+
+        url.searchParams.delete('returnNav');
+
+        history.replaceState(
+            history.state,
+            '',
+            url
+        );
+    }
+
+    if (saved) {
+
+        history.scrollRestoration = 'manual';
+    }
+
+    let expectedRequestId = listRequestId + 1;
+
+    await loadVideos(true);
+
+    if (!saved) return;
+
+    // 복원 도중 필터를 변경한 경우 중단
+    if (listRequestId !== expectedRequestId) return;
+
+    while (nextPage < saved.loadedPages
+    && !loadMoreButton.hidden) {
+
+        const previousPage = nextPage;
+
+        expectedRequestId = listRequestId + 1;
+
+        await loadVideos();
+
+        if (listRequestId !== expectedRequestId
+            || nextPage === previousPage) {
+
+            return;
+        }
+    }
+
+    requestAnimationFrame(() => {
+
+        if (listRequestId === expectedRequestId) {
+
+            window.scrollTo(0, saved.scrollY || 0);
+        }
+    });
+}
 
 /* =========================================================
    Video metadata
@@ -62,6 +198,142 @@ function getContentType(file) {
     };
 
     return types[extension] || null;
+}
+
+async function findVideoBox(file, type, start, end) {
+
+    let offset = start;
+
+    for (let i = 0; i < 4096 && offset + 8 <= end; i++) {
+
+        const buffer = await file.slice(
+            offset,
+            Math.min(offset + 16, end)
+        ).arrayBuffer();
+
+        const view = new DataView(buffer);
+
+        let size = view.getUint32(0);
+
+        const boxType = String.fromCharCode(
+            ...new Uint8Array(buffer, 4, 4)
+        );
+
+        let headerSize = 8;
+
+        if (size === 1) {
+
+            if (buffer.byteLength < 16) return null;
+
+            size = Number(view.getBigUint64(8));
+            headerSize = 16;
+
+        } else if (size === 0) {
+
+            size = end - offset;
+        }
+
+        if (!Number.isSafeInteger(size)
+            || size < headerSize
+            || size > end - offset) {
+
+            return null;
+        }
+
+        if (boxType === type) {
+
+            return {
+                start: offset + headerSize,
+                end: offset + size
+            };
+        }
+
+        offset += size;
+    }
+
+    return null;
+}
+
+async function getCapturedAt(file) {
+
+    if (!/\.(mp4|mov)$/i.test(file.name)) {
+        return null;
+    }
+
+    try {
+
+        const moov = await findVideoBox(
+            file, 'moov', 0, file.size
+        );
+
+        if (!moov) return null;
+
+        const mvhd = await findVideoBox(
+            file, 'mvhd', moov.start, moov.end
+        );
+
+        if (!mvhd) return null;
+
+        const buffer = await file.slice(
+            mvhd.start,
+            Math.min(mvhd.start + 12, mvhd.end)
+        ).arrayBuffer();
+
+        const view = new DataView(buffer);
+
+        if (view.byteLength < 8) return null;
+
+        const version = view.getUint8(0);
+
+        let seconds;
+
+        if (version === 0) {
+
+            seconds = view.getUint32(4);
+
+        } else if (version === 1
+            && view.byteLength >= 12) {
+
+            seconds = Number(view.getBigUint64(4));
+
+        } else {
+
+            return null;
+        }
+
+        const timestamp =
+            (seconds - 2082844800) * 1000;
+
+        // 비정상적인 날짜 제외
+        if (!Number.isFinite(timestamp)
+            || timestamp < 0
+            || timestamp > Date.now() + 86400000) {
+
+            return null;
+        }
+
+        return formatLocalDateTime(
+            new Date(timestamp)
+        );
+
+    } catch (error) {
+
+        console.warn(
+            'Failed to extract captured date',
+            error
+        );
+
+        return null;
+    }
+}
+
+function formatLocalDateTime(date) {
+
+    const pad = value =>
+        String(value).padStart(2, '0');
+
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+        + `T${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
 }
 
 function getVideoDuration(file) {
@@ -374,6 +646,7 @@ async function uploadVideo(job) {
 
         const sha256 = await calculateSha256(file);
         const durationMs = await getVideoDuration(file);
+        const capturedAt = await getCapturedAt(file);
 
         const init = await api('/api/videos/upload/init', {
             method: 'POST',
@@ -403,7 +676,10 @@ async function uploadVideo(job) {
             `/api/videos/${init.videoId}/upload/complete`,
             {
                 method: 'POST',
-                body: JSON.stringify({ durationMs })
+                body: JSON.stringify({
+                    durationMs,
+                    capturedAt
+                })
             }
         );
 
@@ -792,7 +1068,7 @@ function renderVideo(video) {
 
     card.onclick = () => {
 
-        window.location.assign(`/videos/${video.id}`);
+        openVideoDetail(video.id);
     };
 
     videoGrid.append(card);
@@ -890,6 +1166,28 @@ async function loadVideos(reset = false) {
 loadMoreButton.onclick = () => loadVideos();
 
 
+const libraryNav = document.querySelector(
+    '.app-nav a.nav-item.active'
+);
+
+if (libraryNav) {
+
+    libraryNav.setAttribute('aria-current', 'page');
+
+    libraryNav.addEventListener('click', event => {
+
+        event.preventDefault();
+    });
+}
+
+window.addEventListener('pageshow', event => {
+
+    if (event.persisted) {
+
+        window.location.reload();
+    }
+});
+
 /* =========================================================
    Initialize
    ========================================================= */
@@ -897,4 +1195,4 @@ initializeCategoryOptions();
 
 updateFilterUI();
 
-loadVideos(true);
+initializeLibraryVideos();
