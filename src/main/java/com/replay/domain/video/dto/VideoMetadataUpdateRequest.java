@@ -10,9 +10,6 @@ public record VideoMetadataUpdateRequest (
 
         VideoCategory category,
 
-        @NotNull
-        Boolean favorite,
-
         @Size(max = 2000)
         String memo,
 

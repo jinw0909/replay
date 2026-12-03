@@ -1,0 +1,272 @@
+.video-detail {
+    width: 100%;
+    min-width: 0;
+}
+
+.video-detail .back-link {
+    display: inline-block;
+    margin-bottom: 20px;
+    color: inherit;
+    text-decoration: none;
+}
+
+.video-detail-header {
+    margin-bottom: 20px;
+}
+
+.video-detail-header h1 {
+    margin: 0 0 8px;
+}
+
+#video-subtitle {
+    opacity: 0.6;
+}
+
+.video-main {
+    min-width: 0;
+}
+
+.video-main video {
+    display: block;
+    width: 100%;
+    max-height: 70vh;
+    background: #000;
+    border-radius: 12px;
+    object-fit: contain;
+}
+
+.video-detail [hidden] {
+    display: none !important;
+}
+
+#detail-message {
+    color: var(--muted);
+}
+
+
+/* =========================================================
+   Video metadata
+   ========================================================= */
+
+.video-information {
+    margin-top: 24px;
+    padding: 24px;
+
+    border: 1px solid var(--border);
+    border-radius: 12px;
+
+    background: var(--surface);
+}
+
+.video-metadata-form fieldset {
+    min-width: 0;
+    padding: 0;
+    margin: 0;
+    border: 0;
+}
+
+.metadata-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.metadata-heading h2 {
+    margin: 0;
+    font-size: 18px;
+}
+
+.favorite-check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.favorite-check input {
+    accent-color: var(--primary);
+}
+
+.metadata-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.metadata-field {
+    display: flex;
+    flex-direction: column;
+
+    gap: 8px;
+    margin-bottom: 16px;
+
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.metadata-field select,
+.metadata-field input,
+.metadata-field textarea {
+    box-sizing: border-box;
+
+    width: 100%;
+    min-width: 0;
+
+    padding: 12px;
+
+    border: 1px solid var(--border);
+    border-radius: 8px;
+
+    background: var(--background);
+    color: var(--text);
+
+    font: inherit;
+    font-size: 14px;
+}
+
+.metadata-field textarea {
+    resize: vertical;
+    line-height: 1.6;
+}
+
+.metadata-field select:focus,
+.metadata-field input:focus,
+.metadata-field textarea:focus {
+    outline: 1px solid var(--primary);
+    border-color: var(--primary);
+}
+
+
+/* =========================================================
+   Read-only mode
+   ========================================================= */
+
+.video-metadata-form:not(.editing) select,
+.video-metadata-form:not(.editing) input,
+.video-metadata-form:not(.editing) textarea {
+    opacity: 1;
+    -webkit-text-fill-color: var(--text);
+    cursor: default;
+}
+
+.video-metadata-form:not(.editing) textarea {
+    resize: none;
+}
+
+
+/* =========================================================
+   Actions
+   ========================================================= */
+
+.player-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    gap: 12px;
+    margin-top: 16px;
+    padding-top: 16px;
+
+    border-top: 1px solid var(--border);
+}
+
+.edit-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.edit-button,
+.cancel-button,
+.delete-video-button {
+    padding: 10px 16px;
+
+    border: 1px solid var(--border);
+    border-radius: 8px;
+
+    background: transparent;
+    color: var(--text);
+
+    font-size: 13px;
+    font-weight: 600;
+
+    cursor: pointer;
+}
+
+.edit-button.save-button {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: var(--background);
+}
+
+.delete-video-button {
+    border-color: #693b3b;
+    color: #ef8888;
+}
+
+.delete-video-button:hover:not(:disabled) {
+    background: #693b3b33;
+}
+
+.player-actions button:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+#metadata-message,
+#player-message {
+    color: var(--muted);
+    font-size: 13px;
+}
+
+#metadata-message:empty,
+#player-message:empty,
+#detail-message:empty {
+    display: none;
+}
+
+
+/* =========================================================
+   Mobile
+   ========================================================= */
+
+@media (max-width: 768px) {
+
+    .video-information {
+        padding: 16px;
+    }
+
+    .metadata-grid {
+        grid-template-columns: 1fr;
+        gap: 0;
+    }
+
+    .player-actions {
+        flex-wrap: wrap;
+    }
+
+    .video-main video {
+        max-height: 55dvh;
+    }
+}
+
+
+/* Custom select arrow */
+
+.metadata-field select {
+    appearance: none;
+    -webkit-appearance: none;
+
+    padding-right: 40px;
+
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23969b94' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    background-size: 16px;
+}
