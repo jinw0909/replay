@@ -1,3 +1,9 @@
+@media (max-width: 768px) {
+    html {
+        overscroll-behavior-y: none;
+    }
+}
+
 .video-detail {
     width: 100%;
     min-width: 0;
