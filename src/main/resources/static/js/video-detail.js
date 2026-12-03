@@ -747,6 +747,15 @@ async function loadVideoDetail() {
             `/api/videos/${videoId}`
         );
 
+        if (currentVideo.thumbnailUrl) {
+
+            videoPlayer.poster = currentVideo.thumbnailUrl;
+
+        } else {
+
+            videoPlayer.removeAttribute('poster');
+        }
+
         renderVideoInformation(currentVideo);
 
         populateMetadata(currentVideo);
