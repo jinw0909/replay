@@ -1,7 +1,6 @@
 package com.replay.web.api;
 
 import com.replay.domain.video.dto.*;
-import com.replay.domain.video.entity.VideoCategory;
 import com.replay.domain.video.service.VideoService;
 
 import jakarta.validation.Valid;
@@ -52,6 +51,19 @@ public class VideoApiController {
         return ResponseEntity.noContent().build();
     }
 
+    @GetMapping("/{videoId}")
+    public ResponseEntity<VideoSummaryResponse> getVideo(
+            Principal principal,
+            @PathVariable Long videoId
+    ) {
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(videoService.getVideo(
+                        principal.getName(),
+                        videoId
+                ));
+    }
+
     @GetMapping("/{videoId}/playback")
     public ResponseEntity<Map<String, String>> playback(
             Principal principal,
@@ -78,7 +90,7 @@ public class VideoApiController {
             int size,
 
             @RequestParam(required = false)
-            VideoCategory category,
+            String category,
 
             @RequestParam(defaultValue = "false")
             boolean unsorted,
@@ -143,4 +155,20 @@ public class VideoApiController {
                 request
         );
     }
+
+    @PatchMapping("/{videoId}/favorite")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void updateFavorite(
+            Principal principal,
+            @PathVariable Long videoId,
+            @Valid @RequestBody VideoFavoriteUpdateRequest request
+    ) {
+
+        videoService.updateFavorite(
+                principal.getName(),
+                videoId,
+                request
+        );
+    }
+
 }
