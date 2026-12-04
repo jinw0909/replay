@@ -56,6 +56,10 @@ button:not(:disabled):active {
     opacity: 0.75;
 }
 
+span.nav-item.active {
+    cursor: default;
+}
+
 /* Header */
 
 .app-header {
