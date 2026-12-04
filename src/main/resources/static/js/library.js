@@ -1198,21 +1198,6 @@ async function loadVideos(reset = false) {
 
 loadMoreButton.onclick = () => loadVideos();
 
-
-const libraryNav = document.querySelector(
-    '.app-nav a.nav-item.active'
-);
-
-if (libraryNav) {
-
-    libraryNav.setAttribute('aria-current', 'page');
-
-    libraryNav.addEventListener('click', event => {
-
-        event.preventDefault();
-    });
-}
-
 window.addEventListener('pageshow', event => {
 
     if (event.persisted) {

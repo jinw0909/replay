@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="ko"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(#{nav.profile}, 'profile', ~{::section}, '/css/profile.css')}">
+
+<section class="profile-page">
+
+  <h1 th:text="#{profile.title}"></h1>
+
+  <p id="profile-message"
+     class="profile-message"
+     role="status"
+     th:text="#{library.loading}">
+  </p>
+
+  <div id="profile-content" hidden>
+
+    <div class="profile-header">
+
+      <div class="profile-avatar" aria-hidden="true">
+
+        <img id="profile-image"
+             alt=""
+             hidden>
+
+        <svg id="profile-avatar-placeholder"
+             viewBox="0 0 24 24"
+             fill="none"
+             stroke="currentColor"
+             stroke-width="1.5">
+
+          <circle cx="12" cy="8" r="4"/>
+          <path d="M4 22v-2a8 8 0 0 1 16 0v2"/>
+
+        </svg>
+
+      </div>
+
+      <div class="profile-identity">
+        <h2 id="profile-display-name"></h2>
+        <p id="profile-username"></p>
+      </div>
+
+      <button id="profile-edit-button"
+              class="profile-primary-button"
+              type="button"
+              th:text="#{profile.edit}">
+      </button>
+
+    </div>
+    <div class="profile-image-actions">
+
+      <input id="profile-image-input"
+             type="file"
+             accept="image/*"
+             hidden>
+
+      <button id="profile-image-change-button"
+              class="profile-secondary-button"
+              type="button"
+              th:text="#{profile.image.add}">
+      </button>
+
+      <button id="profile-image-delete-button"
+              class="profile-image-delete-button"
+              type="button"
+              th:text="#{profile.image.delete}"
+              hidden>
+      </button>
+
+    </div>
+
+    <p id="profile-image-message"
+       class="profile-image-message"
+       role="status"
+       aria-live="polite">
+    </p>
+
+    <form id="profile-form">
+
+      <fieldset id="profile-fields" disabled>
+
+        <label class="profile-field">
+          <span th:text="#{profile.nickname}"></span>
+          <input id="profile-nickname"
+                 type="text"
+                 maxlength="50"
+                 required>
+        </label>
+
+        <label class="profile-field">
+          <span th:text="#{profile.tennisStartedAt}"></span>
+          <input id="profile-tennis-started-at"
+                 type="date">
+        </label>
+
+        <label class="profile-field">
+
+          <span th:text="#{profile.dominantHand}"></span>
+
+          <select id="profile-dominant-hand"
+                  class="category-dropdown">
+
+            <option value=""
+                    th:text="#{profile.unset}"></option>
+
+            <option value="RIGHT"
+                    th:text="#{profile.hand.RIGHT}"></option>
+
+            <option value="LEFT"
+                    th:text="#{profile.hand.LEFT}"></option>
+
+          </select>
+
+        </label>
+
+        <label class="profile-field">
+
+          <span th:text="#{profile.forehandGrip}"></span>
+
+          <select id="profile-forehand-grip"
+                  class="category-dropdown">
+
+            <option value=""
+                    th:text="#{profile.unset}"></option>
+
+            <option value="CONTINENTAL"
+                    th:text="#{profile.grip.CONTINENTAL}"></option>
+
+            <option value="EASTERN"
+                    th:text="#{profile.grip.EASTERN}"></option>
+
+            <option value="SEMI_WESTERN"
+                    th:text="#{profile.grip.SEMI_WESTERN}"></option>
+
+            <option value="WESTERN"
+                    th:text="#{profile.grip.WESTERN}"></option>
+
+            <option value="OTHER"
+                    th:text="#{profile.grip.OTHER}"></option>
+
+          </select>
+
+        </label>
+
+        <label class="profile-field">
+
+          <span th:text="#{profile.backhandType}"></span>
+
+          <select id="profile-backhand-type"
+                  class="category-dropdown">
+
+            <option value=""
+                    th:text="#{profile.unset}"></option>
+
+            <option value="ONE_HANDED"
+                    th:text="#{profile.backhand.ONE_HANDED}"></option>
+
+            <option value="TWO_HANDED"
+                    th:text="#{profile.backhand.TWO_HANDED}"></option>
+
+            <option value="BOTH"
+                    th:text="#{profile.backhand.BOTH}"></option>
+
+          </select>
+
+        </label>
+
+        <label class="profile-field">
+
+          <span th:text="#{profile.playStyle}"></span>
+
+          <input id="profile-play-style"
+                 type="text"
+                 maxlength="100"
+                 th:placeholder="#{profile.playStyle.placeholder}">
+
+        </label>
+
+        <label class="profile-field">
+
+          <span th:text="#{profile.bio}"></span>
+
+          <textarea id="profile-bio"
+                    rows="4"
+                    maxlength="500"
+                    th:placeholder="#{profile.bio.placeholder}">
+          </textarea>
+
+        </label>
+
+      </fieldset>
+
+      <div id="profile-actions"
+           class="profile-actions"
+           hidden>
+
+        <button type="submit"
+                id="profile-save-button"
+                class="profile-primary-button"
+                th:text="#{profile.save}">
+        </button>
+
+        <button type="button"
+                id="profile-cancel-button"
+                class="profile-secondary-button"
+                th:text="#{profile.cancel}">
+        </button>
+
+      </div>
+
+    </form>
+
+  </div>
+
+  <script th:inline="javascript">
+    window.profileMessages = {
+      saving: /*[[#{profile.saving}]]*/ '',
+      saved: /*[[#{profile.saved}]]*/ '',
+      imageAdd: /*[[#{profile.image.add}]]*/ '',
+      imageChange: /*[[#{profile.image.change}]]*/ '',
+      imageUploading: /*[[#{profile.image.uploading}]]*/ '',
+      imageDeleting: /*[[#{profile.image.deleting}]]*/ '',
+      imageSaved: /*[[#{profile.image.saved}]]*/ '',
+      imageDeleted: /*[[#{profile.image.deleted}]]*/ '',
+      imageDeleteConfirm: /*[[#{profile.image.delete.confirm}]]*/ '',
+      imageProcessError: /*[[#{profile.image.process.error}]]*/ '',
+      imageSizeError: /*[[#{profile.image.size.error}]]*/ ''
+    };
+  </script>
+
+  <script th:src="@{/js/api.js}" defer></script>
+  <script th:src="@{/js/profile.js}" defer></script>
+
+</section>
+
+</html>

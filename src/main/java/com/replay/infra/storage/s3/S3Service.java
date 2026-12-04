@@ -92,6 +92,10 @@ public class S3Service {
     }
 
     public void uploadThumbnail(String key, byte[] bytes) {
+        uploadJpeg(key, bytes);
+    }
+
+    public void uploadJpeg(String key, byte[] bytes) {
 
         PutObjectRequest request = PutObjectRequest.builder()
                 .bucket(properties.bucket())

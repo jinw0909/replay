@@ -69,9 +69,16 @@
 
   <nav class="app-nav">
 
-    <a th:href="@{/}"
+    <span th:if="${activeMenu == 'library'}"
+          class="nav-item active"
+          aria-current="page"
+          th:text="#{nav.library}">
+    </span>
+
+    <a th:unless="${activeMenu == 'library'}"
+       th:href="@{/}"
        class="nav-item"
-       th:classappend="${activeMenu == 'library' ? 'active' : ''}"
+       th:classappend="${activeMenu == 'video-detail' ? 'active' : ''}"
        th:text="#{nav.library}">
     </a>
 
@@ -84,6 +91,18 @@
             th:text="#{nav.progress}"
             disabled>
     </button>
+
+    <span th:if="${activeMenu == 'profile'}"
+          class="nav-item active"
+          aria-current="page"
+          th:text="#{nav.profile}">
+    </span>
+
+    <a th:unless="${activeMenu == 'profile'}"
+       th:href="@{/profile}"
+       class="nav-item"
+       th:text="#{nav.profile}">
+    </a>
 
     <button class="nav-item"
             th:text="#{nav.settings}"
