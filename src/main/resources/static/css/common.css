@@ -241,3 +241,64 @@ button:not(:disabled):active {
 
     cursor: not-allowed;
 }
+
+
+/* Language selector */
+
+.header-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.header-actions form {
+    margin: 0;
+}
+
+.language-select {
+    appearance: none;
+    -webkit-appearance: none;
+
+    padding: 6px 32px 6px 10px;
+
+    border: 1px solid var(--border);
+    border-radius: 6px;
+
+    background-color: var(--background);
+    color: var(--muted);
+
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23969b94' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    background-size: 14px;
+
+    font: inherit;
+    font-size: 13px;
+
+    cursor: pointer;
+}
+.language-select:focus {
+    outline: 1px solid var(--primary);
+}
+
+@media (max-width: 768px) {
+
+    .header-actions {
+        gap: 6px;
+    }
+
+    .language-select {
+        font-size: 12px;
+    }
+
+    .logout-button {
+        padding: 8px;
+        font-size: 12px;
+    }
+}
+
+.language-select:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
