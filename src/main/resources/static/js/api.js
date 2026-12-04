@@ -21,7 +21,7 @@ function getCsrfHeaders() {
     }
 
     if (!headerName || !token) {
-        throw new Error('CSRF token unavailable. Reload the page.');
+        throw new Error(window.apiMessages.csrf);
     }
 
     return {
@@ -56,12 +56,37 @@ async function api(url, options = {}) {
     });
 
     if (response.redirected || response.status === 401) {
-        throw new Error('Session expired. Please sign in again.');
+        throw new Error(window.apiMessages.session);
     }
 
     if (!response.ok) {
-        const error = new Error(`Request failed (${response.status})`);
+
+        let message =
+            `${window.apiMessages.request} (${response.status})`;
+
+        let code = null;
+
+        try {
+
+            const body = await response.json();
+
+            if (typeof body?.code === 'string'
+                && body.code.startsWith('error.')
+                && typeof body.message === 'string') {
+
+                code = body.code;
+                message = body.message;
+            }
+
+        } catch (ignored) {
+            // Use the default localized error message.
+        }
+
+        const error = new Error(message);
+
         error.status = response.status;
+        error.code = code;
+
         throw error;
     }
 

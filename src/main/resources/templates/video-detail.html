@@ -1,7 +1,7 @@
 <!DOCTYPE html>
-<html lang="en"
+<html lang="ko"
       xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{fragments/layout :: layout('Video detail', 'library', ~{::section}, '/css/video-detail.css')}">
+      th:replace="~{fragments/layout :: layout(#{video.detail.title}, 'library', ~{::section}, '/css/video-detail.css')}">
 
 <section class="video-detail"
          id="video-detail"
@@ -10,7 +10,7 @@
   <div class="video-detail-toolbar">
 
     <a th:href="@{/}" class="back-link" id="back-to-library">
-      ← Back to Library
+      <span th:text="#{video.detail.back}"></span>
     </a>
 
     <div class="video-navigation" id="video-navigation" hidden>
@@ -18,23 +18,23 @@
       <button id="previous-video-button"
               type="button"
               disabled>
-        ‹ Previous
+        <span th:text="#{video.detail.previous}"></span>
       </button>
 
       <button id="next-video-button"
               type="button"
               disabled>
-        Next ›
+        <span th:text="#{video.detail.next}"></span>
       </button>
 
     </div>
 
   </div>
 
-  <p id="detail-message" role="status">Loading...</p>
+  <p id="detail-message" role="status" th:text="#{library.loading}"></p>
 
   <div class="video-detail-header" hidden>
-    <h1 id="video-title">Video</h1>
+    <h1 id="video-title" th:text="#{video.detail.video}"></h1>
     <p id="video-subtitle"></p>
   </div>
 
@@ -62,7 +62,7 @@
                   aria-expanded="true"
                   aria-controls="metadata-content">
 
-            Video details
+            <span th:text="#{video.detail.metadata}"></span>
 
             <span class="metadata-chevron"
                   aria-hidden="true"></span>
@@ -73,7 +73,7 @@
         <label class="favorite-check">
           <input id="metadata-favorite"
                  type="checkbox">
-          Favorite
+          <span th:text="#{library.favorite}"></span>
         </label>
       </div>
 
@@ -86,7 +86,7 @@
 
             <div class="metadata-categories">
 
-              <span class="metadata-label">Categories</span>
+              <span class="metadata-label" th:text="#{video.detail.categories}"></span>
 
               <div id="selected-categories"
                    class="selected-categories">
@@ -98,22 +98,22 @@
 
                 <select id="category-root"
                         class="category-dropdown"
-                        aria-label="Category">
-                  <option value="">Select category</option>
+                        th:attr="aria-label=#{video.detail.category}">
+                  <option value="" th:text="#{video.detail.selectCategory}"></option>
                 </select>
 
                 <select id="category-child"
                         class="category-dropdown"
-                        aria-label="Subcategory"
+                        th:attr="aria-label=#{video.detail.subcategory}"
                         disabled>
-                  <option value="">Select subcategory</option>
+                  <option value="" th:text="#{library.subcategory.select}"></option>
                 </select>
 
                 <button id="category-add-button"
                         class="category-add-button"
                         type="button"
                         disabled>
-                  + Add
+                  <span th:text="#{video.detail.add}"></span>
                 </button>
 
               </div>
@@ -121,7 +121,7 @@
             </div>
             <div class="metadata-grid">
               <label class="metadata-field">
-                <span>Captured date</span>
+                <span th:text="#{video.detail.capturedDate}"></span>
 
                 <input id="metadata-captured-at"
                        type="date">
@@ -130,12 +130,12 @@
             </div>
 
             <label class="metadata-field">
-              <span>Personal memo</span>
+              <span th:text="#{video.detail.memo}"></span>
 
               <textarea id="metadata-memo"
                         rows="4"
                         maxlength="2000"
-                        placeholder="What should you work on next?"></textarea>
+                        th:placeholder="#{video.detail.memoPlaceholder}"></textarea>
             </label>
 
           </fieldset>
@@ -151,14 +151,14 @@
           <button id="metadata-edit-button"
                   class="edit-button"
                   type="button">
-            Edit
+            <span th:text="#{video.detail.edit}"></span>
           </button>
 
           <button id="metadata-cancel-button"
                   class="cancel-button"
                   type="button"
                   hidden>
-            Cancel
+            <span th:text="#{video.detail.cancel}"></span>
           </button>
 
         </div>
@@ -166,13 +166,39 @@
         <button id="delete-video-button"
                   class="delete-video-button"
                   type="button">
-            Delete video
+            <span th:text="#{video.detail.delete}"></span>
           </button>
 
       </div>
       </div>
     </div>
   </div>
+
+
+  <script th:inline="javascript">
+
+    window.videoDetailMessages = {
+        loading: /*[[#{library.loading}]]*/ '',
+        unsorted: /*[[#{library.unsorted}]]*/ '',
+        edit: /*[[#{video.detail.edit}]]*/ '',
+        save: /*[[#{video.detail.save}]]*/ '',
+        saving: /*[[#{video.detail.saving}]]*/ '',
+        saved: /*[[#{video.detail.saved}]]*/ '',
+        deleting: /*[[#{video.detail.deleting}]]*/ '',
+        deleteConfirm: /*[[#{video.detail.deleteConfirm}]]*/ '',
+        deleteWarning: /*[[#{video.detail.deleteWarning}]]*/ '',
+        discardChanges: /*[[#{video.detail.discardChanges}]]*/ '',
+        selectCategory: /*[[#{video.detail.selectCategory}]]*/ '',
+        selectSubcategory: /*[[#{library.subcategory.select}]]*/ '',
+        noSubcategories: /*[[#{library.category.noChildren}]]*/ '',
+        categoriesUnavailable: /*[[#{library.category.unavailable}]]*/ '',
+        categoryGeneral: /*[[#{video.detail.categoryGeneral}]]*/ '',
+        notFound: /*[[#{video.detail.notFound}]]*/ '',
+        loadingVideo: /*[[#{video.detail.loadingVideo}]]*/ '',
+        playbackError: /*[[#{video.detail.playbackError}]]*/ ''
+    };
+
+  </script>
 
   <script th:src="@{/js/api.js}" defer></script>
   <script th:src="@{/js/video-detail.js}" defer></script>
