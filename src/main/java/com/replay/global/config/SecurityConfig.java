@@ -56,6 +56,7 @@ public class SecurityConfig {
                         .dispatcherTypeMatchers(DispatcherType.ERROR)
                         .permitAll()
                         .requestMatchers(
+                                "/login",
                                 "/error",
                                 "/css/**",
                                 "/js/**",
