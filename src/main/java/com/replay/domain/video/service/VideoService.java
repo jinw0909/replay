@@ -3,6 +3,7 @@ package com.replay.domain.video.service;
 import com.replay.domain.category.dto.CategoryResponse;
 import com.replay.domain.category.entity.Category;
 import com.replay.domain.category.repository.CategoryRepository;
+import com.replay.domain.category.service.CategoryNameTranslator;
 import com.replay.domain.user.entity.User;
 import com.replay.domain.user.repository.UserRepository;
 import com.replay.domain.video.dto.*;
@@ -11,6 +12,8 @@ import com.replay.domain.video.entity.VideoStatus;
 import com.replay.domain.video.repository.VideoCategoryLinkRepository;
 import com.replay.domain.video.repository.VideoRepository;
 import com.replay.infra.storage.s3.S3Service;
+
+import com.replay.global.exception.ApiException;
 
 import lombok.RequiredArgsConstructor;
 
@@ -46,6 +49,7 @@ public class VideoService {
     private final CategoryRepository categoryRepository;
     private final VideoCategoryLinkRepository videoCategoryLinkRepository;
     private final S3Service s3Service;
+    private final CategoryNameTranslator categoryNameTranslator;
 
     @Transactional
     public VideoUploadInitResponse initUpload(
@@ -64,18 +68,18 @@ public class VideoService {
         if (video != null) {
 
             if (video.getStatus() != VideoStatus.PENDING) {
-                throw new ResponseStatusException(
+                throw new ApiException(
                         HttpStatus.CONFLICT,
-                        "이미 등록된 영상입니다."
+                        "error.video.duplicate"
                 );
             }
 
             if (video.getSizeBytes() != request.sizeBytes()
                     || !video.getContentType()
                     .equals(request.contentType())) {
-                throw new ResponseStatusException(
+                throw new ApiException(
                         HttpStatus.CONFLICT,
-                        "기존 업로드 정보와 일치하지 않습니다."
+                        "error.video.uploadMismatch"
                 );
             }
 
@@ -97,9 +101,10 @@ public class VideoService {
             try {
                 video = videoRepository.saveAndFlush(video);
             } catch (DataIntegrityViolationException e) {
-                throw new ResponseStatusException(
+                throw new ApiException(
                         HttpStatus.CONFLICT,
-                        "영상 등록 정보가 충돌했습니다."
+                        "error.video.uploadConflict",
+                        e
                 );
             }
         }
@@ -141,9 +146,9 @@ public class VideoService {
         }
 
         if (video.getStatus() != VideoStatus.PENDING) {
-            throw new ResponseStatusException(
+            throw new ApiException(
                     HttpStatus.CONFLICT,
-                    "업로드할 수 없는 상태입니다."
+                    "error.video.uploadUnavailable"
             );
         }
 
@@ -155,9 +160,9 @@ public class VideoService {
             );
         } catch (S3Exception e) {
             if (e.statusCode() == 404 || e.statusCode() == 403) {
-                throw new ResponseStatusException(
+                throw new ApiException(
                         HttpStatus.CONFLICT,
-                        "업로드된 파일을 확인할 수 없습니다."
+                        "error.video.uploadNotFound"
                 );
             }
             throw e;
@@ -165,9 +170,9 @@ public class VideoService {
 
         if (metadata.contentLength() == null
                 || metadata.contentLength() != video.getSizeBytes()) {
-            throw new ResponseStatusException(
+            throw new ApiException(
                     HttpStatus.CONFLICT,
-                    "파일 크기가 일치하지 않습니다."
+                    "error.video.sizeMismatch"
             );
         }
 
@@ -175,9 +180,9 @@ public class VideoService {
                 metadata.contentType(),
                 video.getContentType()
         )) {
-            throw new ResponseStatusException(
+            throw new ApiException(
                     HttpStatus.CONFLICT,
-                    "파일 형식이 일치하지 않습니다."
+                    "error.video.typeMismatch"
             );
         }
 
@@ -187,9 +192,9 @@ public class VideoService {
                 );
 
         if (!expectedChecksum.equals(metadata.checksumSHA256())) {
-            throw new ResponseStatusException(
+            throw new ApiException(
                     HttpStatus.CONFLICT,
-                    "파일 체크섬이 일치하지 않습니다."
+                    "error.video.checksumMismatch"
             );
         }
 
@@ -207,9 +212,9 @@ public class VideoService {
         Video video = findOwnedVideo(username, videoId);
 
         if (video.getStatus() != VideoStatus.READY) {
-            throw new ResponseStatusException(
+            throw new ApiException(
                     HttpStatus.CONFLICT,
-                    "아직 조회할 수 없는 영상입니다."
+                    "error.video.notReady"
             );
         }
 
@@ -232,9 +237,9 @@ public class VideoService {
         Video video = findOwnedVideo(username, videoId);
 
         if (video.getStatus() != VideoStatus.READY) {
-            throw new ResponseStatusException(
+            throw new ApiException(
                     HttpStatus.CONFLICT,
-                    "아직 재생할 수 없는 영상입니다."
+                    "error.video.playbackUnavailable"
             );
         }
 
@@ -261,9 +266,9 @@ public class VideoService {
         return videoRepository
                 .findByIdAndOwner_Id(videoId, user.getId())
                 .orElseThrow(() ->
-                        new ResponseStatusException(
+                        new ApiException(
                                 HttpStatus.NOT_FOUND,
-                                "영상을 찾을 수 없습니다."
+                                "error.video.notFound"
                         )
                 );
     }
@@ -279,16 +284,16 @@ public class VideoService {
     ) {
 
         if (page < 0 || size < 1 || size > 100) {
-            throw new ResponseStatusException(
+            throw new ApiException(
                     HttpStatus.BAD_REQUEST,
-                    "잘못된 페이지 요청입니다."
+                    "error.video.invalidPage"
             );
         }
 
         if (category != null && unsorted) {
-            throw new ResponseStatusException(
+            throw new ApiException(
                     HttpStatus.BAD_REQUEST,
-                    "카테고리와 미분류 조건을 함께 사용할 수 없습니다."
+                    "error.video.categoryFilterConflict"
             );
         }
 
@@ -343,15 +348,15 @@ public class VideoService {
 
         Video video = videoRepository
                 .findByIdAndOwner_Id(videoId, owner.getId())
-                .orElseThrow(() -> new ResponseStatusException(
+                .orElseThrow(() -> new ApiException(
                         HttpStatus.NOT_FOUND,
-                        "Video not found"
+                        "error.video.notFound"
                 ));
 
         if (video.getStatus() != VideoStatus.READY) {
-            throw new ResponseStatusException(
+            throw new ApiException(
                     HttpStatus.CONFLICT,
-                    "Video is not ready"
+                    "error.video.notReady"
             );
         }
 
@@ -379,22 +384,22 @@ public class VideoService {
 
         Video video = videoRepository
                 .findByIdAndOwner_Id(videoId, owner.getId())
-                .orElseThrow(() -> new ResponseStatusException(
+                .orElseThrow(() -> new ApiException(
                         HttpStatus.NOT_FOUND,
-                        "Video not found"
+                        "error.video.notFound"
                 ));
 
         if (video.getStatus() != VideoStatus.READY) {
-            throw new ResponseStatusException(
+            throw new ApiException(
                     HttpStatus.CONFLICT,
-                    "Video is not ready"
+                    "error.video.notReady"
             );
         }
 
         if (file.isEmpty() || file.getSize() > 512 * 1024) {
-            throw new ResponseStatusException(
+            throw new ApiException(
                     HttpStatus.BAD_REQUEST,
-                    "Invalid thumbnail size"
+                    "error.video.invalidThumbnailSize"
             );
         }
 
@@ -416,9 +421,9 @@ public class VideoService {
 
         } catch (IOException e) {
 
-            throw new ResponseStatusException(
+            throw new ApiException(
                     HttpStatus.BAD_REQUEST,
-                    "Invalid thumbnail",
+                    "error.video.invalidThumbnail",
                     e
             );
         }
@@ -474,9 +479,9 @@ public class VideoService {
         Video video = findOwnedVideo(username, videoId);
 
         if (video.getStatus() != VideoStatus.READY) {
-            throw new ResponseStatusException(
+            throw new ApiException(
                     HttpStatus.CONFLICT,
-                    "수정할 수 없는 영상입니다."
+                    "error.video.notEditable"
             );
         }
 
@@ -510,9 +515,9 @@ public class VideoService {
         Video video = findOwnedVideo(username, videoId);
 
         if (video.getStatus() != VideoStatus.READY) {
-            throw new ResponseStatusException(
+            throw new ApiException(
                     HttpStatus.CONFLICT,
-                    "수정할 수 없는 영상입니다."
+                    "error.video.notEditable"
             );
         }
 
@@ -533,11 +538,14 @@ public class VideoService {
                 .collect(Collectors.groupingBy(
                         VideoCategoryRow::videoId,
                         Collectors.mapping(
-                                VideoCategoryRow::toCategoryResponse,
+                                row -> categoryNameTranslator.translate(
+                                        row.toCategoryResponse()
+                                ),
                                 Collectors.toList()
                         )
                 ));
     }
+
     private VideoSummaryResponse toVideoSummary(
             Video video,
             List<CategoryResponse> categories
@@ -574,9 +582,9 @@ public class VideoService {
                 );
 
         if (categories.size() != requestedIds.size()) {
-            throw new ResponseStatusException(
+            throw new ApiException(
                     HttpStatus.BAD_REQUEST,
-                    "존재하지 않는 카테고리가 포함되어 있습니다."
+                    "error.video.categoryNotFound"
             );
         }
 
@@ -594,9 +602,9 @@ public class VideoService {
             if (!available
                     && !existingIds.contains(category.getId())) {
 
-                throw new ResponseStatusException(
+                throw new ApiException(
                         HttpStatus.BAD_REQUEST,
-                        "선택할 수 없는 카테고리입니다."
+                        "error.video.categoryUnavailable"
                 );
             }
         }
@@ -614,18 +622,18 @@ public class VideoService {
     ) {
 
         if (category != null && unsorted) {
-            throw new ResponseStatusException(
+            throw new ApiException(
                     HttpStatus.BAD_REQUEST,
-                    "잘못된 필터 조건입니다."
+                    "error.video.invalidFilter"
             );
         }
 
         Video video = findOwnedVideo(username, videoId);
 
         if (video.getStatus() != VideoStatus.READY) {
-            throw new ResponseStatusException(
+            throw new ApiException(
                     HttpStatus.CONFLICT,
-                    "아직 조회할 수 없는 영상입니다."
+                    "error.video.notReady"
             );
         }
 

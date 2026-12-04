@@ -1,3 +1,5 @@
+const libraryText = window.libraryMessages;
+
 const uploadButton = document.getElementById('upload-button');
 const firstUploadButton = document.getElementById('first-upload-button');
 const videoInput = document.getElementById('video-input');
@@ -552,16 +554,16 @@ function uploadToS3(file, uploadUrl, headers, onProgress) {
 
             } else {
 
-                reject(new Error(`S3 upload failed (${xhr.status})`));
+                reject(new Error(`${libraryText.s3Failed} (${xhr.status})`));
             }
         };
 
         xhr.onerror = () => {
-            reject(new Error('Network error'));
+            reject(new Error(libraryText.networkError));
         };
 
         xhr.ontimeout = () => {
-            reject(new Error('Upload timed out'));
+            reject(new Error(libraryText.timeout));
         };
 
         xhr.send(file);
@@ -584,7 +586,7 @@ function createUploadItem(file) {
 
     const status = document.createElement('div');
     status.className = 'upload-status';
-    status.textContent = 'Waiting';
+    status.textContent = libraryText.waiting;
 
     const progress = document.createElement('progress');
     progress.max = 100;
@@ -592,7 +594,7 @@ function createUploadItem(file) {
 
     const retry = document.createElement('button');
     retry.className = 'retry-button';
-    retry.textContent = 'Retry';
+    retry.textContent = libraryText.retry;
     retry.type = 'button';
     retry.hidden = true;
 
@@ -635,14 +637,14 @@ async function uploadVideo(job) {
         const contentType = getContentType(file);
 
         if (!contentType) {
-            throw new Error('Unsupported video format');
+            throw new Error(libraryText.unsupportedFormat);
         }
 
         if (file.size <= 0 || file.size > MAX_FILE_SIZE) {
-            throw new Error('Invalid file size (max. 500 MiB)');
+            throw new Error(libraryText.invalidSize);
         }
 
-        job.status.textContent = 'Checking video...';
+        job.status.textContent = libraryText.checking;
 
         const sha256 = await calculateSha256(file);
         const durationMs = await getVideoDuration(file);
@@ -658,7 +660,7 @@ async function uploadVideo(job) {
             })
         });
 
-        job.status.textContent = 'Uploading...';
+        job.status.textContent = libraryText.uploading;
 
         await uploadToS3(
             file,
@@ -666,11 +668,11 @@ async function uploadVideo(job) {
             init.headers,
             percent => {
                 job.progress.value = percent;
-                job.status.textContent = `Uploading... ${percent}%`;
+                job.status.textContent = `${libraryText.uploading} ${percent}%`;
             }
         );
 
-        job.status.textContent = 'Verifying...';
+        job.status.textContent = libraryText.verifying;
 
         await api(
             `/api/videos/${init.videoId}/upload/complete`,
@@ -683,7 +685,7 @@ async function uploadVideo(job) {
             }
         );
 
-        job.status.textContent = 'Creating thumbnail...';
+        job.status.textContent = libraryText.thumbnail;
 
         try {
 
@@ -702,7 +704,7 @@ async function uploadVideo(job) {
         }
 
         job.progress.value = 100;
-        job.status.textContent = 'Completed';
+        job.status.textContent = libraryText.completed;
         job.item.classList.add('completed');
 
         job.file = null;
@@ -711,10 +713,12 @@ async function uploadVideo(job) {
 
     } catch (error) {
 
-        if (error.status === 409) {
-            job.status.textContent =
-                'Already registered or upload conflict';
+        if (error.status === 409 && !error.code) {
+
+            job.status.textContent = libraryText.conflict;
+
         } else {
+
             job.status.textContent = error.message;
         }
 
@@ -733,6 +737,13 @@ function setUploading(value) {
 
     document.querySelectorAll('.retry-button')
         .forEach(button => button.disabled = value);
+
+    const languageSelector =
+        document.getElementById('language-select');
+
+    if (languageSelector) {
+        languageSelector.disabled = value;
+    }
 }
 
 async function processUploads(jobs) {
@@ -798,8 +809,8 @@ async function initializeCategoryOptions() {
             );
 
         filterCategory.replaceChildren(
-            new Option('All categories', ''),
-            new Option('Unsorted', 'UNSORTED')
+            new Option(libraryText.allCategories, ''),
+            new Option(libraryText.unsorted, 'UNSORTED')
         );
 
         const roots = libraryCategories.filter(
@@ -820,7 +831,7 @@ async function initializeCategoryOptions() {
     } catch (error) {
 
         filterCategory.replaceChildren(
-            new Option('Categories unavailable', '')
+            new Option(libraryText.categoriesUnavailable, '')
         );
 
         console.error(
@@ -833,7 +844,7 @@ async function initializeCategoryOptions() {
 function updateCategoryFilterOptions() {
 
     filterSubcategory.replaceChildren(
-        new Option('Select subcategory', '')
+        new Option(libraryText.selectSubcategory, '')
     );
 
     filterSubcategory.disabled = true;
@@ -866,14 +877,14 @@ function updateCategoryFilterOptions() {
     if (children.length === 0) {
 
         filterSubcategory.replaceChildren(
-            new Option('No subcategories', '')
+            new Option(libraryText.noSubcategories, '')
         );
 
         return;
     }
 
     filterSubcategory.replaceChildren(
-        new Option(`All ${root.name}`, root.code)
+        new Option(libraryText.allCategoryPattern.replace('%s', root.name), root.code)
     );
 
     for (const child of children) {
@@ -919,6 +930,28 @@ function updateFilterUI() {
 }
 
 function applyFilters() {
+
+    const url = new URL(window.location.href);
+
+    url.searchParams.delete('category');
+    url.searchParams.delete('unsorted');
+    url.searchParams.delete('favorite');
+
+    if (selectedCategory === 'UNSORTED') {
+
+        url.searchParams.set('unsorted', 'true');
+
+    } else if (selectedCategory) {
+
+        url.searchParams.set('category', selectedCategory);
+    }
+
+    if (favoritesOnly) {
+
+        url.searchParams.set('favorite', 'true');
+    }
+
+    history.replaceState(history.state, '', url);
 
     updateFilterUI();
 
@@ -1002,7 +1035,7 @@ function renderVideo(video) {
 
         favoriteBadge.className = 'video-favorite';
         favoriteBadge.textContent = '★';
-        favoriteBadge.setAttribute('aria-label', 'Favorite');
+        favoriteBadge.setAttribute('aria-label', libraryText.favorite);
 
         preview.append(favoriteBadge);
     }
@@ -1038,7 +1071,7 @@ function renderVideo(video) {
         const tag = document.createElement('span');
 
         tag.className = 'video-category-tag unsorted';
-        tag.textContent = 'Unsorted';
+        tag.textContent = libraryText.unsorted;
 
         categories.append(tag);
 
@@ -1060,7 +1093,7 @@ function renderVideo(video) {
 
     const date = new Date(
         video.capturedAt || video.createdAt
-    ).toLocaleDateString();
+    ).toLocaleDateString(document.documentElement.lang);
 
     meta.textContent = date;
 
@@ -1094,7 +1127,7 @@ async function loadVideos(reset = false) {
         loadMoreButton.hidden = true;
     }
 
-    libraryMessage.textContent = 'Loading...';
+    libraryMessage.textContent = libraryText.loading;
 
     const params = new URLSearchParams({
         page: String(page),
@@ -1133,13 +1166,13 @@ async function loadVideos(reset = false) {
 
         emptyState.querySelector('h2').textContent =
             filtered
-                ? 'No matching videos'
-                : 'No videos yet';
+                ? libraryText.noMatchingVideos
+                : libraryText.noVideos;
 
         emptyState.querySelector('p').textContent =
             filtered
-                ? 'Try another filter.'
-                : 'Your tennis journey starts with your first replay.';
+                ? libraryText.tryFilter
+                : libraryText.emptyDescription;
 
         firstUploadButton.hidden = filtered;
 

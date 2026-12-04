@@ -1,17 +1,18 @@
 <!DOCTYPE html>
-<html lang="en"
+<html lang="ko"
       xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{fragments/layout :: layout('Library', 'library', ~{::section}, '/css/library.css')}">
+      th:replace="~{fragments/layout :: layout(#{nav.library}, 'library', ~{::section}, '/css/library.css')}">
 
 <section class="library">
 
   <div class="library-header">
-    <h1>Library</h1>
+
+    <h1 th:text="#{nav.library}"></h1>
 
     <button class="upload-button"
             id="upload-button"
-            type="button">
-      + Upload
+            type="button"
+            th:text="|+ #{library.upload}|">
     </button>
 
     <input type="file"
@@ -26,40 +27,49 @@
     <button class="filter active"
             id="filter-all"
             type="button"
-            aria-pressed="true">
-      All
+            aria-pressed="true"
+            th:text="#{library.all}">
     </button>
 
     <button class="filter"
             id="filter-unsorted"
             type="button"
-            aria-pressed="false">
-      Unsorted
+            aria-pressed="false"
+            th:text="#{library.unsorted}">
     </button>
 
     <button class="filter"
             id="filter-favorites"
             type="button"
-            aria-pressed="false">
-      Favorites
+            aria-pressed="false"
+            th:text="#{library.favorites}">
     </button>
 
     <div class="library-category-filters">
 
       <select id="filter-category"
               class="category-dropdown"
-              aria-label="Filter by category">
+              th:attr="aria-label=#{library.category.filter}">
 
-        <option value="">All categories</option>
-        <option value="UNSORTED">Unsorted</option>
+        <option value=""
+                th:text="#{library.category.all}">
+        </option>
+
+        <option value="UNSORTED"
+                th:text="#{library.unsorted}">
+        </option>
 
       </select>
 
       <select id="filter-subcategory"
               class="category-dropdown"
-              aria-label="Filter by subcategory"
+              th:attr="aria-label=#{library.subcategory.filter}"
               disabled>
-        <option value="">Select subcategory</option>
+
+        <option value=""
+                th:text="#{library.subcategory.select}">
+        </option>
+
       </select>
 
     </div>
@@ -67,7 +77,9 @@
   </div>
 
   <div id="upload-queue" class="upload-queue" hidden>
-    <h3>Uploads</h3>
+
+    <h3 th:text="#{upload.title}"></h3>
+
     <div id="upload-items"></div>
   </div>
 
@@ -78,23 +90,59 @@
   <div class="empty-state" id="empty-state" hidden>
 
     <span class="empty-icon">▷</span>
-    <h2>No videos yet</h2>
 
-    <p>Your tennis journey starts with your first replay.</p>
+    <h2 th:text="#{library.empty.title}"></h2>
+
+    <p th:text="#{library.empty.description}"></p>
 
     <button class="upload-button"
             id="first-upload-button"
-            type="button">
-      Upload your first video
+            type="button"
+            th:text="#{library.empty.upload}">
     </button>
+
   </div>
 
   <button class="load-more-button"
           id="load-more-button"
           type="button"
+          th:text="#{library.loadMore}"
           hidden>
-    Load more
   </button>
+
+  <script th:inline="javascript">
+
+    window.libraryMessages = {
+      loading: /*[[#{library.loading}]]*/ '',
+      unsorted: /*[[#{library.unsorted}]]*/ '',
+      favorite: /*[[#{library.favorite}]]*/ '',
+      allCategories: /*[[#{library.category.all}]]*/ '',
+      selectSubcategory: /*[[#{library.subcategory.select}]]*/ '',
+      categoriesUnavailable: /*[[#{library.category.unavailable}]]*/ '',
+      noSubcategories: /*[[#{library.category.noChildren}]]*/ '',
+      allCategoryPattern: /*[[#{library.category.allPattern}]]*/ '',
+
+      noVideos: /*[[#{library.empty.title}]]*/ '',
+      emptyDescription: /*[[#{library.empty.description}]]*/ '',
+      noMatchingVideos: /*[[#{library.empty.filtered}]]*/ '',
+      tryFilter: /*[[#{library.empty.tryFilter}]]*/ '',
+
+      waiting: /*[[#{upload.waiting}]]*/ '',
+      retry: /*[[#{upload.retry}]]*/ '',
+      checking: /*[[#{upload.checking}]]*/ '',
+      uploading: /*[[#{upload.uploading}]]*/ '',
+      verifying: /*[[#{upload.verifying}]]*/ '',
+      thumbnail: /*[[#{upload.thumbnail}]]*/ '',
+      completed: /*[[#{upload.completed}]]*/ '',
+      unsupportedFormat: /*[[#{upload.unsupportedFormat}]]*/ '',
+      invalidSize: /*[[#{upload.invalidSize}]]*/ '',
+      conflict: /*[[#{upload.conflict}]]*/ '',
+      s3Failed: /*[[#{upload.s3Failed}]]*/ '',
+      networkError: /*[[#{upload.networkError}]]*/ '',
+      timeout: /*[[#{upload.timeout}]]*/ ''
+    };
+
+  </script>
 
   <script th:src="@{/js/api.js}" defer></script>
   <script th:src="@{/js/library.js}" defer></script>

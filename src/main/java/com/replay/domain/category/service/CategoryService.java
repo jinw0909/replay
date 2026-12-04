@@ -14,9 +14,13 @@ import java.util.List;
 public class CategoryService {
 
     private final CategoryRepository categoryRepository;
+    private final CategoryNameTranslator categoryNameTranslator;
 
     public List<CategoryResponse> getCategories() {
 
-        return categoryRepository.findActiveCategories();
+        return categoryRepository.findActiveCategories()
+                .stream()
+                .map(categoryNameTranslator::translate)
+                .toList();
     }
 }

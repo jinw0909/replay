@@ -1,3 +1,5 @@
+const detailText = window.videoDetailMessages;
+
 const videoDetail = document.getElementById('video-detail');
 const videoId = videoDetail.dataset.videoId;
 
@@ -269,7 +271,7 @@ function navigateVideo(id, direction) {
 
     if (metadataEditing
         && !window.confirm(
-            'Discard unsaved changes?'
+            detailText.discardChanges
         )) {
 
         return;
@@ -311,11 +313,11 @@ function renderVideoInformation(video) {
 
     const date = new Date(
         video.capturedAt || video.createdAt
-    ).toLocaleDateString();
+    ).toLocaleDateString(document.documentElement.lang);
 
     videoTitle.textContent = names.length > 0
         ? names.join(' · ')
-        : 'Unsorted';
+        : detailText.unsorted;
 
     videoSubtitle.textContent = date;
 }
@@ -359,7 +361,7 @@ function updateMetadataEditingUI() {
         !metadataEditing || mutationInProgress;
 
     metadataEditButton.textContent =
-        metadataEditing ? 'Save changes' : 'Edit';
+        metadataEditing ? detailText.save : detailText.edit;
 
     metadataEditButton.classList.toggle(
         'save-button',
@@ -390,6 +392,14 @@ function updateMetadataEditingUI() {
 
     refreshCategoryUI();
     updateVideoNavigationUI();
+
+    const languageSelector =
+        document.getElementById('language-select');
+
+    if (languageSelector) {
+        languageSelector.disabled =
+            metadataEditing || mutationInProgress;
+    }
 }
 
 async function updateFavorite() {
@@ -467,7 +477,7 @@ async function saveMetadata() {
 
     setMutationInProgress(true);
 
-    metadataMessage.textContent = 'Saving...';
+    metadataMessage.textContent = detailText.saving;
 
     try {
 
@@ -490,7 +500,7 @@ async function saveMetadata() {
 
         setMetadataEditing(false);
 
-        metadataMessage.textContent = 'Saved';
+        metadataMessage.textContent = detailText.saved;
 
     } catch (error) {
 
@@ -520,7 +530,7 @@ async function loadCategoryOptions() {
     } catch (error) {
 
         metadataMessage.textContent =
-            'Unable to load categories. ' + error.message;
+            (detailText.categoriesUnavailable + ' ') + error.message;
 
     } finally {
 
@@ -561,7 +571,7 @@ function renderSelectedCategories() {
         const empty = document.createElement('span');
 
         empty.className = 'category-tag unsorted';
-        empty.textContent = 'Unsorted';
+        empty.textContent = detailText.unsorted;
 
         selectedCategoriesContainer.append(empty);
 
@@ -603,7 +613,7 @@ function renderSelectedCategories() {
 function renderCategoryTree() {
 
     categoryRootSelect.replaceChildren(
-        new Option('Select category', '')
+        new Option(detailText.selectCategory, '')
     );
 
     const roots = availableCategories.filter(
@@ -626,7 +636,7 @@ function renderCategoryTree() {
 function renderChildCategoryOptions() {
 
     categoryChildSelect.replaceChildren(
-        new Option('Select subcategory', '')
+        new Option(detailText.selectSubcategory, '')
     );
 
     categoryChildSelect.disabled = true;
@@ -651,7 +661,7 @@ function renderChildCategoryOptions() {
     if (children.length === 0) {
 
         categoryChildSelect.replaceChildren(
-            new Option('No subcategories', '')
+            new Option(detailText.noSubcategories, '')
         );
 
         refreshCategoryUI();
@@ -660,7 +670,7 @@ function renderChildCategoryOptions() {
     }
 
     categoryChildSelect.add(
-        new Option(`${root.name} (General)`, root.id)
+        new Option(detailText.categoryGeneral.replace('%s', () => root.name), root.id)
     );
 
     for (const child of children) {
@@ -700,8 +710,8 @@ async function deleteVideo() {
 
     const confirmed = window.confirm(
 
-        `Delete "${videoTitle.textContent}"?\n\n` +
-        'This action cannot be undone.'
+        (detailText.deleteConfirm.replace('%s', () => videoTitle.textContent) + '\n\n') +
+        detailText.deleteWarning
     );
 
     if (!confirmed) return;
@@ -710,7 +720,7 @@ async function deleteVideo() {
 
     videoPlayer.pause();
 
-    metadataMessage.textContent = 'Deleting...';
+    metadataMessage.textContent = detailText.deleting;
 
     try {
 
@@ -736,7 +746,7 @@ async function deleteVideo() {
 
 async function loadVideoDetail() {
 
-    detailMessage.textContent = 'Loading...';
+    detailMessage.textContent = detailText.loading;
 
     detailHeader.hidden = true;
     detailContent.hidden = true;
@@ -774,13 +784,13 @@ async function loadVideoDetail() {
     } catch (error) {
 
         detailMessage.textContent = error.status === 404
-            ? 'Video not found.'
+            ? detailText.notFound
             : error.message;
 
         return;
     }
 
-    playerMessage.textContent = 'Loading video...';
+    playerMessage.textContent = detailText.loadingVideo;
 
     try {
 
@@ -844,7 +854,7 @@ deleteVideoButton.onclick = deleteVideo;
 videoPlayer.addEventListener('error', () => {
 
     playerMessage.textContent =
-        'Unable to play this video.';
+        detailText.playbackError;
 });
 
 categoryRootSelect.onchange = () => {
@@ -868,16 +878,26 @@ categoryAddButton.onclick = () => {
     selectCategory(category, true);
 };
 
+function setMetadataCollapsed(collapsed) {
+
+    metadataContent.hidden = collapsed;
+
+    metadataToggleButton.setAttribute(
+        'aria-expanded',
+        String(!collapsed)
+    );
+
+    sessionStorage.setItem(
+        'replay.videoDetail.metadataCollapsed',
+        String(collapsed)
+    );
+}
+
 metadataToggleButton.onclick = () => {
 
     if (metadataEditing || mutationInProgress) return;
 
-    metadataContent.hidden = !metadataContent.hidden;
-
-    metadataToggleButton.setAttribute(
-        'aria-expanded',
-        String(!metadataContent.hidden)
-    );
+    setMetadataCollapsed(!metadataContent.hidden);
 };
 
 previousVideoButton.onclick = () => {
@@ -901,7 +921,7 @@ function confirmLibraryNavigation(event) {
 
     if (metadataEditing
         && !window.confirm(
-            'Discard unsaved changes?'
+            detailText.discardChanges
         )) {
 
         event.preventDefault();
@@ -923,4 +943,10 @@ document.querySelector('.app-nav a.nav-item.active')
 /* =========================================================
    Initialize
    ========================================================= */
+setMetadataCollapsed(
+    sessionStorage.getItem(
+        'replay.videoDetail.metadataCollapsed'
+    ) === 'true'
+);
+
 loadVideoDetail();
