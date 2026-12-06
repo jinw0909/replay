@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="ko"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(#{connection.title}, 'connections', ~{::section}, '/css/connections.css')}">
+
+<section class="connections-page">
+
+  <a th:href="@{/profile}"
+     class="connection-back"
+     th:text="#{connection.back}">
+  </a>
+
+  <h1 th:text="#{connection.title}"></h1>
+
+  <p id="connection-message"
+     class="connection-message"
+     role="status"
+     aria-live="polite"
+     th:text="#{library.loading}">
+  </p>
+
+  <fieldset id="connection-controls" disabled>
+
+    <!-- 초대 코드 입력 -->
+
+    <div class="connection-panel">
+
+      <h2 th:text="#{connection.enterCode}"></h2>
+
+      <form id="invitation-preview-form"
+            class="connection-input-row">
+
+        <input id="invitation-code"
+               type="text"
+               maxlength="19"
+               placeholder="XXXX-XXXX-XXXX-XXXX"
+               th:attr="aria-label=#{connection.enterCode}"
+               autocomplete="off"
+               autocapitalize="characters"
+               spellcheck="false"
+               required>
+
+        <button type="submit"
+                class="connection-primary-button"
+                th:text="#{connection.preview}">
+        </button>
+
+      </form>
+
+      <div id="invitation-preview" hidden>
+
+        <div class="connection-person">
+
+          <div class="connection-identity">
+
+            <strong id="invitation-inviter-name"></strong>
+
+            <span id="invitation-inviter-username"></span>
+
+            <p id="invitation-description"></p>
+
+          </div>
+
+        </div>
+
+        <div class="connection-actions">
+
+          <button id="invitation-accept-button"
+                  class="connection-primary-button"
+                  type="button"
+                  th:text="#{connection.accept}">
+          </button>
+
+          <button id="invitation-cancel-preview"
+                  class="connection-secondary-button"
+                  type="button"
+                  th:text="#{profile.cancel}">
+          </button>
+
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- 발급된 초대 코드 -->
+
+    <div id="issued-invitation"
+         class="connection-panel issued-invitation"
+         hidden>
+
+      <h2 th:text="#{connection.issued}"></h2>
+
+      <p class="connection-muted"
+         th:text="#{connection.codeNotice}">
+      </p>
+
+      <div class="connection-input-row">
+
+        <input id="issued-invitation-code"
+               type="text"
+               th:attr="aria-label=#{connection.issued}"
+               readonly>
+
+        <button id="copy-invitation-button"
+                class="connection-primary-button"
+                type="button"
+                th:text="#{connection.copy}">
+        </button>
+
+      </div>
+
+      <p id="issued-invitation-expiry"
+         class="connection-muted">
+      </p>
+
+      <button id="close-issued-invitation"
+              class="connection-secondary-button"
+              type="button"
+              th:text="#{connection.done}">
+      </button>
+
+    </div>
+
+    <!-- 내 코치 -->
+
+    <div class="connection-panel">
+
+      <div class="connection-heading">
+
+        <h2 th:text="#{connection.myCoach}"></h2>
+
+        <button id="invite-coach-button"
+                class="connection-secondary-button"
+                data-invite-type="INVITE_COACH"
+                type="button"
+                th:text="#{connection.inviteCoach}">
+        </button>
+
+      </div>
+
+      <div id="coach-list"
+           class="connection-list">
+      </div>
+
+    </div>
+
+    <!-- 내 수강생 -->
+
+    <div class="connection-panel"
+         th:if="${coachAccount}">
+
+      <div class="connection-heading">
+
+        <h2 th:text="#{connection.myStudents}"></h2>
+
+        <button class="connection-secondary-button"
+                data-invite-type="INVITE_STUDENT"
+                type="button"
+                th:text="#{connection.inviteStudent}">
+        </button>
+
+      </div>
+
+      <div id="student-list"
+           class="connection-list">
+      </div>
+
+    </div>
+
+    <!-- 내 참관인 -->
+
+    <div class="connection-panel">
+
+      <div class="connection-heading">
+
+        <h2 th:text="#{connection.myObservers}"></h2>
+
+        <button class="connection-secondary-button"
+                data-invite-type="INVITE_OBSERVER"
+                type="button"
+                th:text="#{connection.inviteObserver}">
+        </button>
+
+      </div>
+
+      <div id="observer-list"
+           class="connection-list">
+      </div>
+
+    </div>
+
+    <!-- 참관 중인 사용자 -->
+
+    <div class="connection-panel">
+
+      <h2 th:text="#{connection.observing}"></h2>
+
+      <div id="observing-list"
+           class="connection-list">
+      </div>
+
+    </div>
+
+    <!-- 발급한 초대 내역 -->
+
+    <div class="connection-panel">
+
+      <details class="invitation-history">
+
+        <summary th:text="#{connection.history}"></summary>
+
+        <div id="invitation-list"
+             class="connection-list">
+        </div>
+
+      </details>
+
+    </div>
+
+  </fieldset>
+
+  <script th:inline="javascript">
+
+    window.connectionMessages = {
+
+      empty: /*[[#{connection.empty}]]*/ '',
+      loading: /*[[#{library.loading}]]*/ '',
+
+      disconnect: /*[[#{connection.disconnect}]]*/ '',
+      disconnectConfirm: /*[[#{connection.disconnectConfirm}]]*/ '',
+      disconnected: /*[[#{connection.disconnected}]]*/ '',
+
+      revoke: /*[[#{connection.revoke}]]*/ '',
+      revokeConfirm: /*[[#{connection.revokeConfirm}]]*/ '',
+      revoked: /*[[#{connection.revoked}]]*/ '',
+
+      copied: /*[[#{connection.copied}]]*/ '',
+      copyError: /*[[#{connection.copyError}]]*/ '',
+      accepted: /*[[#{connection.accepted}]]*/ '',
+      invalidCode: /*[[#{connection.invalidCode}]]*/ '',
+      expires: /*[[#{connection.expires}]]*/ '',
+      refreshError: /*[[#{connection.refreshError}]]*/ '',
+
+      types: {
+        INVITE_COACH: /*[[#{connection.inviteCoach}]]*/ '',
+        INVITE_STUDENT: /*[[#{connection.inviteStudent}]]*/ '',
+        INVITE_OBSERVER: /*[[#{connection.inviteObserver}]]*/ ''
+      },
+
+      descriptions: {
+        INVITE_COACH: /*[[#{connection.description.INVITE_COACH}]]*/ '',
+        INVITE_STUDENT: /*[[#{connection.description.INVITE_STUDENT}]]*/ '',
+        INVITE_OBSERVER: /*[[#{connection.description.INVITE_OBSERVER}]]*/ ''
+      },
+
+      statuses: {
+        AVAILABLE: /*[[#{connection.status.AVAILABLE}]]*/ '',
+        USED: /*[[#{connection.status.USED}]]*/ '',
+        EXPIRED: /*[[#{connection.status.EXPIRED}]]*/ '',
+        REVOKED: /*[[#{connection.status.REVOKED}]]*/ ''
+      }
+
+    };
+
+  </script>
+
+  <script th:src="@{/js/api.js}" defer></script>
+  <script th:src="@{/js/connections.js}" defer></script>
+
+</section>
+
+</html>

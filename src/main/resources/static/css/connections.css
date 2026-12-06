@@ -1,0 +1,329 @@
+.connections-page {
+    max-width: 760px;
+    margin: 0 auto;
+}
+
+.connections-page [hidden] {
+    display: none !important;
+}
+
+.connections-page h1 {
+    margin: 16px 0 24px;
+    font-size: 28px;
+}
+
+.connections-page h2 {
+    margin: 0;
+    font-size: 17px;
+}
+
+.connection-back {
+    color: var(--muted);
+    font-size: 14px;
+}
+
+.connection-back:hover {
+    color: var(--text);
+}
+
+.connection-message {
+    margin: 0 0 16px;
+    color: var(--muted);
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+
+.connection-message:empty {
+    display: none;
+}
+
+.connection-message.error {
+    color: #f08080;
+}
+
+.connection-message.success {
+    color: var(--primary);
+}
+
+#connection-controls {
+    display: grid;
+    gap: 16px;
+
+    min-width: 0;
+    padding: 0;
+    margin: 0;
+    border: 0;
+}
+
+.connection-panel {
+    min-width: 0;
+    padding: 20px;
+
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--background);
+}
+
+.connection-panel > h2 {
+    margin-bottom: 16px;
+}
+
+.connection-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+
+    margin-bottom: 16px;
+}
+
+.connection-muted {
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.connection-primary-button,
+.connection-secondary-button {
+    min-height: 40px;
+    padding: 10px 16px;
+
+    border-radius: 8px;
+
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.connection-primary-button {
+    color: var(--background);
+    background: var(--primary);
+    border: 1px solid var(--primary);
+}
+
+.connection-secondary-button {
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--border);
+}
+
+.connection-secondary-button:not(:disabled):hover {
+    background: var(--surface-hover);
+}
+
+.connection-input-row {
+    display: flex;
+    align-items: stretch;
+    gap: 10px;
+}
+
+.connection-input-row input {
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+
+    padding: 12px;
+
+    color: var(--text);
+    background: var(--surface);
+
+    border: 1px solid var(--border);
+    border-radius: 8px;
+
+    font: inherit;
+    font-size: 14px;
+    font-family: monospace;
+}
+
+.connection-input-row input:focus {
+    outline: 1px solid var(--primary);
+    border-color: var(--primary);
+}
+
+.connection-input-row input::placeholder {
+    color: var(--muted);
+}
+
+.connection-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 14px;
+}
+
+#invitation-preview {
+    margin-top: 16px;
+    padding: 16px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+}
+
+#invitation-description {
+    margin: 12px 0 0;
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.issued-invitation {
+    border-color: var(--primary);
+}
+
+.connection-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.connection-empty {
+    margin: 4px 0;
+    color: var(--muted);
+    font-size: 14px;
+}
+
+.connection-person {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.connection-list > .connection-person,
+.connection-list > .invitation-item {
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border);
+}
+
+.connection-list > :first-child {
+    padding-top: 0;
+}
+
+.connection-list > :last-child {
+    padding-bottom: 0;
+    border-bottom: 0;
+}
+
+.connection-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    flex: 0 0 48px;
+    height: 48px;
+
+    border: 1px solid var(--border);
+    border-radius: 50%;
+
+    background: var(--surface);
+    color: var(--muted);
+
+    font-weight: 600;
+}
+
+.connection-identity {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 5px;
+
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.connection-identity > span {
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.connection-text-button {
+    padding: 6px 0;
+    border: 0;
+    color: var(--muted);
+    background: transparent;
+
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+.connection-text-button:not(:disabled):hover {
+    color: #f08080;
+}
+
+.invitation-history > summary {
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.invitation-history[open] > summary {
+    margin-bottom: 20px;
+}
+
+.invitation-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.invitation-status {
+    padding: 5px 8px;
+
+    border: 1px solid var(--border);
+    border-radius: 6px;
+
+    color: var(--muted);
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.invitation-status[data-status="AVAILABLE"],
+.invitation-status[data-status="USED"] {
+    color: var(--primary);
+}
+
+@media (max-width: 768px) {
+
+    .connection-panel {
+        padding: 16px;
+    }
+
+    .connection-primary-button,
+    .connection-secondary-button {
+        padding: 10px 12px;
+        font-size: 13px;
+    }
+
+    .connection-avatar {
+        flex-basis: 40px;
+        height: 40px;
+    }
+
+    .connection-heading {
+        flex-wrap: wrap;
+    }
+}
+
+@media (max-width: 360px) {
+
+    .connection-input-row {
+        flex-direction: column;
+    }
+
+    .invitation-item {
+        flex-wrap: wrap;
+    }
+}
+
+.connection-avatar {
+    overflow: hidden;
+}
+
+.connection-avatar img {
+    display: block;
+
+    width: 100%;
+    height: 100%;
+
+    object-fit: cover;
+    border-radius: 50%;
+}
