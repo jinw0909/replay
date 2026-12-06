@@ -5,7 +5,16 @@
 
 <section class="profile-page">
 
-  <h1 th:text="#{profile.title}"></h1>
+  <div class="profile-page-heading">
+
+    <h1 th:text="#{profile.title}"></h1>
+
+    <a th:href="@{/connections}"
+       class="profile-secondary-button profile-connections-link"
+       th:text="#{connection.title}">
+    </a>
+
+  </div>
 
   <p id="profile-message"
      class="profile-message"

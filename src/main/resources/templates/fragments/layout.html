@@ -101,6 +101,7 @@
     <a th:unless="${activeMenu == 'profile'}"
        th:href="@{/profile}"
        class="nav-item"
+       th:classappend="${activeMenu == 'connections' ? 'active' : ''}"
        th:text="#{nav.profile}">
     </a>
 
