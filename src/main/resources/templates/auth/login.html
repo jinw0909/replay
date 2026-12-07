@@ -40,6 +40,11 @@
            th:text="#{auth.logout.success}">
       </div>
 
+      <div th:if="${param.passwordChanged}"
+           class="message success"
+           th:text="#{account.password.changed}">
+      </div>
+
       <div class="form-group">
         <label for="username"
                th:text="#{auth.username}">
