@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ko"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(#{library.shared}, 'library', ~{::section}, '/css/library.css')}">
+
+<section class="library">
+
+  <div class="library-header">
+    <h1 th:text="#{nav.library}"></h1>
+  </div>
+
+  <nav class="library-tabs">
+
+    <a class="library-tab"
+       th:href="@{/}"
+       th:text="#{library.mine}">
+    </a>
+
+    <span class="library-tab active"
+          aria-current="page"
+          th:text="#{library.shared}">
+    </span>
+
+  </nav>
+
+  <p id="shared-video-message" role="status"></p>
+
+  <div id="shared-video-grid"
+       class="video-grid">
+  </div>
+
+  <div id="shared-empty-state"
+       class="empty-state"
+       hidden>
+
+    <h2 th:text="#{library.shared.empty}"></h2>
+
+    <p th:text="#{library.shared.emptyDescription}"></p>
+
+  </div>
+
+  <button id="shared-load-more"
+          class="load-more-button"
+          type="button"
+          th:text="#{library.loadMore}"
+          hidden>
+  </button>
+
+  <script th:inline="javascript">
+
+    window.sharedVideoMessages = {
+      loading: /*[[#{library.loading}]]*/ '',
+      unsorted: /*[[#{library.unsorted}]]*/ ''
+    };
+
+  </script>
+
+  <script th:src="@{/js/api.js}" defer></script>
+  <script th:src="@{/js/video-format.js}" defer></script>
+  <script th:src="@{/js/video-card.js}" defer></script>
+  <script th:src="@{/js/shared-videos.js}" defer></script>
+
+</section>
+</html>

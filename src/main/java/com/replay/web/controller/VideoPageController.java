@@ -17,4 +17,10 @@ public class VideoPageController {
 
         return "video-detail";
     }
+
+
+    @GetMapping("/videos/shared")
+    public String sharedVideos() {
+        return "shared-videos";
+    }
 }

@@ -20,6 +20,9 @@ const metadataCapturedAt = document.getElementById('metadata-captured-at');
 const metadataMemo = document.getElementById('metadata-memo');
 const metadataMessage = document.getElementById('metadata-message');
 
+const metadataTitle =
+    document.getElementById('metadata-title');
+
 const metadataEditButton = document.getElementById('metadata-edit-button');
 const metadataCancelButton = document.getElementById('metadata-cancel-button');
 const deleteVideoButton = document.getElementById('delete-video-button');
@@ -56,6 +59,33 @@ const nextVideoButton =
 
 const backToLibrary =
     document.getElementById('back-to-library');
+
+const sharingButton =
+    document.getElementById('video-sharing-button');
+
+const sharingDialog =
+    document.getElementById('video-sharing-dialog');
+
+const sharingForm =
+    document.getElementById('video-sharing-form');
+
+const sharingFields =
+    document.getElementById('sharing-fields');
+
+const sharingTargets =
+    document.getElementById('sharing-targets');
+
+const sharingTargetList =
+    document.getElementById('sharing-target-list');
+
+const sharingMessage =
+    document.getElementById('sharing-message');
+
+const sharingSaveButton =
+    document.getElementById('sharing-save-button');
+
+const sharingCancelButton =
+    document.getElementById('sharing-cancel-button');
 
 let availableCategories = [];
 let selectedCategoryIds = new Set();
@@ -308,18 +338,21 @@ function navigateVideo(id, direction) {
 
 function renderVideoInformation(video) {
 
-    const names = (video.categories || [])
-        .map(category => category.name);
+    const description = video.title?.trim() || '';
 
-    const date = new Date(
-        video.capturedAt || video.createdAt
-    ).toLocaleDateString(document.documentElement.lang);
+    videoTitle.textContent = description;
+    videoTitle.hidden = !description;
 
-    videoTitle.textContent = names.length > 0
-        ? names.join(' · ')
-        : detailText.unsorted;
+    const subtitle = [];
 
-    videoSubtitle.textContent = date;
+    if (!video.ownedByMe && video.ownerNickname) {
+        subtitle.push(video.ownerNickname);
+    }
+
+    subtitle.push(formatVideoDateTime(video));
+
+    videoSubtitle.textContent = subtitle.join(' · ');
+    videoSubtitle.hidden = false;
 }
 
 
@@ -346,6 +379,8 @@ function populateMetadata(video) {
 
     metadataFavorite.checked = video.favorite;
 
+    metadataTitle.value = video.title || '';
+
     metadataCapturedAt.value = video.capturedAt
         ? video.capturedAt.slice(0, 10)
         : '';
@@ -358,7 +393,7 @@ function populateMetadata(video) {
 function updateMetadataEditingUI() {
 
     metadataFields.disabled =
-        !metadataEditing || mutationInProgress;
+        !isVideoOwner() || !metadataEditing || mutationInProgress;
 
     metadataEditButton.textContent =
         metadataEditing ? detailText.save : detailText.edit;
@@ -372,16 +407,21 @@ function updateMetadataEditingUI() {
         metadataEditing || mutationInProgress;
 
     metadataFavorite.disabled =
-        !currentVideo || mutationInProgress;
+        !isVideoOwner() || mutationInProgress;
 
     metadataCancelButton.hidden = !metadataEditing;
 
     metadataEditButton.disabled =
-        mutationInProgress || !categoriesLoaded;
+        !isVideoOwner() || mutationInProgress || !categoriesLoaded;
 
     metadataCancelButton.disabled = mutationInProgress;
 
     deleteVideoButton.disabled = mutationInProgress;
+
+    sharingButton.disabled =
+        !isVideoOwner()
+        || metadataEditing
+        || mutationInProgress;
 
     metadataForm.classList.toggle(
         'editing',
@@ -404,7 +444,7 @@ function updateMetadataEditingUI() {
 
 async function updateFavorite() {
 
-    if (!currentVideo || mutationInProgress) return;
+    if (!isVideoOwner() || mutationInProgress) return;
 
     const previousFavorite = currentVideo.favorite;
 
@@ -437,7 +477,7 @@ async function updateFavorite() {
 
 function setMetadataEditing(value) {
 
-    metadataEditing = value;
+    metadataEditing = isVideoOwner() && value;
 
     updateMetadataEditingUI();
 }
@@ -451,7 +491,7 @@ function setMutationInProgress(value) {
 
 async function saveMetadata() {
 
-    if (!currentVideo
+    if (!isVideoOwner()
         || !metadataEditing
         || mutationInProgress) {
 
@@ -465,6 +505,8 @@ async function saveMetadata() {
         : 'T00:00:00';
 
     const request = {
+
+        title: metadataTitle.value.trim() || null,
 
         categoryIds: Array.from(selectedCategoryIds),
 
@@ -706,11 +748,11 @@ function getSelectedCategoryId() {
 
 async function deleteVideo() {
 
-    if (!currentVideo || mutationInProgress) return;
+    if (!isVideoOwner() || mutationInProgress) return;
 
     const confirmed = window.confirm(
 
-        (detailText.deleteConfirm.replace('%s', () => videoTitle.textContent) + '\n\n') +
+        (detailText.deleteConfirm.replace('%s', () => getVideoConfirmationLabel(currentVideo)) + '\n\n') +
         detailText.deleteWarning
     );
 
@@ -770,6 +812,8 @@ async function loadVideoDetail() {
 
         populateMetadata(currentVideo);
 
+        updateOwnershipUI();
+
         setMetadataEditing(false);
 
         detailHeader.hidden = false;
@@ -777,9 +821,31 @@ async function loadVideoDetail() {
 
         detailMessage.textContent = '';
 
-        loadCategoryOptions();
+        if (isVideoOwner()) {
 
-        loadVideoNavigation();
+            loadCategoryOptions();
+
+            loadVideoNavigation();
+
+        } else {
+
+            const params = new URLSearchParams(
+                window.location.search
+            );
+
+            if (params.get('source') === 'shared') {
+
+                backToLibrary.href = '/videos/shared';
+
+                const libraryNav = document.querySelector(
+                    '.app-nav a.nav-item.active'
+                );
+
+                if (libraryNav) {
+                    libraryNav.href = '/videos/shared';
+                }
+            }
+        }
 
     } catch (error) {
 
@@ -811,9 +877,255 @@ async function loadVideoDetail() {
 }
 
 
+function isVideoOwner() {
+    return currentVideo?.ownedByMe === true;
+}
+
+
+function updateOwnershipUI() {
+
+    const ownedByMe = isVideoOwner();
+
+    metadataFavorite.closest('.favorite-check').hidden =
+        !ownedByMe;
+
+    metadataMemo.closest('.metadata-field').hidden =
+        !ownedByMe;
+
+    document.querySelector('.player-actions').hidden =
+        !ownedByMe;
+
+    metadataTitle.closest('.metadata-field').hidden =
+        !ownedByMe && !currentVideo.title?.trim();
+
+    if (!ownedByMe) {
+        videoNavigation.hidden = true;
+    }
+}
+
+/* =========================================================
+   Video sharing
+   ========================================================= */
+
+function getSharingMode() {
+
+    return sharingForm.querySelector(
+        'input[name="sharingMode"]:checked'
+    ).value;
+}
+
+function updateSharingUI() {
+
+    sharingTargets.hidden =
+        getSharingMode() !== 'SELECTED';
+}
+
+function renderSharingTargets(connections, selectedIds) {
+
+    sharingTargetList.replaceChildren();
+
+    const selected = new Set(
+        selectedIds.map(String)
+    );
+
+    if (connections.length === 0) {
+
+        const empty = document.createElement('p');
+
+        empty.textContent = detailText.noConnections;
+
+        sharingTargetList.append(empty);
+
+        return;
+    }
+
+    for (const connection of connections) {
+
+        const label = document.createElement('label');
+        label.className = 'sharing-target';
+
+        const checkbox = document.createElement('input');
+
+        checkbox.type = 'checkbox';
+        checkbox.name = 'connectionId';
+        checkbox.value = connection.connectionId;
+
+        checkbox.checked = selected.has(
+            String(connection.connectionId)
+        );
+
+        const information = document.createElement('span');
+
+        const name = document.createElement('strong');
+
+        name.textContent =
+            connection.nickname || connection.username;
+
+        const type = document.createElement('small');
+
+        type.textContent = connection.type === 'COACH'
+            ? detailText.coach
+            : detailText.observer;
+
+        information.append(name, type);
+
+        label.append(checkbox, information);
+
+        sharingTargetList.append(label);
+    }
+}
+
+async function openSharingDialog() {
+
+    if (!isVideoOwner()
+        || metadataEditing
+        || mutationInProgress) {
+
+        return;
+    }
+
+    setMutationInProgress(true);
+
+    metadataMessage.textContent = detailText.loading;
+
+    try {
+
+        const [sharing, connections] = await Promise.all([
+            api(`/api/videos/${videoId}/sharing`),
+            api('/api/me/connections')
+        ]);
+
+        const connectionIds = sharing.connectionIds || [];
+
+        const targets = [
+            connections.coach,
+            ...(connections.observers || [])
+        ].filter(Boolean);
+
+        renderSharingTargets(targets, connectionIds);
+
+        const mode = sharing.visibility === 'PUBLIC'
+            ? 'PUBLIC'
+            : connectionIds.length > 0
+                ? 'SELECTED'
+                : 'PRIVATE';
+
+        sharingForm.querySelector(
+            `input[name="sharingMode"][value="${mode}"]`
+        ).checked = true;
+
+        sharingMessage.textContent = '';
+
+        updateSharingUI();
+
+        metadataMessage.textContent = '';
+
+        sharingDialog.showModal();
+
+    } catch (error) {
+
+        metadataMessage.textContent = error.message;
+
+    } finally {
+
+        setMutationInProgress(false);
+    }
+}
+
+async function saveSharing(event) {
+
+    event.preventDefault();
+
+    if (!isVideoOwner() || mutationInProgress) {
+        return;
+    }
+
+    const mode = getSharingMode();
+
+    const connectionIds = mode === 'SELECTED'
+        ? Array.from(
+            sharingTargetList.querySelectorAll(
+                'input:checked'
+            ),
+            input => Number(input.value)
+        )
+        : [];
+
+    if (mode === 'SELECTED'
+        && connectionIds.length === 0) {
+
+        sharingMessage.textContent =
+            detailText.selectSharingTarget;
+
+        return;
+    }
+
+    const request = {
+        visibility: mode === 'PUBLIC'
+            ? 'PUBLIC'
+            : 'PRIVATE',
+        connectionIds
+    };
+
+    setMutationInProgress(true);
+
+    sharingFields.disabled = true;
+    sharingSaveButton.disabled = true;
+    sharingCancelButton.disabled = true;
+
+    sharingMessage.textContent = detailText.saving;
+
+    try {
+
+        await api(`/api/videos/${videoId}/sharing`, {
+
+            method: 'PUT',
+
+            body: JSON.stringify(request)
+        });
+
+        currentVideo.visibility = request.visibility;
+
+        sharingDialog.close();
+
+        metadataMessage.textContent = detailText.saved;
+
+    } catch (error) {
+
+        sharingMessage.textContent = error.message;
+
+    } finally {
+
+        sharingFields.disabled = false;
+        sharingSaveButton.disabled = false;
+        sharingCancelButton.disabled = false;
+
+        setMutationInProgress(false);
+    }
+}
+
+
 /* =========================================================
    Events
    ========================================================= */
+
+sharingButton.onclick = openSharingDialog;
+
+sharingForm.onchange = updateSharingUI;
+
+sharingForm.onsubmit = saveSharing;
+
+sharingCancelButton.onclick = () => {
+    sharingDialog.close();
+};
+
+sharingDialog.addEventListener('cancel', event => {
+
+    if (mutationInProgress) {
+        event.preventDefault();
+    }
+});
+
 
 metadataEditButton.onclick = () => {
 

@@ -95,6 +95,21 @@ public interface UserConnectionRepository extends JpaRepository<UserConnection, 
 
     }
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+    SELECT c
+    FROM UserConnection c
+    WHERE c.id IN (:connectionIds)
+      AND c.student.id = :studentId
+      AND c.status = :status
+    ORDER BY c.id
+    """)
+    List<UserConnection> findActiveConnectionsForUpdate(
+            @Param("connectionIds") List<Long> connectionIds,
+            @Param("studentId") Long studentId,
+            @Param("status") ConnectionStatus status
+    );
+
 
 
 

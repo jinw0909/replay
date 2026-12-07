@@ -382,3 +382,164 @@
         padding: 3px 6px;
     }
 }
+
+
+.video-card-title {
+    width: 100%;
+    min-width: 0;
+    margin-top: 8px;
+
+    font-size: 13px;
+    font-weight: 400;
+
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.video-categories {
+    min-width: 0;
+    flex-wrap: nowrap;
+    margin-top: 6px;
+}
+
+.video-category-tag {
+    display: block;
+    min-width: 0;
+
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.video-category-tag.more {
+    flex-shrink: 0;
+    color: var(--muted);
+}
+
+/* =========================================================
+   Video selection
+   ========================================================= */
+
+.library-selection-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    margin-top: 16px;
+}
+
+#selection-count,
+#selection-message {
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.video-selection-indicator {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    z-index: 3;
+
+    display: none;
+    align-items: center;
+    justify-content: center;
+
+    box-sizing: border-box;
+    width: 24px;
+    height: 24px;
+
+    border: 2px solid #fff;
+    border-radius: 6px;
+
+    background: rgba(0, 0, 0, 0.45);
+    color: transparent;
+
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.selection-mode .video-selection-indicator {
+    display: flex;
+}
+
+.selection-mode .video-card.is-selected
+.video-selection-indicator {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #111;
+}
+
+.selection-mode .video-card.is-selected
+.video-preview {
+    border-color: var(--primary);
+
+    box-shadow: 0 0 0 1px var(--primary);
+}
+
+#bulk-share-button:not(:disabled) {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #111;
+}
+
+#bulk-share-button:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
+.library-selection-toolbar [hidden] {
+    display: none !important;
+}
+
+.bulk-sharing-description,
+#bulk-sharing-message {
+    color: var(--muted);
+    font-size: 13px;
+}
+
+#bulk-sharing-count {
+    font-weight: 600;
+}
+
+.library-tabs {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+
+    margin: 20px 0;
+
+    border-bottom: 1px solid var(--border);
+}
+
+.library-tab {
+    display: inline-flex;
+    padding: 12px 2px;
+
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 14px;
+
+    border-bottom: 2px solid transparent;
+}
+
+.library-tab.active {
+    color: var(--primary);
+    border-bottom-color: var(--primary);
+    font-weight: 600;
+}
+
+.video-card-owner {
+    margin-top: 6px;
+    font-size: 13px;
+    font-weight: 500;
+
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+#shared-video-message {
+    font-size: 14px;
+    color: var(--muted);
+}
