@@ -22,14 +22,19 @@ public record VideoSummaryResponse(
         LocalDateTime capturedAt,
         LocalDateTime createdAt,
         String thumbnailUrl,
-        String memo
+        String memo,
+        boolean ownedByMe,
+        Long ownerId,
+        String ownerNickname,
+        String title
 
 ) {
 
     public static VideoSummaryResponse from(
             Video video,
             String thumbnailUrl,
-            List<CategoryResponse> categories
+            List<CategoryResponse> categories,
+            boolean ownedByMe
     ) {
 
         return new VideoSummaryResponse(
@@ -42,11 +47,15 @@ public record VideoSummaryResponse(
                 categories,
 
                 video.getVisibility(),
-                video.isFavorite(),
+                ownedByMe && video.isFavorite(),
                 video.getCapturedAt(),
                 video.getCreatedAt(),
                 thumbnailUrl,
-                video.getMemo()
+                ownedByMe ? video.getMemo() : null,
+                ownedByMe,
+                video.getOwner().getId(),
+                video.getOwner().getNickname(),
+                video.getTitle()
         );
     }
 }

@@ -1,10 +1,15 @@
 package com.replay.domain.video.repository;
 
+import com.replay.domain.connection.entity.ConnectionStatus;
 import com.replay.domain.video.entity.Video;
 import com.replay.domain.video.entity.VideoStatus;
+import com.replay.domain.video.entity.VideoVisibility;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -30,6 +35,7 @@ public interface VideoRepository extends JpaRepository<Video, Long> {
             String sha256
     );
 
+    @EntityGraph(attributePaths = {"owner"})
     @Query("""
         SELECT v
         FROM Video v
@@ -130,6 +136,67 @@ public interface VideoRepository extends JpaRepository<Video, Long> {
             @Param("createdAt") LocalDateTime createdAt,
             @Param("videoId") Long videoId,
             @Param("previous") boolean previous,
+            Pageable pageable
+    );
+
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+    SELECT v
+    FROM Video v
+    WHERE v.id = :videoId
+      AND v.owner.id = :ownerId
+    """)
+    Optional<Video> findOwnedVideoForUpdate(
+            @Param("videoId") Long videoId,
+            @Param("ownerId") Long ownerId
+    );
+
+    @EntityGraph(attributePaths = {"owner"})
+    @Query("""
+    SELECT v
+    FROM Video v
+    WHERE v.id = :videoId
+      AND (
+          v.owner.id = :userId
+          OR v.visibility = :publicVisibility
+          OR EXISTS (
+              SELECT g.id
+              FROM VideoAccessGrant g
+              WHERE g.video = v
+                AND g.connection.student.id = v.owner.id
+                AND g.connection.connectedUser.id = :userId
+                AND g.connection.status = :activeStatus
+          )
+      )
+    """)
+    Optional<Video> findAccessibleVideo(
+            @Param("videoId") Long videoId,
+            @Param("userId") Long userId,
+            @Param("publicVisibility") VideoVisibility publicVisibility,
+            @Param("activeStatus") ConnectionStatus activeStatus
+    );
+
+
+    @EntityGraph(attributePaths = {"owner"})
+    @Query("""
+    SELECT v
+    FROM Video v
+    WHERE v.status = :status
+      AND v.owner.id <> :userId
+      AND EXISTS (
+          SELECT g.id
+          FROM VideoAccessGrant g
+          WHERE g.video = v
+            AND g.connection.student.id = v.owner.id
+            AND g.connection.connectedUser.id = :userId
+            AND g.connection.status = :activeStatus
+      )
+    """)
+    Page<Video> findSharedVideos(
+            @Param("userId") Long userId,
+            @Param("status") VideoStatus status,
+            @Param("activeStatus") ConnectionStatus activeStatus,
             Pageable pageable
     );
 

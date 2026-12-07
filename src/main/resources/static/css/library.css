@@ -382,3 +382,37 @@
         padding: 3px 6px;
     }
 }
+
+
+.video-card-title {
+    width: 100%;
+    min-width: 0;
+    margin-top: 8px;
+
+    font-size: 13px;
+    font-weight: 400;
+
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.video-categories {
+    min-width: 0;
+    flex-wrap: nowrap;
+    margin-top: 6px;
+}
+
+.video-category-tag {
+    display: block;
+    min-width: 0;
+
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.video-category-tag.more {
+    flex-shrink: 0;
+    color: var(--muted);
+}

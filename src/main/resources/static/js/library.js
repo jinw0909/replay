@@ -1061,10 +1061,20 @@ function renderVideo(video) {
 
         image.src = video.thumbnailUrl;
     }
+
+    const title = document.createElement('div');
+
+    title.className = 'video-card-title';
+    title.textContent = video.title?.trim() || '';
+    title.title = title.textContent;
+
     const categories = document.createElement('div');
+
     categories.className = 'video-categories';
 
     const videoCategories = video.categories || [];
+
+    const maxVisibleCategories = 2;
 
     if (videoCategories.length === 0) {
 
@@ -1077,27 +1087,50 @@ function renderVideo(video) {
 
     } else {
 
-        for (const category of videoCategories) {
+        for (const category of videoCategories.slice(
+            0, maxVisibleCategories
+        )) {
 
             const tag = document.createElement('span');
 
             tag.className = 'video-category-tag';
             tag.textContent = category.name;
+            tag.title = category.name;
+
+            categories.append(tag);
+        }
+
+        const remaining =
+            videoCategories.length - maxVisibleCategories;
+
+        if (remaining > 0) {
+
+            const tag = document.createElement('span');
+
+            tag.className = 'video-category-tag more';
+            tag.textContent = `+${remaining}`;
+
+            tag.title = videoCategories
+                .slice(maxVisibleCategories)
+                .map(category => category.name)
+                .join(' · ');
 
             categories.append(tag);
         }
     }
 
+    card.append(preview);
+
+    if (title.textContent) {
+        card.append(title);
+    }
+
     const meta = document.createElement('div');
+
     meta.className = 'video-meta';
+    meta.textContent = formatVideoDateTime(video);
 
-    const date = new Date(
-        video.capturedAt || video.createdAt
-    ).toLocaleDateString(document.documentElement.lang);
-
-    meta.textContent = date;
-
-    card.append(preview, categories, meta);
+    card.append(meta, categories);
 
     card.onclick = () => {
 

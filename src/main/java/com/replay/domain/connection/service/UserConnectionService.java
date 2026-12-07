@@ -9,6 +9,7 @@ import com.replay.domain.connection.repository.UserConnectionRepository;
 import com.replay.domain.user.entity.User;
 import com.replay.domain.user.repository.UserProfileRepository;
 import com.replay.domain.user.repository.UserRepository;
+import com.replay.domain.video.repository.VideoAccessGrantRepository;
 import com.replay.global.exception.ApiException;
 
 import com.replay.infra.storage.s3.S3Service;
@@ -30,6 +31,7 @@ public class UserConnectionService {
     private final UserConnectionRepository userConnectionRepository;
     private final UserProfileRepository userProfileRepository;
     private final S3Service s3Service;
+    private final VideoAccessGrantRepository videoAccessGrantRepository;
 
     public ConnectionsResponse getConnections(String username) {
 
@@ -199,6 +201,8 @@ public class UserConnectionService {
         if (!connection.isActive()) {
             return;
         }
+
+        videoAccessGrantRepository.deleteAllByConnection_Id(connectionId);
 
         connection.disconnect();
     }
