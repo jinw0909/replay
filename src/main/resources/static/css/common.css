@@ -414,3 +414,46 @@ span.nav-item.active {
     gap: 8px;
     margin-top: 20px;
 }
+
+/* =========================================================
+   Navigation icons
+   ========================================================= */
+
+.app-nav .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    min-width: 0;
+}
+
+.app-nav .nav-icon {
+    width: 20px;
+    height: 20px;
+
+    flex-shrink: 0;
+}
+
+@media (max-width: 768px) {
+
+    .app-nav .nav-item {
+        flex-direction: column;
+        justify-content: center;
+        gap: 5px;
+
+        flex: 1;
+
+        font-size: 0.75rem;
+        text-align: center;
+    }
+
+    .app-nav .nav-icon {
+        width: 21px;
+        height: 21px;
+    }
+
+    .app-nav .nav-item span {
+        line-height: 1.3;
+        overflow-wrap: anywhere;
+    }
+}
