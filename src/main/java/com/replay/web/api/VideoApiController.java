@@ -192,4 +192,66 @@ public class VideoApiController {
         );
     }
 
+    @GetMapping("/{videoId}/sharing")
+    public ResponseEntity<VideoSharingResponse> getSharing(
+            Principal principal,
+            @PathVariable Long videoId
+    ) {
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(videoService.getSharing(
+                        principal.getName(),
+                        videoId
+                ));
+    }
+
+    @PutMapping("/{videoId}/sharing")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void updateSharing(
+            Principal principal,
+            @PathVariable Long videoId,
+            @Valid @RequestBody VideoSharingUpdateRequest request
+    ) {
+        videoService.updateSharing(
+                principal.getName(),
+                videoId,
+                request
+        );
+    }
+
+
+    @GetMapping("/shared")
+    public ResponseEntity<VideoPageResponse> getSharedVideos(
+            Principal principal,
+
+            @RequestParam(defaultValue = "0")
+            int page,
+
+            @RequestParam(defaultValue = "20")
+            int size
+    ) {
+
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(videoService.getSharedVideos(
+                        principal.getName(),
+                        page,
+                        size
+                ));
+    }
+
+    @PostMapping("/bulk-sharing")
+    public ResponseEntity<VideoBulkSharingResponse> bulkShare(
+            Principal principal,
+            @Valid @RequestBody VideoBulkSharingRequest request
+    ) {
+
+        return ResponseEntity.ok(
+                videoService.bulkShare(
+                        principal.getName(),
+                        request
+                )
+        );
+    }
+
 }

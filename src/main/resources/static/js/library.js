@@ -19,6 +19,53 @@ const filterCategory = document.getElementById('filter-category');
 const filterSubcategory =
     document.getElementById('filter-subcategory');
 
+const selectionModeButton =
+    document.getElementById('selection-mode-button');
+
+const selectionCount =
+    document.getElementById('selection-count');
+
+const selectionMessage =
+    document.getElementById('selection-message');
+
+const bulkShareButton =
+    document.getElementById('bulk-share-button');
+
+const bulkSharingDialog =
+    document.getElementById('bulk-sharing-dialog');
+
+const bulkSharingForm =
+    document.getElementById('bulk-sharing-form');
+
+const bulkSharingCount =
+    document.getElementById('bulk-sharing-count');
+
+const bulkSharingFields =
+    document.getElementById('bulk-sharing-fields');
+
+const bulkSharingTargetList =
+    document.getElementById('bulk-sharing-target-list');
+
+const bulkSharingMessage =
+    document.getElementById('bulk-sharing-message');
+
+const bulkSharingCancel =
+    document.getElementById('bulk-sharing-cancel');
+
+const bulkSharingSubmit =
+    document.getElementById('bulk-sharing-submit');
+
+let bulkSharingBusy = false;
+
+let bulkSharingVideoIds = [];
+
+
+const MAX_SELECTED_VIDEOS = 100;
+
+let selectionMode = false;
+
+const selectedVideoIds = new Set();
+
 let libraryCategories = [];
 
 const PAGE_SIZE = 20;
@@ -998,111 +1045,339 @@ filterSubcategory.onchange = () => {
     applyFilters();
 };
 
-function formatDuration(durationMs) {
+/* =========================================================
+   Video selection
+   ========================================================= */
 
-    if (!durationMs) return '--:--';
+function updateVideoCardSelection(card) {
 
-    const seconds = Math.floor(durationMs / 1000);
+    const selected =
+        selectedVideoIds.has(card.dataset.videoId);
 
-    const minutes = Math.floor(seconds / 60);
-    const remainder = seconds % 60;
+    card.classList.toggle(
+        'is-selected',
+        selectionMode && selected
+    );
 
-    return `${minutes}:${String(remainder).padStart(2, '0')}`;
+    if (selectionMode) {
+
+        card.setAttribute(
+            'aria-pressed',
+            String(selected)
+        );
+
+    } else {
+
+        card.removeAttribute('aria-pressed');
+    }
+}
+
+function updateSelectionUI() {
+
+    videoGrid.classList.toggle(
+        'selection-mode',
+        selectionMode
+    );
+
+    selectionModeButton.textContent = selectionMode
+        ? libraryText.selectionCancel
+        : libraryText.selectionStart;
+
+    selectionModeButton.setAttribute(
+        'aria-pressed',
+        String(selectionMode)
+    );
+
+    selectionModeButton.classList.toggle(
+        'active',
+        selectionMode
+    );
+
+    selectionCount.hidden = !selectionMode;
+
+    selectionCount.textContent =
+        `${libraryText.selectionCount}: ${selectedVideoIds.size}`;
+
+    videoGrid.querySelectorAll('.video-card')
+        .forEach(updateVideoCardSelection);
+
+    bulkShareButton.hidden = !selectionMode;
+
+    bulkShareButton.disabled =
+        selectedVideoIds.size === 0
+        || bulkSharingBusy;
+}
+
+function setSelectionMode(value) {
+
+    selectionMode = value;
+
+    if (!selectionMode) {
+        selectedVideoIds.clear();
+    }
+
+    selectionMessage.hidden = true;
+
+    updateSelectionUI();
+}
+
+function toggleVideoSelection(videoId) {
+
+    const id = String(videoId);
+
+    if (selectedVideoIds.has(id)) {
+
+        selectedVideoIds.delete(id);
+
+    } else {
+
+        if (selectedVideoIds.size >= MAX_SELECTED_VIDEOS) {
+
+            selectionMessage.textContent =
+                libraryText.selectionLimit;
+
+            selectionMessage.hidden = false;
+
+            return;
+        }
+
+        selectedVideoIds.add(id);
+    }
+
+    selectionMessage.hidden = true;
+
+    updateSelectionUI();
+}
+
+/* =========================================================
+   Bulk video sharing
+   ========================================================= */
+
+function setBulkSharingBusy(value) {
+
+    bulkSharingBusy = value;
+
+    bulkSharingFields.disabled = value;
+    bulkSharingSubmit.disabled = value;
+    bulkSharingCancel.disabled = value;
+
+    updateSelectionUI();
+}
+
+function renderBulkSharingTargets(connections) {
+
+    bulkSharingTargetList.replaceChildren();
+
+    const targets = [
+        connections.coach,
+        ...(connections.observers || [])
+    ].filter(Boolean);
+
+    if (targets.length === 0) {
+
+        const empty = document.createElement('p');
+
+        empty.textContent =
+            libraryText.noSharingConnections;
+
+        bulkSharingTargetList.append(empty);
+
+        return;
+    }
+
+    for (const connection of targets) {
+
+        const label = document.createElement('label');
+
+        label.className = 'sharing-target';
+
+        const checkbox = document.createElement('input');
+
+        checkbox.type = 'checkbox';
+        checkbox.name = 'connectionId';
+        checkbox.value = connection.connectionId;
+
+        const info = document.createElement('span');
+
+        const name = document.createElement('strong');
+
+        name.textContent =
+            connection.nickname || connection.username;
+
+        const type = document.createElement('small');
+
+        type.textContent = connection.type === 'COACH'
+            ? libraryText.coach
+            : libraryText.observer;
+
+        info.append(name, type);
+
+        label.append(checkbox, info);
+
+        bulkSharingTargetList.append(label);
+    }
+}
+
+async function openBulkSharingDialog() {
+
+    if (selectedVideoIds.size === 0
+        || bulkSharingBusy) {
+
+        return;
+    }
+
+    bulkSharingVideoIds = Array
+        .from(selectedVideoIds, Number);
+
+    bulkSharingCount.textContent =
+        `${libraryText.selectionCount}: ${bulkSharingVideoIds.length}`;
+
+    bulkSharingTargetList.replaceChildren();
+
+    bulkSharingMessage.textContent =
+        libraryText.loading;
+
+    bulkSharingDialog.showModal();
+
+    setBulkSharingBusy(true);
+
+    let loaded = false;
+
+    try {
+
+        const connections = await api(
+            '/api/me/connections'
+        );
+
+        renderBulkSharingTargets(connections);
+
+        bulkSharingMessage.textContent = '';
+
+        loaded = true;
+
+    } catch (error) {
+
+        bulkSharingMessage.textContent = error.message;
+
+    } finally {
+
+        setBulkSharingBusy(false);
+
+        bulkSharingSubmit.disabled =
+            !loaded
+            || !bulkSharingTargetList.querySelector(
+                'input[type="checkbox"]'
+            );
+    }
+}
+
+async function submitBulkSharing(event) {
+
+    event.preventDefault();
+
+    if (bulkSharingBusy) return;
+
+    const connectionIds = Array.from(
+        bulkSharingTargetList.querySelectorAll(
+            'input:checked'
+        ),
+        input => Number(input.value)
+    );
+
+    if (connectionIds.length === 0) {
+
+        bulkSharingMessage.textContent =
+            libraryText.selectSharingTarget;
+
+        return;
+    }
+
+    if (connectionIds.length > 20) {
+
+        bulkSharingMessage.textContent =
+            libraryText.sharingTargetLimit;
+
+        return;
+    }
+
+    setBulkSharingBusy(true);
+
+    bulkSharingMessage.textContent =
+        libraryText.sharingInProgress;
+
+    try {
+
+        const result = await api(
+            '/api/videos/bulk-sharing',
+            {
+                method: 'POST',
+
+                body: JSON.stringify({
+                    videoIds: bulkSharingVideoIds,
+                    connectionIds
+                })
+            }
+        );
+
+        bulkSharingDialog.close();
+
+        setSelectionMode(false);
+
+        selectionMessage.textContent = [
+            libraryText.bulkSharingComplete,
+            `${libraryText.addedGrantCount}: ${result.addedGrantCount}`,
+            `${libraryText.skippedPublicCount}: ${result.skippedPublicCount}`
+        ].join(' · ');
+
+        selectionMessage.hidden = false;
+
+    } catch (error) {
+
+        bulkSharingMessage.textContent = error.message;
+
+    } finally {
+
+        setBulkSharingBusy(false);
+    }
 }
 
 function renderVideo(video) {
 
-    const card = document.createElement('button');
-    card.className = 'video-card';
-    card.type = 'button';
+    const card = createVideoCard(
+        video,
+        libraryText
+    );
 
-    const preview = document.createElement('div');
-    preview.className = 'video-preview';
+    const preview = card.querySelector('.video-preview');
 
-    const playIcon = document.createElement('span');
-    playIcon.className = 'play-icon';
-    playIcon.textContent = '▶';
+    const selectionIndicator =
+        document.createElement('span');
 
-    const duration = document.createElement('span');
-    duration.className = 'video-duration';
-    duration.textContent = formatDuration(video.durationMs);
+    selectionIndicator.className =
+        'video-selection-indicator';
 
-    preview.append(playIcon, duration);
+    selectionIndicator.textContent = '✓';
 
-    if (video.favorite) {
+    selectionIndicator.setAttribute(
+        'aria-hidden',
+        'true'
+    );
 
-        const favoriteBadge = document.createElement('span');
-
-        favoriteBadge.className = 'video-favorite';
-        favoriteBadge.textContent = '★';
-        favoriteBadge.setAttribute('aria-label', libraryText.favorite);
-
-        preview.append(favoriteBadge);
-    }
-
-    if (video.thumbnailUrl) {
-
-        const image = document.createElement('img');
-
-        image.className = 'video-thumbnail';
-        image.alt = '';
-        image.loading = 'lazy';
-        image.decoding = 'async';
-
-        image.onload = () => {
-            preview.classList.add('has-thumbnail');
-        };
-
-        image.onerror = () => {
-            image.remove();
-        };
-
-        preview.prepend(image);
-
-        image.src = video.thumbnailUrl;
-    }
-    const categories = document.createElement('div');
-    categories.className = 'video-categories';
-
-    const videoCategories = video.categories || [];
-
-    if (videoCategories.length === 0) {
-
-        const tag = document.createElement('span');
-
-        tag.className = 'video-category-tag unsorted';
-        tag.textContent = libraryText.unsorted;
-
-        categories.append(tag);
-
-    } else {
-
-        for (const category of videoCategories) {
-
-            const tag = document.createElement('span');
-
-            tag.className = 'video-category-tag';
-            tag.textContent = category.name;
-
-            categories.append(tag);
-        }
-    }
-
-    const meta = document.createElement('div');
-    meta.className = 'video-meta';
-
-    const date = new Date(
-        video.capturedAt || video.createdAt
-    ).toLocaleDateString(document.documentElement.lang);
-
-    meta.textContent = date;
-
-    card.append(preview, categories, meta);
+    preview.append(selectionIndicator);
 
     card.onclick = () => {
 
-        openVideoDetail(video.id);
+        if (selectionMode) {
+
+            toggleVideoSelection(video.id);
+
+        } else {
+
+            openVideoDetail(video.id);
+        }
     };
+
+    updateVideoCardSelection(card);
 
     videoGrid.append(card);
 }
@@ -1125,6 +1400,12 @@ async function loadVideos(reset = false) {
 
         emptyState.hidden = true;
         loadMoreButton.hidden = true;
+
+        selectedVideoIds.clear();
+
+        selectionMessage.hidden = true;
+
+        updateSelectionUI();
     }
 
     libraryMessage.textContent = libraryText.loading;
@@ -1203,6 +1484,29 @@ window.addEventListener('pageshow', event => {
     if (event.persisted) {
 
         window.location.reload();
+    }
+});
+
+selectionModeButton.onclick = () => {
+
+    setSelectionMode(!selectionMode);
+};
+
+bulkShareButton.onclick = openBulkSharingDialog;
+
+bulkSharingForm.onsubmit = submitBulkSharing;
+
+bulkSharingCancel.onclick = () => {
+
+    if (!bulkSharingBusy) {
+        bulkSharingDialog.close();
+    }
+};
+
+bulkSharingDialog.addEventListener('cancel', event => {
+
+    if (bulkSharingBusy) {
+        event.preventDefault();
     }
 });
 

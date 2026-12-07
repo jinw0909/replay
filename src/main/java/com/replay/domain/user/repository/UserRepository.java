@@ -20,4 +20,15 @@ public interface UserRepository extends JpaRepository<User, Long> {
     Optional<User> findByUsernameForUpdate(
             @Param("username") String username
     );
+
+    @Query("select u.id from User u where u.username = :username")
+    Optional<Long> findIdByUsername(
+            @Param("username") String username
+    );
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select u from User u where u.id = :id")
+    Optional<User> findByIdForUpdate(
+            @Param("id") Long id
+    );
 }

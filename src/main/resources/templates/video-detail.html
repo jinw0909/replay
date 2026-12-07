@@ -34,7 +34,7 @@
   <p id="detail-message" role="status" th:text="#{library.loading}"></p>
 
   <div class="video-detail-header" hidden>
-    <h1 id="video-title" th:text="#{video.detail.video}"></h1>
+    <p id="video-title" hidden></p>
     <p id="video-subtitle"></p>
   </div>
 
@@ -83,6 +83,17 @@
               class="video-metadata-form">
 
           <fieldset id="metadata-fields" disabled>
+
+            <label class="metadata-field">
+
+              <span th:text="#{video.detail.customTitle}"></span>
+
+              <input id="metadata-title"
+                     type="text"
+                     maxlength="100"
+                     th:placeholder="#{video.detail.titlePlaceholder}">
+
+            </label>
 
             <div class="metadata-categories">
 
@@ -154,6 +165,12 @@
             <span th:text="#{video.detail.edit}"></span>
           </button>
 
+          <button id="video-sharing-button"
+                  class="edit-button"
+                  type="button">
+            <span th:text="#{video.sharing.button}"></span>
+          </button>
+
           <button id="metadata-cancel-button"
                   class="cancel-button"
                   type="button"
@@ -173,6 +190,87 @@
       </div>
     </div>
   </div>
+
+  <dialog id="video-sharing-dialog"
+          class="video-sharing-dialog"
+          aria-labelledby="sharing-title">
+
+    <form id="video-sharing-form">
+
+      <h2 id="sharing-title"
+          th:text="#{video.sharing.title}"></h2>
+
+      <fieldset id="sharing-fields">
+
+        <div class="sharing-options">
+
+          <label class="sharing-option">
+            <input type="radio"
+                   name="sharingMode"
+                   value="PRIVATE"
+                   checked>
+
+            <span>
+            <strong th:text="#{video.sharing.private}"></strong>
+            <small th:text="#{video.sharing.privateDescription}"></small>
+          </span>
+          </label>
+
+          <label class="sharing-option">
+            <input type="radio"
+                   name="sharingMode"
+                   value="SELECTED">
+
+            <span>
+            <strong th:text="#{video.sharing.selected}"></strong>
+            <small th:text="#{video.sharing.selectedDescription}"></small>
+          </span>
+          </label>
+
+          <label class="sharing-option">
+            <input type="radio"
+                   name="sharingMode"
+                   value="PUBLIC">
+
+            <span>
+            <strong th:text="#{video.sharing.public}"></strong>
+            <small th:text="#{video.sharing.publicDescription}"></small>
+          </span>
+          </label>
+
+        </div>
+
+        <div id="sharing-targets" hidden>
+
+          <h3 th:text="#{video.sharing.targets}"></h3>
+
+          <div id="sharing-target-list"></div>
+
+        </div>
+
+      </fieldset>
+
+      <p id="sharing-message" role="status"></p>
+
+      <div class="sharing-actions">
+
+        <button id="sharing-cancel-button"
+                class="cancel-button"
+                type="button"
+                th:text="#{video.detail.cancel}">
+        </button>
+
+        <button id="sharing-save-button"
+                class="edit-button save-button"
+                type="submit"
+                th:text="#{video.detail.save}">
+        </button>
+
+      </div>
+
+    </form>
+
+  </dialog>
 
 
   <script th:inline="javascript">
@@ -195,13 +293,18 @@
         categoryGeneral: /*[[#{video.detail.categoryGeneral}]]*/ '',
         notFound: /*[[#{video.detail.notFound}]]*/ '',
         loadingVideo: /*[[#{video.detail.loadingVideo}]]*/ '',
-        playbackError: /*[[#{video.detail.playbackError}]]*/ ''
+        playbackError: /*[[#{video.detail.playbackError}]]*/ '',
+        noConnections: /*[[#{video.sharing.noConnections}]]*/ '',
+        selectSharingTarget: /*[[#{video.sharing.selectTarget}]]*/ '',
+        coach: /*[[#{video.sharing.coach}]]*/ '',
+        observer: /*[[#{video.sharing.observer}]]*/ '',
     };
 
   </script>
 
   <script th:src="@{/js/api.js}" defer></script>
   <script th:src="@{/js/video-detail.js}" defer></script>
+  <script th:src="@{/js/video-format.js}" defer></script>
 
 </section>
 
