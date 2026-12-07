@@ -1045,18 +1045,6 @@ filterSubcategory.onchange = () => {
     applyFilters();
 };
 
-function formatDuration(durationMs) {
-
-    if (!durationMs) return '--:--';
-
-    const seconds = Math.floor(durationMs / 1000);
-
-    const minutes = Math.floor(seconds / 60);
-    const remainder = seconds % 60;
-
-    return `${minutes}:${String(remainder).padStart(2, '0')}`;
-}
-
 /* =========================================================
    Video selection
    ========================================================= */
@@ -1355,22 +1343,15 @@ async function submitBulkSharing(event) {
 
 function renderVideo(video) {
 
-    const card = document.createElement('button');
-    card.className = 'video-card';
-    card.type = 'button';
+    const card = createVideoCard(
+        video,
+        libraryText
+    );
 
-    const preview = document.createElement('div');
-    preview.className = 'video-preview';
+    const preview = card.querySelector('.video-preview');
 
-    const playIcon = document.createElement('span');
-    playIcon.className = 'play-icon';
-    playIcon.textContent = '▶';
-
-    const duration = document.createElement('span');
-    duration.className = 'video-duration';
-    duration.textContent = formatDuration(video.durationMs);
-
-    const selectionIndicator = document.createElement('span');
+    const selectionIndicator =
+        document.createElement('span');
 
     selectionIndicator.className =
         'video-selection-indicator';
@@ -1383,113 +1364,6 @@ function renderVideo(video) {
     );
 
     preview.append(selectionIndicator);
-
-    preview.append(playIcon, duration);
-
-    if (video.favorite) {
-
-        const favoriteBadge = document.createElement('span');
-
-        favoriteBadge.className = 'video-favorite';
-        favoriteBadge.textContent = '★';
-        favoriteBadge.setAttribute('aria-label', libraryText.favorite);
-
-        preview.append(favoriteBadge);
-    }
-
-    if (video.thumbnailUrl) {
-
-        const image = document.createElement('img');
-
-        image.className = 'video-thumbnail';
-        image.alt = '';
-        image.loading = 'lazy';
-        image.decoding = 'async';
-
-        image.onload = () => {
-            preview.classList.add('has-thumbnail');
-        };
-
-        image.onerror = () => {
-            image.remove();
-        };
-
-        preview.prepend(image);
-
-        image.src = video.thumbnailUrl;
-    }
-
-    const title = document.createElement('div');
-
-    title.className = 'video-card-title';
-    title.textContent = video.title?.trim() || '';
-    title.title = title.textContent;
-
-    const categories = document.createElement('div');
-
-    categories.className = 'video-categories';
-
-    const videoCategories = video.categories || [];
-
-    const maxVisibleCategories = 2;
-
-    if (videoCategories.length === 0) {
-
-        const tag = document.createElement('span');
-
-        tag.className = 'video-category-tag unsorted';
-        tag.textContent = libraryText.unsorted;
-
-        categories.append(tag);
-
-    } else {
-
-        for (const category of videoCategories.slice(
-            0, maxVisibleCategories
-        )) {
-
-            const tag = document.createElement('span');
-
-            tag.className = 'video-category-tag';
-            tag.textContent = category.name;
-            tag.title = category.name;
-
-            categories.append(tag);
-        }
-
-        const remaining =
-            videoCategories.length - maxVisibleCategories;
-
-        if (remaining > 0) {
-
-            const tag = document.createElement('span');
-
-            tag.className = 'video-category-tag more';
-            tag.textContent = `+${remaining}`;
-
-            tag.title = videoCategories
-                .slice(maxVisibleCategories)
-                .map(category => category.name)
-                .join(' · ');
-
-            categories.append(tag);
-        }
-    }
-
-    card.append(preview);
-
-    card.dataset.videoId = String(video.id);
-
-    if (title.textContent) {
-        card.append(title);
-    }
-
-    const meta = document.createElement('div');
-
-    meta.className = 'video-meta';
-    meta.textContent = formatVideoDateTime(video);
-
-    card.append(meta, categories);
 
     card.onclick = () => {
 

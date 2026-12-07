@@ -22,6 +22,20 @@
            hidden>
   </div>
 
+  <nav class="library-tabs">
+
+    <span class="library-tab active"
+          aria-current="page"
+          th:text="#{library.mine}">
+    </span>
+
+    <a class="library-tab"
+       th:href="@{/videos/shared}"
+       th:text="#{library.shared}">
+    </a>
+
+  </nav>
+
   <div class="library-filters">
 
     <button class="filter active"
@@ -229,8 +243,9 @@
   </script>
 
   <script th:src="@{/js/api.js}" defer></script>
-  <script th:src="@{/js/library.js}" defer></script>
   <script th:src="@{/js/video-format.js}" defer></script>
+  <script th:src="@{/js/video-card.js}" defer></script>
+  <script th:src="@{/js/library.js}" defer></script>
 
 
 </section>

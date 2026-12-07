@@ -812,6 +812,8 @@ async function loadVideoDetail() {
 
         populateMetadata(currentVideo);
 
+        updateOwnershipUI();
+
         setMetadataEditing(false);
 
         detailHeader.hidden = false;
@@ -824,6 +826,25 @@ async function loadVideoDetail() {
             loadCategoryOptions();
 
             loadVideoNavigation();
+
+        } else {
+
+            const params = new URLSearchParams(
+                window.location.search
+            );
+
+            if (params.get('source') === 'shared') {
+
+                backToLibrary.href = '/videos/shared';
+
+                const libraryNav = document.querySelector(
+                    '.app-nav a.nav-item.active'
+                );
+
+                if (libraryNav) {
+                    libraryNav.href = '/videos/shared';
+                }
+            }
         }
 
     } catch (error) {
@@ -873,6 +894,9 @@ function updateOwnershipUI() {
 
     document.querySelector('.player-actions').hidden =
         !ownedByMe;
+
+    metadataTitle.closest('.metadata-field').hidden =
+        !ownedByMe && !currentVideo.title?.trim();
 
     if (!ownedByMe) {
         videoNavigation.hidden = true;

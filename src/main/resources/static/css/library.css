@@ -501,3 +501,45 @@
 #bulk-sharing-count {
     font-weight: 600;
 }
+
+.library-tabs {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+
+    margin: 20px 0;
+
+    border-bottom: 1px solid var(--border);
+}
+
+.library-tab {
+    display: inline-flex;
+    padding: 12px 2px;
+
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 14px;
+
+    border-bottom: 2px solid transparent;
+}
+
+.library-tab.active {
+    color: var(--primary);
+    border-bottom-color: var(--primary);
+    font-weight: 600;
+}
+
+.video-card-owner {
+    margin-top: 6px;
+    font-size: 13px;
+    font-weight: 500;
+
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+#shared-video-message {
+    font-size: 14px;
+    color: var(--muted);
+}
