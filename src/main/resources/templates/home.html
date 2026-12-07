@@ -75,6 +75,31 @@
     </div>
 
   </div>
+  <div class="library-selection-toolbar">
+
+    <button id="bulk-share-button"
+            class="filter"
+            type="button"
+            hidden
+            disabled
+            th:text="#{library.bulkSharing.button}">
+    </button>
+
+    <button id="selection-mode-button"
+            class="filter"
+            type="button"
+            aria-pressed="false"
+            th:text="#{library.selection.start}">
+    </button>
+
+    <span id="selection-count"
+          hidden
+          aria-live="polite">
+    </span>
+
+  </div>
+
+  <p id="selection-message" role="status" hidden></p>
 
   <div id="upload-queue" class="upload-queue" hidden>
 
@@ -110,6 +135,50 @@
           hidden>
   </button>
 
+  <dialog id="bulk-sharing-dialog"
+          class="video-sharing-dialog"
+          aria-labelledby="bulk-sharing-title">
+
+    <form id="bulk-sharing-form">
+
+      <h2 id="bulk-sharing-title"
+          th:text="#{library.bulkSharing.title}">
+      </h2>
+
+      <p id="bulk-sharing-count"></p>
+
+      <p class="bulk-sharing-description"
+         th:text="#{library.bulkSharing.description}">
+      </p>
+
+      <fieldset id="bulk-sharing-fields">
+
+        <div id="bulk-sharing-target-list"></div>
+
+      </fieldset>
+
+      <p id="bulk-sharing-message" role="status"></p>
+
+      <div class="sharing-actions">
+
+        <button id="bulk-sharing-cancel"
+                class="filter"
+                type="button"
+                th:text="#{video.detail.cancel}">
+        </button>
+
+        <button id="bulk-sharing-submit"
+                class="upload-button"
+                type="submit"
+                th:text="#{library.bulkSharing.button}">
+        </button>
+
+      </div>
+
+    </form>
+
+  </dialog>
+
   <script th:inline="javascript">
 
     window.libraryMessages = {
@@ -139,7 +208,22 @@
       conflict: /*[[#{upload.conflict}]]*/ '',
       s3Failed: /*[[#{upload.s3Failed}]]*/ '',
       networkError: /*[[#{upload.networkError}]]*/ '',
-      timeout: /*[[#{upload.timeout}]]*/ ''
+      timeout: /*[[#{upload.timeout}]]*/ '',
+
+      selectionStart: /*[[#{library.selection.start}]]*/ '',
+      selectionCancel: /*[[#{library.selection.cancel}]]*/ '',
+      selectionCount: /*[[#{library.selection.count}]]*/ '',
+      selectionLimit: /*[[#{library.selection.limit}]]*/ '',
+
+      noSharingConnections: /*[[#{video.sharing.noConnections}]]*/ '',
+      selectSharingTarget: /*[[#{video.sharing.selectTarget}]]*/ '',
+      coach: /*[[#{video.sharing.coach}]]*/ '',
+      observer: /*[[#{video.sharing.observer}]]*/ '',
+      sharingTargetLimit: /*[[#{library.bulkSharing.targetLimit}]]*/ '',
+      sharingInProgress: /*[[#{library.bulkSharing.inProgress}]]*/ '',
+      bulkSharingComplete: /*[[#{library.bulkSharing.complete}]]*/ '',
+      addedGrantCount: /*[[#{library.bulkSharing.addedGrantCount}]]*/ '',
+      skippedPublicCount: /*[[#{library.bulkSharing.skippedPublicCount}]]*/ '',
     };
 
   </script>

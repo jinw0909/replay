@@ -240,4 +240,18 @@ public class VideoApiController {
                 ));
     }
 
+    @PostMapping("/bulk-sharing")
+    public ResponseEntity<VideoBulkSharingResponse> bulkShare(
+            Principal principal,
+            @Valid @RequestBody VideoBulkSharingRequest request
+    ) {
+
+        return ResponseEntity.ok(
+                videoService.bulkShare(
+                        principal.getName(),
+                        request
+                )
+        );
+    }
+
 }

@@ -33,4 +33,25 @@ public interface VideoAccessGrantRepository
     void deleteAllByConnection_Id(
             @Param("connectionId") Long connectionId
     );
+
+
+    @Query("""
+    SELECT
+        g.video.id AS videoId,
+        g.connection.id AS connectionId
+    FROM VideoAccessGrant g
+    WHERE g.video.id IN (:videoIds)
+      AND g.connection.id IN (:connectionIds)
+    """)
+    List<GrantIds> findExistingGrantIds(
+            @Param("videoIds") List<Long> videoIds,
+            @Param("connectionIds") List<Long> connectionIds
+    );
+
+    interface GrantIds {
+
+        Long getVideoId();
+
+        Long getConnectionId();
+    }
 }

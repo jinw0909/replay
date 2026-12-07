@@ -200,4 +200,18 @@ public interface VideoRepository extends JpaRepository<Video, Long> {
             Pageable pageable
     );
 
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+    SELECT v
+    FROM Video v
+    WHERE v.id IN (:videoIds)
+      AND v.owner.id = :ownerId
+    ORDER BY v.id
+    """)
+    List<Video> findOwnedVideosForUpdate(
+            @Param("videoIds") List<Long> videoIds,
+            @Param("ownerId") Long ownerId
+    );
+
 }
