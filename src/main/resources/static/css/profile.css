@@ -385,3 +385,78 @@
     opacity: 0.45;
     cursor: not-allowed;
 }
+
+/* =========================================================
+   Google account
+   ========================================================= */
+
+.profile-account-link + .profile-account-link {
+    margin-top: 12px;
+}
+
+.google-account-status {
+    margin-bottom: 24px;
+    padding: 20px;
+
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+}
+
+.google-account-status-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.google-account-state {
+    flex-shrink: 0;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.google-account-state.linked {
+    color: var(--primary);
+}
+
+.google-account-email {
+    margin: 16px 0 0;
+    overflow-wrap: anywhere;
+    font-size: 14px;
+}
+
+.google-account-status .password-hint {
+    margin: 12px 0 0;
+}
+
+#google-link-fields,
+#google-unlink-fields {
+    display: grid;
+    gap: 20px;
+
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+
+    border: none;
+}
+
+#google-link-button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.google-unlink-button {
+    color: #ef7373;
+    border-color: #ef737355;
+}
+
+.google-unlink-button:hover:not(:disabled) {
+    border-color: #ef7373;
+}
+
+#google-unlink-button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}

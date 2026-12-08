@@ -2,16 +2,13 @@ package com.replay.web.api;
 
 import com.replay.domain.user.dto.UserPasswordUpdateRequest;
 import com.replay.domain.user.service.UserAccountService;
+import com.replay.global.security.AccountSessionService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.session.SessionInformation;
-import org.springframework.security.core.session.SessionRegistry;
-import org.springframework.security.web.authentication.logout.CookieClearingLogoutHandler;
-import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -20,7 +17,7 @@ import org.springframework.web.bind.annotation.*;
 public class UserAccountApiController {
 
     private final UserAccountService userAccountService;
-    private final SessionRegistry sessionRegistry;
+    private final AccountSessionService accountSessionService;
 
     @PutMapping("/password")
     @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -36,27 +33,10 @@ public class UserAccountApiController {
                 request
         );
 
-        Object principal = authentication.getPrincipal();
-
-        if (principal != null) {
-
-            sessionRegistry.getAllSessions(
-                    principal,
-                    false
-            ).forEach(SessionInformation::expireNow);
-        }
-
-        new SecurityContextLogoutHandler().logout(
+        accountSessionService.invalidateAllSessions(
+                authentication,
                 servletRequest,
-                servletResponse,
-                authentication
+                servletResponse
         );
-
-        new CookieClearingLogoutHandler("JSESSIONID", "remember-me")
-                .logout(
-                        servletRequest,
-                        servletResponse,
-                        authentication
-                );
     }
 }

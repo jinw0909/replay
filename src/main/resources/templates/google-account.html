@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ko"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(
+          #{account.google.title},
+          'profile',
+          ~{::section},
+          '/css/profile.css'
+      )}">
+
+<section class="profile-page">
+
+  <div class="profile-page-heading">
+
+    <h1 th:text="#{account.google.title}"></h1>
+
+    <a th:href="@{/profile}"
+       class="profile-secondary-button password-cancel-link"
+       th:text="#{nav.profile}">
+    </a>
+
+  </div>
+
+  <div class="google-account-status">
+
+    <div class="google-account-status-heading">
+
+      <strong>Google</strong>
+
+      <span class="google-account-state"
+            th:classappend="${googleAccount.linked() ? 'linked' : ''}"
+            th:text="${googleAccount.linked()
+                ? #messages.msg('account.google.linked')
+                : #messages.msg('account.google.notLinked')}">
+      </span>
+
+    </div>
+
+    <p class="google-account-email"
+       th:if="${googleAccount.email() != null}"
+       th:text="${googleAccount.email()}">
+    </p>
+
+    <p class="password-hint"
+       th:text="${googleAccount.linked()
+           ? #messages.msg('account.google.linked.description')
+           : #messages.msg('account.google.description')}">
+    </p>
+
+  </div>
+
+  <form id="google-link-form"
+        th:if="${!googleAccount.linked()}"
+        method="post"
+        th:attr="data-api-url=@{/api/me/social/google/link}">
+
+    <fieldset id="google-link-fields">
+
+      <label class="profile-field">
+
+        <span th:text="#{account.password.current}"></span>
+
+        <input id="google-current-password"
+               type="password"
+               name="currentPassword"
+               autocomplete="current-password"
+               maxlength="255"
+               required>
+
+      </label>
+
+    </fieldset>
+
+    <p class="password-hint"
+       th:text="#{account.google.passwordNotice}">
+    </p>
+
+    <p id="google-link-message"
+       class="profile-message password-error"
+       role="alert">
+    </p>
+
+    <div class="profile-actions">
+
+      <button id="google-link-button"
+              type="submit"
+              class="profile-primary-button"
+              th:text="#{account.google.link}">
+      </button>
+
+    </div>
+
+  </form>
+
+  <form id="google-unlink-form"
+        th:if="${googleAccount.linked()}"
+        method="post"
+        th:attr="data-api-url=@{/api/me/social/google/unlink},
+               data-login-url=@{/login(googleUnlinked=true)}">
+
+    <fieldset id="google-unlink-fields">
+
+      <label class="profile-field">
+
+        <span th:text="#{account.password.current}"></span>
+
+        <input id="google-unlink-password"
+               type="password"
+               name="currentPassword"
+               autocomplete="current-password"
+               maxlength="255"
+               required>
+
+      </label>
+
+    </fieldset>
+
+    <p class="password-hint"
+       th:text="#{account.google.unlinkNotice}">
+    </p>
+
+    <p id="google-unlink-message"
+       class="profile-message password-error"
+       role="alert">
+    </p>
+
+    <div class="profile-actions">
+
+      <button id="google-unlink-button"
+              type="submit"
+              class="profile-secondary-button google-unlink-button"
+              th:text="#{account.google.unlink}">
+      </button>
+
+    </div>
+
+  </form>
+
+  <script th:src="@{/js/api.js}" defer></script>
+  <script th:src="@{/js/google-account.js}" defer></script>
+
+</section>
+
+</html>

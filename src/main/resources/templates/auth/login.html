@@ -45,6 +45,21 @@
            th:text="#{account.password.changed}">
       </div>
 
+      <div th:if="${param.googleUnlinked}"
+           class="message success"
+           th:text="#{account.google.unlinked}">
+      </div>
+
+      <div th:if="${param.googleNotLinked}"
+           class="message error"
+           th:text="#{auth.google.notLinked}">
+      </div>
+
+      <div th:if="${param.googleError}"
+           class="message error"
+           th:text="#{auth.google.error}">
+      </div>
+
       <div class="form-group">
         <label for="username"
                th:text="#{auth.username}">
@@ -71,7 +86,8 @@
 
       <label class="remember-me">
 
-        <input type="checkbox"
+        <input id="remember-me"
+               type="checkbox"
                name="remember-me"
                value="true">
 
@@ -84,6 +100,27 @@
       </button>
 
     </form>
+
+    <div th:if="${googleEnabled}"
+         class="social-login">
+
+      <div class="login-divider">
+        <span th:text="#{auth.login.or}"></span>
+      </div>
+
+      <button id="google-login-button"
+              type="button"
+              class="google-login-button"
+              th:data-url="@{/oauth2/authorization/google}">
+
+        <img th:src="@{/icons/google-logo.png}"
+             class="google-login-icon"
+             alt="">
+
+        <span th:text="#{auth.google.login}"></span>
+
+      </button>
+    </div>
 
   </section>
 
@@ -106,6 +143,6 @@
   </footer>
 
 </main>
-
+<script th:src="@{/js/login.js}" defer></script>
 </body>
 </html>
