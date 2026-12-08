@@ -219,6 +219,42 @@
       </div>
 
     </form>
+    <div class="profile-account">
+
+      <h2 th:text="#{account.settings}"></h2>
+
+      <a th:href="@{/profile/password}"
+         class="profile-account-link">
+
+        <svg viewBox="0 0 24 24"
+             fill="none"
+             stroke="currentColor"
+             stroke-width="1.7"
+             stroke-linecap="round"
+             stroke-linejoin="round"
+             aria-hidden="true">
+
+          <rect x="3" y="11" width="18" height="11" rx="2"/>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+
+        </svg>
+
+        <span th:text="#{account.password.title}"></span>
+
+        <svg class="profile-account-chevron"
+             viewBox="0 0 24 24"
+             fill="none"
+             stroke="currentColor"
+             stroke-width="1.7"
+             aria-hidden="true">
+
+          <path d="m9 18 6-6-6-6"/>
+
+        </svg>
+
+      </a>
+
+    </div>
 
   </div>
 

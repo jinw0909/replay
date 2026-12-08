@@ -10,4 +10,9 @@ public class ProfilePageController {
     public String profile() {
         return "profile";
     }
+
+    @GetMapping("/profile/password")
+    public String password() {
+        return "password-change";
+    }
 }
