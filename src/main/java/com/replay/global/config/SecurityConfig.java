@@ -15,6 +15,8 @@ import org.springframework.security.core.session.SessionRegistry;
 import org.springframework.security.core.session.SessionRegistryImpl;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
+import org.springframework.security.oauth2.core.OAuth2Error;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.rememberme.PersistentTokenRepository;
 import org.springframework.security.web.authentication.rememberme.RememberMeAuthenticationFilter;
@@ -157,6 +159,35 @@ public class SecurityConfig {
 
         if (environment.matchesProfiles("local")) {
             http.csrf(csrf -> csrf.spa());
+        }
+
+        if (environment.matchesProfiles("google")) {
+
+            http.oauth2Login(oauth -> oauth
+                    .loginPage("/login")
+                    .defaultSuccessUrl("/", false)
+                    .failureHandler((request, response, exception) -> {
+
+                        if (exception instanceof OAuth2AuthenticationException ex
+                                && "google_not_linked".equals(
+                                ex.getError().getErrorCode()
+                        )) {
+
+                            response.sendRedirect("/login?googleNotLinked");
+
+                        } else {
+                            response.sendRedirect("/login?error");
+                        }
+                    })
+                    .userInfoEndpoint(userInfo -> userInfo
+                            .oidcUserService(userRequest -> {
+
+                                throw new OAuth2AuthenticationException(
+                                        new OAuth2Error("google_not_linked")
+                                );
+                            })
+                    )
+            );
         }
 
         return http.build();
