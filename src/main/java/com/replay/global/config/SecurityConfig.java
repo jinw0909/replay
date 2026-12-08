@@ -1,7 +1,6 @@
 package com.replay.global.config;
 
-import com.replay.global.security.CustomUserDetailsService;
-import com.replay.global.security.JdbcPersistentTokenRepository;
+import com.replay.global.security.*;
 import jakarta.servlet.DispatcherType;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -15,6 +14,12 @@ import org.springframework.security.core.session.SessionRegistry;
 import org.springframework.security.core.session.SessionRegistryImpl;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.client.web.AuthorizationRequestRepository;
+import org.springframework.security.oauth2.client.web.HttpSessionOAuth2AuthorizationRequestRepository;
+import org.springframework.security.oauth2.client.web.OAuth2LoginAuthenticationFilter;
+import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
+import org.springframework.security.oauth2.core.OAuth2Error;
+import org.springframework.security.oauth2.core.endpoint.OAuth2AuthorizationRequest;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.rememberme.PersistentTokenRepository;
 import org.springframework.security.web.authentication.rememberme.RememberMeAuthenticationFilter;
@@ -46,6 +51,14 @@ public class SecurityConfig {
     @Bean
     public SessionRegistry sessionRegistry() {
         return new SessionRegistryImpl();
+    }
+
+
+    @Bean
+    public AuthorizationRequestRepository<OAuth2AuthorizationRequest>
+    googleAuthorizationRequestRepository() {
+
+        return new GoogleAuthorizationRequestRepository();
     }
 
     @Bean
@@ -84,7 +97,8 @@ public class SecurityConfig {
             PersistentTokenRepository persistentTokenRepository,
             SessionRegistry sessionRegistry,
             @Value("${replay.security.remember-me-validity-seconds}")
-            int rememberMeValiditySeconds
+            int rememberMeValiditySeconds,
+            GoogleAuthenticationResultConverter googleAuthenticationResultConverter
 
     ) throws Exception {
 
@@ -157,6 +171,54 @@ public class SecurityConfig {
 
         if (environment.matchesProfiles("local")) {
             http.csrf(csrf -> csrf.spa());
+        }
+
+        if (environment.matchesProfiles("google")) {
+
+            http.oauth2Login(oauth -> oauth
+                    .loginPage("/login")
+                    .defaultSuccessUrl("/", false)
+                    .authorizationEndpoint(endpoint -> endpoint
+                            .authorizationRequestRepository(
+                                    googleAuthorizationRequestRepository()
+                            )
+                    )
+                    .failureHandler((request, response, exception) -> {
+
+                        if (exception instanceof OAuth2AuthenticationException ex
+                                && "google_not_linked".equals(
+                                ex.getError().getErrorCode()
+                        )) {
+
+                            response.sendRedirect("/login?googleNotLinked");
+
+                        } else {
+
+                            response.sendRedirect("/login?googleError");
+                        }
+                    })
+                    .withObjectPostProcessor(
+                            new ObjectPostProcessor<OAuth2LoginAuthenticationFilter>() {
+
+                                @Override
+                                public <O extends OAuth2LoginAuthenticationFilter>
+                                O postProcess(O filter) {
+
+                                    filter.setAuthenticationResultConverter(
+                                            googleAuthenticationResultConverter::convert
+                                    );
+
+                                    filter.setRememberMeServices(
+                                            new GoogleRememberMeServices(
+                                                    filter.getRememberMeServices()
+                                            )
+                                    );
+
+                                    return filter;
+                                }
+                            }
+                    )
+            );
         }
 
         return http.build();

@@ -176,3 +176,59 @@ footer {
     accent-color: var(--primary);
     cursor: pointer;
 }
+
+/* =========================================================
+   Social login
+   ========================================================= */
+
+.social-login {
+    margin-top: 24px;
+}
+
+.login-divider {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+
+    margin-bottom: 16px;
+
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.login-divider::before,
+.login-divider::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+}
+.google-login-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+
+    margin-top: 0;
+    padding: 0 12px;
+
+    background: #ffffff;
+    color: #1f1f1f;
+
+    border: 1px solid #747775;
+    font-family: "Google Sans", Roboto, Arial, sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 20px;
+}
+
+.google-login-button:hover {
+    background: #f2f2f2;
+}
+
+.google-login-icon {
+    width: 18px;
+    height: 18px;
+    object-fit: contain;
+    flex-shrink: 0;
+}
