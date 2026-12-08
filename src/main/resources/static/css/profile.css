@@ -298,3 +298,90 @@
     justify-content: center;
     white-space: nowrap;
 }
+
+/* =========================================================
+   Account settings
+   ========================================================= */
+
+.profile-account {
+    margin-top: 32px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+}
+
+.profile-account h2 {
+    margin: 0 0 16px;
+    font-size: 18px;
+}
+
+.profile-account-link {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    padding: 16px;
+
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+
+    color: var(--text);
+    text-decoration: none;
+}
+
+.profile-account-link:hover {
+    border-color: var(--primary);
+}
+
+.profile-account-link svg {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+    color: var(--primary);
+}
+
+.profile-account-link span {
+    flex: 1;
+    min-width: 0;
+}
+
+.profile-account-link .profile-account-chevron {
+    color: var(--muted);
+}
+
+/* =========================================================
+   Password change
+   ========================================================= */
+
+#password-fields {
+    display: grid;
+    gap: 20px;
+
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+
+    border: none;
+}
+
+.password-hint {
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.password-error {
+    color: #ef7373;
+}
+
+.password-cancel-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+}
+
+#password-save-button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
