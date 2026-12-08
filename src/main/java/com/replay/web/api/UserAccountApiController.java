@@ -8,6 +8,8 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.session.SessionInformation;
+import org.springframework.security.core.session.SessionRegistry;
 import org.springframework.security.web.authentication.logout.CookieClearingLogoutHandler;
 import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler;
 import org.springframework.web.bind.annotation.*;
@@ -18,6 +20,7 @@ import org.springframework.web.bind.annotation.*;
 public class UserAccountApiController {
 
     private final UserAccountService userAccountService;
+    private final SessionRegistry sessionRegistry;
 
     @PutMapping("/password")
     @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -33,13 +36,23 @@ public class UserAccountApiController {
                 request
         );
 
+        Object principal = authentication.getPrincipal();
+
+        if (principal != null) {
+
+            sessionRegistry.getAllSessions(
+                    principal,
+                    false
+            ).forEach(SessionInformation::expireNow);
+        }
+
         new SecurityContextLogoutHandler().logout(
                 servletRequest,
                 servletResponse,
                 authentication
         );
 
-        new CookieClearingLogoutHandler("JSESSIONID")
+        new CookieClearingLogoutHandler("JSESSIONID", "remember-me")
                 .logout(
                         servletRequest,
                         servletResponse,

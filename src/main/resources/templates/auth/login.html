@@ -69,6 +69,16 @@
                required>
       </div>
 
+      <label class="remember-me">
+
+        <input type="checkbox"
+               name="remember-me"
+               value="true">
+
+        <span th:text="#{auth.rememberMe}"></span>
+
+      </label>
+
       <button type="submit"
               th:text="#{auth.login}">
       </button>

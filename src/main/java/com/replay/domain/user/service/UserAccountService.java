@@ -7,6 +7,7 @@ import com.replay.global.exception.ApiException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.authentication.rememberme.PersistentTokenRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,6 +20,8 @@ public class UserAccountService {
     private final UserRepository userRepository;
 
     private final PasswordEncoder passwordEncoder;
+
+    private final PersistentTokenRepository persistentTokenRepository;
 
     @Transactional
     public void changePassword(
@@ -82,6 +85,10 @@ public class UserAccountService {
 
         user.changePassword(
                 passwordEncoder.encode(newPassword)
+        );
+
+        persistentTokenRepository.removeUserTokens(
+                user.getUsername()
         );
     }
 }
