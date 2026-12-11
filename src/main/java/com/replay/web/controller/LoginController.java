@@ -22,4 +22,9 @@ public class LoginController {
 
         return "auth/login";
     }
+
+    @GetMapping("/register")
+    public String register() {
+        return "auth/register";
+    }
 }

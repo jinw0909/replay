@@ -50,6 +50,11 @@
            th:text="#{account.google.unlinked}">
       </div>
 
+      <div th:if="${param.registered}"
+           class="message success"
+           th:text="#{auth.register.success}">
+      </div>
+
       <div th:if="${param.googleNotLinked}"
            class="message error"
            th:text="#{auth.google.notLinked}">
@@ -121,7 +126,15 @@
 
       </button>
     </div>
+    <div class="auth-switch">
 
+      <span th:text="#{auth.register.noAccount}"></span>
+
+      <a th:href="@{/register}"
+         th:text="#{auth.register}">
+      </a>
+
+    </div>
   </section>
 
   <footer>

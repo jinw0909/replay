@@ -94,5 +94,7 @@ async function api(url, options = {}) {
         return null;
     }
 
-    return response.json();
+    const body = await response.text();
+
+    return body ? JSON.parse(body) : null;
 }
