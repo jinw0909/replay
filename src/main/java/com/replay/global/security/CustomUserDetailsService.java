@@ -14,6 +14,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class CustomUserDetailsService implements UserDetailsService {
 
+    public static final String NO_PASSWORD = "{no-password}";
+
     private final UserRepository userRepository;
 
     @Override
@@ -24,7 +26,9 @@ public class CustomUserDetailsService implements UserDetailsService {
 
         return User.builder()
                 .username(user.getUsername())
-                .password(user.getPassword())
+                .password(user.hasPassword()
+                        ? user.getPassword()
+                        : NO_PASSWORD)
                 .roles(user.getRole().name())
                 .disabled(!user.isEnabled())
                 .build();

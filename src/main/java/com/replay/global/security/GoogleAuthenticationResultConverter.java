@@ -1,12 +1,7 @@
 package com.replay.global.security;
 
-import com.replay.domain.user.dto.GoogleLinkAuthorization;
 import com.replay.domain.user.service.UserSocialAccountService;
-import com.replay.global.exception.ApiException;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.authentication.AnonymousAuthenticationToken;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
 import org.springframework.security.oauth2.client.authentication.OAuth2LoginAuthenticationToken;
@@ -16,6 +11,7 @@ import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 import org.springframework.stereotype.Component;
 
 import static com.replay.web.api.UserSocialAccountApiController.GOOGLE_LINK_AUTHORIZATION;
+import static com.replay.web.api.UserSocialAccountApiController.GOOGLE_PASSWORD_SETUP_AUTHORIZATION;
 
 @Component
 @RequiredArgsConstructor
@@ -42,62 +38,53 @@ public class GoogleAuthenticationResultConverter {
 
         String subject = googleUser.getIdToken().getSubject();
 
+        if (subject == null
+                || subject.isBlank()
+                || subject.length() > 255) {
+            throw error("google_invalid");
+        }
+
         Object linkAuthorization = authentication
                 .getAuthorizationExchange()
                 .getAuthorizationRequest()
                 .getAttributes()
                 .get(GOOGLE_LINK_AUTHORIZATION);
 
-        String username;
+        Object passwordSetupAuthorization = authentication
+                .getAuthorizationExchange()
+                .getAuthorizationRequest()
+                .getAttributes()
+                .get(GOOGLE_PASSWORD_SETUP_AUTHORIZATION);
 
-        if (linkAuthorization instanceof
-                GoogleLinkAuthorization authorization) {
+        if (passwordSetupAuthorization != null
+                || linkAuthorization != null) {
 
-            Authentication currentAuthentication =
-                    SecurityContextHolder
-                            .getContext()
-                            .getAuthentication();
-
-            if (currentAuthentication == null
-                    || !currentAuthentication.isAuthenticated()
-                    || currentAuthentication instanceof
-                    AnonymousAuthenticationToken) {
-
-                throw error("google_link_session_expired");
-            }
-
-            username = currentAuthentication.getName();
-
-            String email = Boolean.TRUE.equals(
-                    googleUser.getIdToken().getEmailVerified()
-            ) ? googleUser.getIdToken().getEmail() : null;
-
-            try {
-
-                userSocialAccountService.linkGoogle(
-                        username,
-                        authorization,
-                        subject,
-                        email
-                );
-
-            } catch (ApiException exception) {
-
-                throw error("google_link_failed");
-            }
-
-        } else if (linkAuthorization != null) {
-
-            throw error("google_invalid");
-
-        } else {
-
-            username = userSocialAccountService
-                    .findGoogleUsername(subject)
-                    .orElseThrow(() ->
-                            error("google_not_linked")
-                    );
+            throw error("google_verification_invalid");
         }
+
+        String username = userSocialAccountService
+                .findGoogleUsername(subject)
+                .orElseGet(() -> {
+
+                    String email = Boolean.TRUE.equals(
+                            googleUser.getIdToken().getEmailVerified()
+                    ) ? googleUser.getIdToken().getEmail() : null;
+
+                    boolean rememberMe = Boolean.TRUE.equals(
+                            authentication
+                                    .getAuthorizationExchange()
+                                    .getAuthorizationRequest()
+                                    .getAttributes()
+                                    .get(GoogleAuthorizationRequestRepository
+                                            .REMEMBER_ME_ATTRIBUTE)
+                    );
+
+                    throw new GoogleRegistrationRequiredException(
+                            subject,
+                            email,
+                            rememberMe
+                    );
+                });
 
         UserDetails userDetails = customUserDetailsService
                 .loadUserByUsername(username);

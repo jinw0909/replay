@@ -1,7 +1,10 @@
 package com.replay.web.controller;
 
 import com.replay.domain.user.service.UserSocialAccountService;
+import com.replay.domain.user.service.UserAccountService;
 import lombok.RequiredArgsConstructor;
+import jakarta.servlet.http.HttpServletRequest;
+import com.replay.global.security.GooglePasswordSetupSession;
 import org.springframework.core.env.Environment;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
@@ -17,11 +20,25 @@ public class ProfilePageController {
 
     private final Environment environment;
 
+    private final UserAccountService userAccountService;
+
+    private final GooglePasswordSetupSession googlePasswordSetupSession;
+
     private final UserSocialAccountService
             userSocialAccountService;
 
     @GetMapping("/profile")
-    public String profile(Model model) {
+    public String profile(
+            Principal principal,
+            Model model
+    ) {
+
+        model.addAttribute(
+                "hasPassword",
+                userAccountService.hasPassword(
+                        principal.getName()
+                )
+        );
 
         model.addAttribute(
                 "googleEnabled",
@@ -32,9 +49,24 @@ public class ProfilePageController {
     }
 
     @GetMapping("/profile/password")
-    public String password() {
+    public String password(
+            Principal principal,
+            HttpServletRequest request,
+            Model model
+    ) {
 
-        return "password-change";
+        if (userAccountService.hasPassword(
+                principal.getName()
+        )) {
+            return "password-change";
+        }
+
+        model.addAttribute(
+                "passwordSetupVerified",
+                googlePasswordSetupSession.find(request).isPresent()
+        );
+
+        return "password-setup";
     }
 
     @GetMapping("/profile/google")
@@ -56,6 +88,13 @@ public class ProfilePageController {
                         .getGoogleAccountStatus(
                                 principal.getName()
                         )
+        );
+
+        model.addAttribute(
+                "hasPassword",
+                userAccountService.hasPassword(
+                        principal.getName()
+                )
         );
 
         return "google-account";

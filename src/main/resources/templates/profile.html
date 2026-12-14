@@ -239,7 +239,9 @@
 
         </svg>
 
-        <span th:text="#{account.password.title}"></span>
+        <span th:text="${hasPassword}
+                       ? #{account.password.title}
+                       : #{account.password.setup.title}"></span>
 
         <svg class="profile-account-chevron"
              viewBox="0 0 24 24"

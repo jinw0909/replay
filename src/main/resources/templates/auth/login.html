@@ -35,6 +35,12 @@
            th:text="#{auth.login.error}">
       </div>
 
+      <div th:if="${param.csrfExpired}"
+           class="message error"
+           role="alert"
+           th:text="#{auth.csrf.expired}">
+      </div>
+
       <div th:if="${param.logout}"
            class="message success"
            th:text="#{auth.logout.success}">
@@ -53,6 +59,11 @@
       <div th:if="${param.registered}"
            class="message success"
            th:text="#{auth.register.success}">
+      </div>
+
+      <div th:if="${param.googleRegistrationExpired}"
+           class="message error"
+           th:text="#{auth.register.google.expired}">
       </div>
 
       <div th:if="${param.googleNotLinked}"

@@ -32,6 +32,18 @@ public class GoogleAuthorizationRequestRepository
 
         if (authorizationRequest != null) {
 
+            var session = request.getSession(false);
+
+            if (session != null) {
+                session.removeAttribute(
+                        GoogleRegistrationSession.SESSION_ATTRIBUTE
+                );
+
+                session.removeAttribute(
+                        GooglePasswordSetupSession.SESSION_ATTRIBUTE
+                );
+            }
+
             boolean rememberMe =
                     "GET".equals(request.getMethod())
                             && request.getRequestURI().equals(

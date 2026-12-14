@@ -353,7 +353,8 @@
    Password change
    ========================================================= */
 
-#password-fields {
+#password-fields,
+#password-setup-fields {
     display: grid;
     gap: 20px;
 

@@ -50,6 +50,13 @@ public class UserSocialAccountService {
                         "error.account.error.unauthorized"
                 ));
 
+        if (!user.hasPassword()) {
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    "error.account.password.notSet"
+            );
+        }
+
         if (!passwordEncoder.matches(
                 currentPassword,
                 user.getPassword()
@@ -178,7 +185,6 @@ public class UserSocialAccountService {
                         subject
                 )
                 .map(UserSocialAccount::getUser)
-                .filter(User::isEnabled)
                 .map(User::getUsername);
     }
 
@@ -228,6 +234,13 @@ public class UserSocialAccountService {
                         HttpStatus.UNAUTHORIZED,
                         "error.account.error.unauthorized"
                 ));
+
+        if (!user.hasPassword()) {
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    "error.account.password.notSet"
+            );
+        }
 
         if (!passwordEncoder.matches(
                 currentPassword,
