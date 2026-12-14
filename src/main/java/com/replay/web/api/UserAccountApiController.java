@@ -1,6 +1,9 @@
 package com.replay.web.api;
 
 import com.replay.domain.user.dto.UserPasswordUpdateRequest;
+import com.replay.domain.user.dto.UserPasswordSetupRequest;
+import com.replay.global.security.GooglePasswordSetupSession;
+import com.replay.global.exception.ApiException;
 import com.replay.domain.user.service.UserAccountService;
 import com.replay.global.security.AccountSessionService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -17,6 +20,8 @@ import org.springframework.web.bind.annotation.*;
 public class UserAccountApiController {
 
     private final UserAccountService userAccountService;
+
+    private final GooglePasswordSetupSession googlePasswordSetupSession;
     private final AccountSessionService accountSessionService;
 
     @PutMapping("/password")
@@ -39,4 +44,36 @@ public class UserAccountApiController {
                 servletResponse
         );
     }
+
+    @PutMapping("/password/setup")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void setupPassword(
+            Authentication authentication,
+            @Valid @RequestBody UserPasswordSetupRequest request,
+            HttpServletRequest servletRequest,
+            HttpServletResponse servletResponse
+    ) {
+
+        var authorization = googlePasswordSetupSession
+                .find(servletRequest)
+                .orElseThrow(() -> new ApiException(
+                        HttpStatus.BAD_REQUEST,
+                        "error.account.password.setup.expired"
+                ));
+
+        userAccountService.setupPassword(
+                authentication.getName(),
+                authorization,
+                request
+        );
+
+        googlePasswordSetupSession.clear(servletRequest);
+
+        accountSessionService.invalidateAllSessions(
+                authentication,
+                servletRequest,
+                servletResponse
+        );
+    }
+
 }

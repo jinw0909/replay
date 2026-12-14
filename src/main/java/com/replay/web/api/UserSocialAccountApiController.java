@@ -1,6 +1,8 @@
 package com.replay.web.api;
 
 import com.replay.domain.user.dto.GoogleLinkAuthorization;
+import com.replay.domain.user.dto.GooglePasswordSetupAuthorization;
+import com.replay.domain.user.service.UserAccountService;
 import com.replay.domain.user.dto.GoogleLinkRequest;
 import com.replay.domain.user.dto.GoogleUnlinkRequest;
 import com.replay.domain.user.service.UserSocialAccountService;
@@ -33,6 +35,11 @@ public class UserSocialAccountApiController {
 
     public static final String GOOGLE_LINK_AUTHORIZATION = "replay_google_link_authorization";
 
+    public static final String GOOGLE_PASSWORD_SETUP_AUTHORIZATION =
+            "replay_google_password_setup_authorization";
+
+    private final UserAccountService userAccountService;
+
     private final UserSocialAccountService userSocialAccountService;
 
     private final ClientRegistrationRepository clientRegistrationRepository;
@@ -57,6 +64,68 @@ public class UserSocialAccountApiController {
                         request.currentPassword()
                 );
 
+        return createGoogleAuthorizationRequest(
+                GOOGLE_LINK_AUTHORIZATION,
+                authorization,
+                servletRequest,
+                servletResponse
+        );
+    }
+
+    @PostMapping("/google/password-setup")
+    public ResponseEntity<Map<String, String>> preparePasswordSetup(
+            Principal principal,
+            HttpServletRequest servletRequest,
+            HttpServletResponse servletResponse
+    ) {
+
+        GooglePasswordSetupAuthorization authorization =
+                userAccountService.preparePasswordSetup(
+                        principal.getName()
+                );
+
+        return createGoogleAuthorizationRequest(
+                GOOGLE_PASSWORD_SETUP_AUTHORIZATION,
+                authorization,
+                servletRequest,
+                servletResponse
+        );
+    }
+
+    @PostMapping("/google/unlink")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void unlinkGoogle(
+            Authentication authentication,
+            @Valid @RequestBody GoogleUnlinkRequest request,
+            HttpServletRequest servletRequest,
+            HttpServletResponse servletResponse
+    ) {
+
+        userSocialAccountService.unlinkGoogle(
+                authentication.getName(),
+                request.currentPassword()
+        );
+
+        authorizedClientService.removeAuthorizedClient(
+                "google",
+                authentication.getName()
+        );
+
+        accountSessionService.invalidateAllSessions(
+                authentication,
+                servletRequest,
+                servletResponse
+        );
+    }
+
+    private ResponseEntity<Map<String, String>>
+    createGoogleAuthorizationRequest(
+            String authorizationKey,
+            Object authorization,
+            HttpServletRequest servletRequest,
+            HttpServletResponse servletResponse
+    ) {
+
         DefaultOAuth2AuthorizationRequestResolver resolver =
                 new DefaultOAuth2AuthorizationRequestResolver(
                         clientRegistrationRepository,
@@ -67,7 +136,7 @@ public class UserSocialAccountApiController {
                 builder -> builder
                         .attributes(attributes ->
                                 attributes.put(
-                                        GOOGLE_LINK_AUTHORIZATION,
+                                        authorizationKey,
                                         authorization
                                 )
                         )
@@ -107,31 +176,5 @@ public class UserSocialAccountApiController {
                         authorizationRequest
                                 .getAuthorizationRequestUri()
                 ));
-    }
-
-    @PostMapping("/google/unlink")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void unlinkGoogle(
-            Authentication authentication,
-            @Valid @RequestBody GoogleUnlinkRequest request,
-            HttpServletRequest servletRequest,
-            HttpServletResponse servletResponse
-    ) {
-
-        userSocialAccountService.unlinkGoogle(
-                authentication.getName(),
-                request.currentPassword()
-        );
-
-        authorizedClientService.removeAuthorizedClient(
-                "google",
-                authentication.getName()
-        );
-
-        accountSessionService.invalidateAllSessions(
-                authentication,
-                servletRequest,
-                servletResponse
-        );
     }
 }

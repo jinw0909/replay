@@ -49,8 +49,26 @@
 
   </div>
 
+  <p th:if="${param.googleLinked}"
+     class="profile-message"
+     role="status"
+     th:text="#{account.google.linkSuccess}">
+  </p>
+
+  <p th:if="${param.googleLinkAlreadyUsed}"
+     class="profile-message password-error"
+     role="alert"
+     th:text="#{error.account.google.alreadyUsed}">
+  </p>
+
+  <p th:if="${param.googleLinkFailed}"
+     class="profile-message password-error"
+     role="alert"
+     th:text="#{account.google.linkFailed}">
+  </p>
+
   <form id="google-link-form"
-        th:if="${!googleAccount.linked()}"
+        th:if="${!googleAccount.linked() and hasPassword}"
         method="post"
         th:attr="data-api-url=@{/api/me/social/google/link}">
 
@@ -92,8 +110,25 @@
 
   </form>
 
+  <div th:if="${googleAccount.linked() and !hasPassword}">
+
+    <p class="password-hint"
+       th:text="#{account.google.unlinkRequiresPassword}">
+    </p>
+
+    <div class="profile-actions">
+
+      <a th:href="@{/profile/password}"
+         class="profile-secondary-button password-cancel-link"
+         th:text="#{account.password.setup.title}">
+      </a>
+
+    </div>
+
+  </div>
+
   <form id="google-unlink-form"
-        th:if="${googleAccount.linked()}"
+        th:if="${googleAccount.linked() and hasPassword}"
         method="post"
         th:attr="data-api-url=@{/api/me/social/google/unlink},
                data-login-url=@{/login(googleUnlinked=true)}">

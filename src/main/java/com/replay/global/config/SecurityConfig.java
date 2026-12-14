@@ -1,6 +1,10 @@
 package com.replay.global.config;
 
 import com.replay.global.security.*;
+import com.replay.domain.user.service.UserAccountService;
+import com.replay.domain.user.service.UserSocialAccountService;
+import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
+import org.springframework.beans.factory.ObjectProvider;
 import jakarta.servlet.DispatcherType;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -16,12 +20,13 @@ import org.springframework.security.core.session.SessionRegistryImpl;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.client.web.AuthorizationRequestRepository;
-import org.springframework.security.oauth2.client.web.HttpSessionOAuth2AuthorizationRequestRepository;
 import org.springframework.security.oauth2.client.web.OAuth2LoginAuthenticationFilter;
-import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
-import org.springframework.security.oauth2.core.OAuth2Error;
 import org.springframework.security.oauth2.core.endpoint.OAuth2AuthorizationRequest;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.AccessDeniedHandlerImpl;
+import org.springframework.security.web.csrf.CsrfException;
+import org.springframework.security.web.authentication.RememberMeServices;
+import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.authentication.rememberme.PersistentTokenRepository;
 import org.springframework.security.web.authentication.rememberme.RememberMeAuthenticationFilter;
 import org.springframework.security.web.authentication.session.SessionAuthenticationStrategy;
@@ -37,6 +42,17 @@ public class SecurityConfig {
     public PasswordEncoder passwordEncoder() {
         return PasswordEncoderFactories
                 .createDelegatingPasswordEncoder();
+    }
+
+    @Bean
+    public ReplayDaoAuthenticationProvider replayDaoAuthenticationProvider(
+            CustomUserDetailsService customUserDetailsService,
+            PasswordEncoder passwordEncoder
+    ) {
+        return new ReplayDaoAuthenticationProvider(
+                customUserDetailsService,
+                passwordEncoder
+        );
     }
 
     @Bean
@@ -84,6 +100,8 @@ public class SecurityConfig {
                     && !path.equals("/error")
                     && !path.equals("/login")
                     && !path.equals("/logout")
+                    && !path.equals("/register")
+                    && !path.startsWith("/register/")
                     && !path.startsWith("/api/");
         });
 
@@ -99,7 +117,14 @@ public class SecurityConfig {
             SessionRegistry sessionRegistry,
             @Value("${replay.security.remember-me-validity-seconds}")
             int rememberMeValiditySeconds,
-            GoogleAuthenticationResultConverter googleAuthenticationResultConverter
+            GoogleAuthenticationResultConverter googleAuthenticationResultConverter,
+            GoogleRegistrationSession googleRegistrationSession,
+            GoogleRegistrationLoginService googleRegistrationLoginService,
+            GooglePasswordSetupSession googlePasswordSetupSession,
+            UserAccountService userAccountService,
+            UserSocialAccountService userSocialAccountService,
+            ObjectProvider<ClientRegistrationRepository>
+                    clientRegistrationRepositoryProvider
 
     ) throws Exception {
 
@@ -118,14 +143,42 @@ public class SecurityConfig {
                         .requestMatchers("/icons/**").permitAll()
                         .requestMatchers(
                                 HttpMethod.GET,
-                                "/register"
+                                "/register",
+                                "/register/google"
                         ).permitAll()
                         .requestMatchers(
                                 HttpMethod.POST,
-                                "/api/auth/register"
+                                "/api/auth/register",
+                                "/api/auth/register/google",
+                                "/api/auth/register/google/cancel"
                         ).permitAll()
                         .requestMatchers("/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated()
+                )
+                .exceptionHandling(exception -> exception
+                        .accessDeniedHandler((request, response, denied) -> {
+
+                            String path = request.getServletPath();
+
+                            if (denied instanceof CsrfException
+                                    && "POST".equals(request.getMethod())
+                                    && ("/login".equals(path)
+                                    || "/logout".equals(path))) {
+
+                                response.sendRedirect(
+                                        request.getContextPath()
+                                                + "/login?csrfExpired"
+                                );
+
+                                return;
+                            }
+
+                            new AccessDeniedHandlerImpl().handle(
+                                    request,
+                                    response,
+                                    denied
+                            );
+                        })
                 )
                 .requestCache(cache -> cache
                         .requestCache(requestCache())
@@ -184,9 +237,25 @@ public class SecurityConfig {
 
         if (environment.matchesProfiles("google")) {
 
+            http.addFilterBefore(
+                    new GoogleAccountVerificationFilter(
+                            googleAuthorizationRequestRepository(),
+                            clientRegistrationRepositoryProvider.getObject(),
+                            userAccountService,
+                            userSocialAccountService,
+                            googlePasswordSetupSession
+                    ),
+                    OAuth2LoginAuthenticationFilter.class
+            );
+
             http.oauth2Login(oauth -> oauth
                     .loginPage("/login")
-                    .defaultSuccessUrl("/", false)
+                    .successHandler(
+                            new GoogleAuthenticationSuccessHandler(
+                                    googlePasswordSetupSession,
+                                    requestCache()
+                            )
+                    )
                     .authorizationEndpoint(endpoint -> endpoint
                             .authorizationRequestRepository(
                                     googleAuthorizationRequestRepository()
@@ -194,12 +263,23 @@ public class SecurityConfig {
                     )
                     .failureHandler((request, response, exception) -> {
 
-                        if (exception instanceof OAuth2AuthenticationException ex
-                                && "google_not_linked".equals(
-                                ex.getError().getErrorCode()
-                        )) {
+                        googleRegistrationSession.clear(request);
+                        googlePasswordSetupSession.clear(request);
 
-                            response.sendRedirect("/login?googleNotLinked");
+                        if (exception instanceof
+                                GoogleRegistrationRequiredException ex) {
+
+                            request.getSession(true);
+                            request.changeSessionId();
+
+                            googleRegistrationSession.save(
+                                    request,
+                                    ex.getSubject(),
+                                    ex.getEmail(),
+                                    ex.isRememberMe()
+                            );
+
+                            response.sendRedirect("/register/google");
 
                         } else {
 
@@ -230,6 +310,23 @@ public class SecurityConfig {
             );
         }
 
-        return http.build();
+        SecurityFilterChain filterChain = http.build();
+
+        if (environment.matchesProfiles("google")) {
+
+            googleRegistrationLoginService.configure(
+                    http.getSharedObject(
+                            SessionAuthenticationStrategy.class
+                    ),
+                    http.getSharedObject(
+                            SecurityContextRepository.class
+                    ),
+                    http.getSharedObject(
+                            RememberMeServices.class
+                    )
+            );
+        }
+
+        return filterChain;
     }
 }
