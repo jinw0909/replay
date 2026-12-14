@@ -1,12 +1,16 @@
 package com.replay.global.config;
 
-import com.replay.global.security.CustomUserDetailsService;
-import com.replay.global.security.JdbcPersistentTokenRepository;
+import com.replay.global.security.*;
+import com.replay.domain.user.service.UserAccountService;
+import com.replay.domain.user.service.UserSocialAccountService;
+import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
+import org.springframework.beans.factory.ObjectProvider;
 import jakarta.servlet.DispatcherType;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
+import org.springframework.http.HttpMethod;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.config.ObjectPostProcessor;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -15,7 +19,14 @@ import org.springframework.security.core.session.SessionRegistry;
 import org.springframework.security.core.session.SessionRegistryImpl;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.client.web.AuthorizationRequestRepository;
+import org.springframework.security.oauth2.client.web.OAuth2LoginAuthenticationFilter;
+import org.springframework.security.oauth2.core.endpoint.OAuth2AuthorizationRequest;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.AccessDeniedHandlerImpl;
+import org.springframework.security.web.csrf.CsrfException;
+import org.springframework.security.web.authentication.RememberMeServices;
+import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.authentication.rememberme.PersistentTokenRepository;
 import org.springframework.security.web.authentication.rememberme.RememberMeAuthenticationFilter;
 import org.springframework.security.web.authentication.session.SessionAuthenticationStrategy;
@@ -34,6 +45,17 @@ public class SecurityConfig {
     }
 
     @Bean
+    public ReplayDaoAuthenticationProvider replayDaoAuthenticationProvider(
+            CustomUserDetailsService customUserDetailsService,
+            PasswordEncoder passwordEncoder
+    ) {
+        return new ReplayDaoAuthenticationProvider(
+                customUserDetailsService,
+                passwordEncoder
+        );
+    }
+
+    @Bean
     public JdbcPersistentTokenRepository persistentTokenRepository(
             JdbcTemplate jdbcTemplate
     ) {
@@ -46,6 +68,14 @@ public class SecurityConfig {
     @Bean
     public SessionRegistry sessionRegistry() {
         return new SessionRegistryImpl();
+    }
+
+
+    @Bean
+    public AuthorizationRequestRepository<OAuth2AuthorizationRequest>
+    googleAuthorizationRequestRepository() {
+
+        return new GoogleAuthorizationRequestRepository();
     }
 
     @Bean
@@ -70,6 +100,8 @@ public class SecurityConfig {
                     && !path.equals("/error")
                     && !path.equals("/login")
                     && !path.equals("/logout")
+                    && !path.equals("/register")
+                    && !path.startsWith("/register/")
                     && !path.startsWith("/api/");
         });
 
@@ -84,7 +116,15 @@ public class SecurityConfig {
             PersistentTokenRepository persistentTokenRepository,
             SessionRegistry sessionRegistry,
             @Value("${replay.security.remember-me-validity-seconds}")
-            int rememberMeValiditySeconds
+            int rememberMeValiditySeconds,
+            GoogleAuthenticationResultConverter googleAuthenticationResultConverter,
+            GoogleRegistrationSession googleRegistrationSession,
+            GoogleRegistrationLoginService googleRegistrationLoginService,
+            GooglePasswordSetupSession googlePasswordSetupSession,
+            UserAccountService userAccountService,
+            UserSocialAccountService userSocialAccountService,
+            ObjectProvider<ClientRegistrationRepository>
+                    clientRegistrationRepositoryProvider
 
     ) throws Exception {
 
@@ -101,8 +141,44 @@ public class SecurityConfig {
                                 "/favicon.ico"
                         ).permitAll()
                         .requestMatchers("/icons/**").permitAll()
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/register",
+                                "/register/google"
+                        ).permitAll()
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/auth/register",
+                                "/api/auth/register/google",
+                                "/api/auth/register/google/cancel"
+                        ).permitAll()
                         .requestMatchers("/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated()
+                )
+                .exceptionHandling(exception -> exception
+                        .accessDeniedHandler((request, response, denied) -> {
+
+                            String path = request.getServletPath();
+
+                            if (denied instanceof CsrfException
+                                    && "POST".equals(request.getMethod())
+                                    && ("/login".equals(path)
+                                    || "/logout".equals(path))) {
+
+                                response.sendRedirect(
+                                        request.getContextPath()
+                                                + "/login?csrfExpired"
+                                );
+
+                                return;
+                            }
+
+                            new AccessDeniedHandlerImpl().handle(
+                                    request,
+                                    response,
+                                    denied
+                            );
+                        })
                 )
                 .requestCache(cache -> cache
                         .requestCache(requestCache())
@@ -159,6 +235,98 @@ public class SecurityConfig {
             http.csrf(csrf -> csrf.spa());
         }
 
-        return http.build();
+        if (environment.matchesProfiles("google")) {
+
+            http.addFilterBefore(
+                    new GoogleAccountVerificationFilter(
+                            googleAuthorizationRequestRepository(),
+                            clientRegistrationRepositoryProvider.getObject(),
+                            userAccountService,
+                            userSocialAccountService,
+                            googlePasswordSetupSession
+                    ),
+                    OAuth2LoginAuthenticationFilter.class
+            );
+
+            http.oauth2Login(oauth -> oauth
+                    .loginPage("/login")
+                    .successHandler(
+                            new GoogleAuthenticationSuccessHandler(
+                                    googlePasswordSetupSession,
+                                    requestCache()
+                            )
+                    )
+                    .authorizationEndpoint(endpoint -> endpoint
+                            .authorizationRequestRepository(
+                                    googleAuthorizationRequestRepository()
+                            )
+                    )
+                    .failureHandler((request, response, exception) -> {
+
+                        googleRegistrationSession.clear(request);
+                        googlePasswordSetupSession.clear(request);
+
+                        if (exception instanceof
+                                GoogleRegistrationRequiredException ex) {
+
+                            request.getSession(true);
+                            request.changeSessionId();
+
+                            googleRegistrationSession.save(
+                                    request,
+                                    ex.getSubject(),
+                                    ex.getEmail(),
+                                    ex.isRememberMe()
+                            );
+
+                            response.sendRedirect("/register/google");
+
+                        } else {
+
+                            response.sendRedirect("/login?googleError");
+                        }
+                    })
+                    .withObjectPostProcessor(
+                            new ObjectPostProcessor<OAuth2LoginAuthenticationFilter>() {
+
+                                @Override
+                                public <O extends OAuth2LoginAuthenticationFilter>
+                                O postProcess(O filter) {
+
+                                    filter.setAuthenticationResultConverter(
+                                            googleAuthenticationResultConverter::convert
+                                    );
+
+                                    filter.setRememberMeServices(
+                                            new GoogleRememberMeServices(
+                                                    filter.getRememberMeServices()
+                                            )
+                                    );
+
+                                    return filter;
+                                }
+                            }
+                    )
+            );
+        }
+
+        SecurityFilterChain filterChain = http.build();
+
+        if (environment.matchesProfiles("google")) {
+
+            googleRegistrationLoginService.configure(
+                    http.getSharedObject(
+                            SessionAuthenticationStrategy.class
+                    ),
+                    http.getSharedObject(
+                            SecurityContextRepository.class
+                    ),
+                    http.getSharedObject(
+                            RememberMeServices.class
+                    )
+            );
+        }
+
+        return filterChain;
     }
 }

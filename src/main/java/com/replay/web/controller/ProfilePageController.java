@@ -1,18 +1,102 @@
 package com.replay.web.controller;
 
+import com.replay.domain.user.service.UserSocialAccountService;
+import com.replay.domain.user.service.UserAccountService;
+import lombok.RequiredArgsConstructor;
+import jakarta.servlet.http.HttpServletRequest;
+import com.replay.global.security.GooglePasswordSetupSession;
+import org.springframework.core.env.Environment;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.security.Principal;
 
 @Controller
+@RequiredArgsConstructor
 public class ProfilePageController {
 
+    private final Environment environment;
+
+    private final UserAccountService userAccountService;
+
+    private final GooglePasswordSetupSession googlePasswordSetupSession;
+
+    private final UserSocialAccountService
+            userSocialAccountService;
+
     @GetMapping("/profile")
-    public String profile() {
+    public String profile(
+            Principal principal,
+            Model model
+    ) {
+
+        model.addAttribute(
+                "hasPassword",
+                userAccountService.hasPassword(
+                        principal.getName()
+                )
+        );
+
+        model.addAttribute(
+                "googleEnabled",
+                environment.matchesProfiles("google")
+        );
+
         return "profile";
     }
 
     @GetMapping("/profile/password")
-    public String password() {
-        return "password-change";
+    public String password(
+            Principal principal,
+            HttpServletRequest request,
+            Model model
+    ) {
+
+        if (userAccountService.hasPassword(
+                principal.getName()
+        )) {
+            return "password-change";
+        }
+
+        model.addAttribute(
+                "passwordSetupVerified",
+                googlePasswordSetupSession.find(request).isPresent()
+        );
+
+        return "password-setup";
+    }
+
+    @GetMapping("/profile/google")
+    public String google(
+            Principal principal,
+            Model model
+    ) {
+
+        if (!environment.matchesProfiles("google")) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND
+            );
+        }
+
+        model.addAttribute(
+                "googleAccount",
+                userSocialAccountService
+                        .getGoogleAccountStatus(
+                                principal.getName()
+                        )
+        );
+
+        model.addAttribute(
+                "hasPassword",
+                userAccountService.hasPassword(
+                        principal.getName()
+                )
+        );
+
+        return "google-account";
     }
 }

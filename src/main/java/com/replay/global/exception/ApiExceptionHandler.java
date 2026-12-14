@@ -2,7 +2,10 @@ package com.replay.global.exception;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.MessageSource;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
@@ -39,6 +42,23 @@ public class ApiExceptionHandler {
                 ));
     }
 
+
+    @ExceptionHandler({
+            MethodArgumentNotValidException.class,
+            HttpMessageNotReadableException.class
+    })
+    public ResponseEntity<ApiError> handleInvalidRequest(
+            Locale locale
+    ) {
+
+        return handleApiException(
+                new ApiException(
+                        HttpStatus.BAD_REQUEST,
+                        "error.request.invalid"
+                ),
+                locale
+        );
+    }
     public record ApiError(
             String code,
             String message

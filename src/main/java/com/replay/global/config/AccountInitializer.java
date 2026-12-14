@@ -68,7 +68,7 @@ public class AccountInitializer implements ApplicationRunner {
                 coachUsername,
                 coachPassword,
                 coachNickname,
-                UserRole.COACH
+                UserRole.USER
         );
     }
 

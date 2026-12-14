@@ -5,7 +5,6 @@ import com.replay.domain.connection.entity.*;
 import com.replay.domain.connection.repository.ConnectionInvitationRepository;
 import com.replay.domain.connection.repository.UserConnectionRepository;
 import com.replay.domain.user.entity.User;
-import com.replay.domain.user.entity.UserRole;
 import com.replay.domain.user.repository.UserRepository;
 import com.replay.global.exception.ApiException;
 import lombok.RequiredArgsConstructor;
@@ -101,15 +100,6 @@ public class ConnectionInvitationService {
             User inviter,
             InvitationType type
     ) {
-
-        if (type == InvitationType.INVITE_STUDENT
-                && inviter.getRole() != UserRole.COACH) {
-
-            throw new ApiException(
-                    HttpStatus.FORBIDDEN,
-                    "error.connection.coachOnly"
-            );
-        }
 
         if (type == InvitationType.INVITE_COACH
                 && userConnectionRepository
@@ -326,15 +316,6 @@ public class ConnectionInvitationService {
                     ConnectionType.OBSERVER
             );
         };
-
-        if (parties.type() == ConnectionType.COACH
-                && parties.connectedUser().getRole() != UserRole.COACH) {
-
-            throw new ApiException(
-                    HttpStatus.FORBIDDEN,
-                    "error.connection.coachOnly"
-            );
-        }
 
         return parties;
     }

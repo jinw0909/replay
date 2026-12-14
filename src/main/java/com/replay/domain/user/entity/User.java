@@ -22,7 +22,7 @@ public class User {
     @Column(nullable = false, unique = true, length = 50)
     private String username;
 
-    @Column(nullable = false, length = 255)
+    @Column(length = 255)
     private String password;
 
     @Column(nullable = false, length = 50)
@@ -53,6 +53,10 @@ public class User {
         this.password = encodedPassword;
         this.nickname = nickname;
         this.role = role;
+    }
+
+    public boolean hasPassword() {
+        return password != null;
     }
 
     public void changePassword(String encodedPassword) {

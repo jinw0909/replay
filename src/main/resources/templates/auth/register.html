@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ko"
+      th:lang="${#locale.language}"
+      xmlns:th="http://www.thymeleaf.org">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1">
+
+  <meta name="_csrf"
+        th:content="${_csrf.token}">
+
+  <meta name="_csrf_header"
+        th:content="${_csrf.headerName}">
+
+  <th:block th:replace="~{fragments/branding :: branding}"></th:block>
+
+  <title th:text="#{auth.register} + ' | re:play'">re:play</title>
+
+  <link rel="stylesheet" th:href="@{/css/login.css}">
+</head>
+
+<body>
+
+<main class="login-container">
+
+  <header class="brand">
+    <h1>re:play</h1>
+    <p th:text="#{brand.slogan}"></p>
+  </header>
+
+  <section class="login-section">
+
+    <h2 th:text="#{auth.register}"></h2>
+
+    <div id="register-message"
+         class="message error"
+         role="alert"
+         hidden>
+    </div>
+
+    <form id="register-form"
+          th:data-url="@{/api/auth/register}"
+          th:data-success-url="@{/login(registered=true)}">
+
+      <div class="form-group">
+        <label for="username"
+               th:text="#{auth.username}">
+        </label>
+
+        <input id="username"
+               type="text"
+               autocomplete="username"
+               autocapitalize="none"
+               spellcheck="false"
+               minlength="4"
+               maxlength="30"
+               pattern="[a-zA-Z0-9_]{4,30}"
+               required>
+
+        <p class="form-hint"
+           th:text="#{auth.register.username.hint}">
+        </p>
+      </div>
+
+      <div class="form-group">
+        <label for="password"
+               th:text="#{auth.password}">
+        </label>
+
+        <input id="password"
+               type="password"
+               autocomplete="new-password"
+               minlength="8"
+               maxlength="72"
+               required>
+      </div>
+
+      <div class="form-group">
+        <label for="confirm-password"
+               th:text="#{auth.register.confirmPassword}">
+        </label>
+
+        <input id="confirm-password"
+               type="password"
+               autocomplete="new-password"
+               minlength="8"
+               maxlength="72"
+               required>
+      </div>
+
+      <div class="form-group">
+        <label for="nickname"
+               th:text="#{auth.register.nickname}">
+        </label>
+
+        <input id="nickname"
+               type="text"
+               autocomplete="nickname"
+               minlength="2"
+               maxlength="20"
+               required>
+      </div>
+
+      <button id="register-submit"
+              type="submit"
+              th:text="#{auth.register}">
+      </button>
+
+    </form>
+
+    <div class="auth-switch">
+      <span th:text="#{auth.register.hasAccount}"></span>
+
+      <a th:href="@{/login}"
+         th:text="#{auth.login}">
+      </a>
+    </div>
+
+  </section>
+
+  <footer>
+    <p th:text="#{brand.description}"></p>
+
+    <div class="language-switcher">
+
+      <a th:href="@{/register(lang='ko')}"
+         th:text="#{language.ko}"
+         th:classappend="${#locale.language == 'ko' ? 'active' : ''}">
+      </a>
+
+      <span>·</span>
+
+      <a th:href="@{/register(lang='en')}"
+         th:text="#{language.en}"
+         th:classappend="${#locale.language == 'en' ? 'active' : ''}">
+      </a>
+
+    </div>
+  </footer>
+
+</main>
+
+<script th:inline="javascript">
+  window.apiMessages = {
+    csrf: /*[[#{api.error.csrf}]]*/ 'CSRF error',
+    session: /*[[#{api.error.session}]]*/ 'Session error',
+    request: /*[[#{api.error.request}]]*/ 'Request failed'
+  };
+</script>
+
+<script th:src="@{/js/api.js}" defer></script>
+<script th:src="@{/js/register.js}" defer></script>
+
+</body>
+</html>
