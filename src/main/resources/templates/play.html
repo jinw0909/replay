@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="ko"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(#{nav.play}, 'play', ~{::section}, '/css/feature-page.css')}">
+
+<section class="feature-page">
+
+  <h1 th:text="#{nav.play}"></h1>
+
+  <div class="feature-empty">
+
+    <h2 th:text="#{play.empty.title}"></h2>
+
+    <p th:text="#{play.empty.description}"></p>
+
+  </div>
+
+</section>
+
+</html>
