@@ -963,9 +963,7 @@ function renderSharingTargets(connections, selectedIds) {
 
         const type = document.createElement('small');
 
-        type.textContent = connection.type === 'COACH'
-            ? detailText.coach
-            : detailText.observer;
+        type.textContent = detailText.observer;
 
         information.append(name, type);
 
@@ -997,10 +995,7 @@ async function openSharingDialog() {
 
         const connectionIds = sharing.connectionIds || [];
 
-        const targets = [
-            connections.coach,
-            ...(connections.observers || [])
-        ].filter(Boolean);
+        const targets = connections.observers || [];
 
         renderSharingTargets(targets, connectionIds);
 

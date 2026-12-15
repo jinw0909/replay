@@ -4,6 +4,10 @@ import com.replay.domain.connection.dto.*;
 import com.replay.domain.connection.entity.*;
 import com.replay.domain.connection.repository.ConnectionInvitationRepository;
 import com.replay.domain.connection.repository.UserConnectionRepository;
+import com.replay.domain.lesson.entity.Lesson;
+import com.replay.domain.lesson.entity.LessonStatus;
+import com.replay.domain.lesson.repository.LessonRepository;
+import com.replay.domain.lesson.service.LessonService;
 import com.replay.domain.user.entity.User;
 import com.replay.domain.user.repository.UserRepository;
 import com.replay.global.exception.ApiException;
@@ -28,6 +32,10 @@ public class ConnectionInvitationService {
     private static final int MAX_ACTIVE_INVITATIONS = 10;
 
     private final UserRepository userRepository;
+
+    private final LessonRepository lessonRepository;
+
+    private final LessonService lessonService;
 
     private final UserConnectionRepository
             userConnectionRepository;
@@ -102,16 +110,11 @@ public class ConnectionInvitationService {
     ) {
 
         if (type == InvitationType.INVITE_COACH
-                && userConnectionRepository
-                .existsByStudent_IdAndTypeAndStatus(
-                        inviter.getId(),
-                        ConnectionType.COACH,
-                        ConnectionStatus.ACTIVE
-                )) {
+                && hasActiveLesson(inviter.getId())) {
 
             throw new ApiException(
                     HttpStatus.CONFLICT,
-                    "error.connection.coachAlreadyConnected"
+                    "error.lesson.alreadyActive"
             );
         }
     }
@@ -213,6 +216,25 @@ public class ConnectionInvitationService {
 
         validateConnection(parties);
 
+        if (parties.isLesson()) {
+
+            Lesson lesson = lessonService.createLesson(
+                    parties.student().getId(),
+                    parties.connectedUser().getId()
+            );
+
+            invitation.use(recipient, Instant.now());
+
+            return new InvitationAcceptResponse(
+                    null,
+                    lesson.getId(),
+                    invitation.getType(),
+                    lesson.getStudent().getId(),
+                    lesson.getCoach().getId(),
+                    lesson.getStartedAt()
+            );
+        }
+
         UserConnection connection =
                 userConnectionRepository
                         .findByStudent_IdAndConnectedUser_Id(
@@ -226,12 +248,12 @@ public class ConnectionInvitationService {
             connection = new UserConnection(
                     parties.student(),
                     parties.connectedUser(),
-                    parties.type()
+                    ConnectionType.OBSERVER
             );
 
         } else {
 
-            connection.reconnect(parties.type());
+            connection.reconnect(ConnectionType.OBSERVER);
 
         }
 
@@ -241,7 +263,8 @@ public class ConnectionInvitationService {
 
         return new InvitationAcceptResponse(
                 connection.getId(),
-                connection.getType(),
+                null,
+                invitation.getType(),
                 connection.getStudent().getId(),
                 connection.getConnectedUser().getId(),
                 connection.getConnectedAt()
@@ -301,19 +324,19 @@ public class ConnectionInvitationService {
             case INVITE_COACH -> new ConnectionParties(
                     inviter,
                     recipient,
-                    ConnectionType.COACH
+                    InvitationType.INVITE_COACH
             );
 
             case INVITE_STUDENT -> new ConnectionParties(
                     recipient,
                     inviter,
-                    ConnectionType.COACH
+                    InvitationType.INVITE_STUDENT
             );
 
             case INVITE_OBSERVER -> new ConnectionParties(
                     inviter,
                     recipient,
-                    ConnectionType.OBSERVER
+                    InvitationType.INVITE_OBSERVER
             );
         };
 
@@ -323,6 +346,18 @@ public class ConnectionInvitationService {
     private void validateConnection(
             ConnectionParties parties
     ) {
+
+        if (parties.isLesson()) {
+
+            if (hasActiveLesson(parties.student().getId())) {
+                throw new ApiException(
+                        HttpStatus.CONFLICT,
+                        "error.lesson.alreadyActive"
+                );
+            }
+
+            return;
+        }
 
         boolean alreadyConnected = userConnectionRepository
                 .findByStudent_IdAndConnectedUser_Id(
@@ -338,27 +373,26 @@ public class ConnectionInvitationService {
                     "error.connection.alreadyConnected"
             );
         }
+    }
 
-        if (parties.type() == ConnectionType.COACH
-                && userConnectionRepository
-                .existsByStudent_IdAndTypeAndStatus(
-                        parties.student().getId(),
-                        ConnectionType.COACH,
-                        ConnectionStatus.ACTIVE
-                )) {
+    private boolean hasActiveLesson(Long studentId) {
 
-            throw new ApiException(
-                    HttpStatus.CONFLICT,
-                    "error.connection.coachAlreadyConnected"
-            );
-        }
+        return lessonRepository.existsByStudent_IdAndStatus(
+                studentId,
+                LessonStatus.ACTIVE
+        );
     }
 
     private record ConnectionParties(
             User student,
             User connectedUser,
-            ConnectionType type
+            InvitationType type
     ) {
+
+        boolean isLesson() {
+            return type == InvitationType.INVITE_COACH
+                    || type == InvitationType.INVITE_STUDENT;
+        }
     }
 
     public List<InvitationSummaryResponse> getInvitations(

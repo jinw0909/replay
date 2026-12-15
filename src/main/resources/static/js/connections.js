@@ -1,6 +1,16 @@
 (() => {
 
     const CONNECTIONS_API = '/api/me/connections';
+    const LESSONS_API = '/api/me/lessons';
+
+    const lessonPage =
+        document.querySelector('.connections-page')
+            .dataset.page === 'lessons';
+
+    function isLessonInvitation(type) {
+        return type === 'INVITE_COACH'
+            || type === 'INVITE_STUDENT';
+    }
 
     const INVITATIONS_API =
         `${CONNECTIONS_API}/invitations`;
@@ -72,7 +82,11 @@
             button.disabled = !issuedPanel.hidden;
         });
 
-        $('invite-coach-button').hidden = hasCoach;
+        const coachButton = $('invite-coach-button');
+
+        if (coachButton) {
+            coachButton.hidden = hasCoach;
+        }
     }
 
     async function run(action) {
@@ -253,20 +267,28 @@
                 createElement(
                     'span',
                     '',
-                    formatDate(connection.connectedAt)
+                    lessonPage
+                        ? formatDate(connection.startedAt)
+                            + (connection.endedAt
+                                ? ' ~ ' + formatDate(connection.endedAt)
+                                : '')
+                        : formatDate(connection.connectedAt)
                 )
             );
 
-            const disconnectButton = createButton(
-                messages.disconnect,
-                () => disconnect(connection)
-            );
+            row.append(avatar, identity);
 
-            row.append(
-                avatar,
-                identity,
-                disconnectButton
-            );
+            if (!lessonPage || connection.status === 'ACTIVE') {
+
+                const actionButton = createButton(
+                    lessonPage
+                        ? messages.endLesson
+                        : messages.disconnect,
+                    () => disconnect(connection)
+                );
+
+                row.append(actionButton);
+            }
 
             container.append(row);
         });
@@ -369,40 +391,64 @@
 
     async function refresh() {
 
-        const [connections, invitations] =
+        const [data, invitations] =
             await Promise.all([
-
-                api(CONNECTIONS_API),
-
+                api(lessonPage ? LESSONS_API : CONNECTIONS_API),
                 api(INVITATIONS_API)
-
             ]);
 
-        hasCoach = Boolean(connections.coach);
+        if (lessonPage) {
 
-        renderConnections(
-            'coach-list',
-            connections.coach
-                ? [connections.coach]
-                : []
+            const learning = data.learning || [];
+            const teaching = data.teaching || [];
+
+            const activeLearning = learning.filter(
+                lesson => lesson.status === 'ACTIVE'
+            );
+
+            const activeTeaching = teaching.filter(
+                lesson => lesson.status === 'ACTIVE'
+            );
+
+            hasCoach = activeLearning.length > 0;
+
+            renderConnections(
+                'coach-list',
+                activeLearning
+            );
+
+            renderConnections(
+                'student-list',
+                activeTeaching
+            );
+
+            renderConnections(
+                'lesson-history-list',
+                [...learning, ...teaching]
+                    .filter(lesson => lesson.status === 'ENDED')
+                    .sort((a, b) =>
+                        new Date(b.endedAt) - new Date(a.endedAt)
+                    )
+            );
+
+        } else {
+
+            renderConnections(
+                'observer-list',
+                data.observers || []
+            );
+
+            renderConnections(
+                'observing-list',
+                data.observing || []
+            );
+        }
+
+        renderInvitations(
+            invitations.filter(invitation =>
+                isLessonInvitation(invitation.type) === lessonPage
+            )
         );
-
-        renderConnections(
-            'student-list',
-            connections.students
-        );
-
-        renderConnections(
-            'observer-list',
-            connections.observers
-        );
-
-        renderConnections(
-            'observing-list',
-            connections.observing
-        );
-
-        renderInvitations(invitations);
 
         syncControls();
     }
@@ -561,6 +607,16 @@
                     }
                 );
 
+                if (isLessonInvitation(invitation.type) !== lessonPage) {
+
+                    showMessage(
+                        messages.wrongInvitationType,
+                        'error'
+                    );
+
+                    return;
+                }
+
                 $('invitation-inviter-name').textContent =
                     invitation.inviterNickname;
 
@@ -656,7 +712,7 @@
             || connection.username;
 
         if (!window.confirm(
-            `${name}\n\n${messages.disconnectConfirm}`
+            `${name}\n\n${lessonPage ? messages.endLessonConfirm : messages.disconnectConfirm}`
         )) {
 
             return;
@@ -667,14 +723,18 @@
             showMessage();
 
             await api(
-                `${CONNECTIONS_API}/${connection.connectionId}`,
+                lessonPage
+                    ? `${LESSONS_API}/${connection.lessonId}/end`
+                    : `${CONNECTIONS_API}/${connection.connectionId}`,
                 {
-                    method: 'DELETE'
+                    method: lessonPage ? 'POST' : 'DELETE'
                 }
             );
 
             showMessage(
-                messages.disconnected,
+                lessonPage
+                    ? messages.lessonEnded
+                    : messages.disconnected,
                 'success'
             );
 

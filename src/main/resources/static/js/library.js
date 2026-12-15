@@ -1168,10 +1168,7 @@ function renderBulkSharingTargets(connections) {
 
     bulkSharingTargetList.replaceChildren();
 
-    const targets = [
-        connections.coach,
-        ...(connections.observers || [])
-    ].filter(Boolean);
+    const targets = connections.observers || [];
 
     if (targets.length === 0) {
 
@@ -1206,9 +1203,7 @@ function renderBulkSharingTargets(connections) {
 
         const type = document.createElement('small');
 
-        type.textContent = connection.type === 'COACH'
-            ? libraryText.coach
-            : libraryText.observer;
+        type.textContent = libraryText.observer;
 
         info.append(name, type);
 

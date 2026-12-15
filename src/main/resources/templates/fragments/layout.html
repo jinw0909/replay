@@ -86,8 +86,10 @@
 
     </a>
 
-    <!-- Coaching -->
-    <button class="nav-item" type="button" disabled>
+    <!-- Lessons -->
+    <a th:href="@{/lessons}"
+       class="nav-item"
+       th:classappend="${activeMenu == 'lessons' ? 'active' : ''}">
 
       <svg class="nav-icon" viewBox="0 0 24 24"
            fill="none" stroke="currentColor"
@@ -99,9 +101,9 @@
         <path d="M17 13a5 5 0 0 1 4 5v2"/>
       </svg>
 
-      <span th:text="#{nav.coaching}"></span>
+      <span th:text="#{nav.lessons}"></span>
 
-    </button>
+    </a>
 
     <!-- Training -->
     <button class="nav-item" type="button" disabled>

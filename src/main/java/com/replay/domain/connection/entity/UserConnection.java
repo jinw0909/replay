@@ -83,10 +83,6 @@ public class UserConnection {
         return status == ConnectionStatus.ACTIVE;
     }
 
-    public boolean isCoach() {
-        return type == ConnectionType.COACH;
-    }
-
     public void disconnect() {
 
         if (!isActive()) {

@@ -1,16 +1,18 @@
 <!DOCTYPE html>
 <html lang="ko"
       xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{fragments/layout :: layout(#{connection.title}, 'connections', ~{::section}, '/css/connections.css')}">
+      th:replace="~{fragments/layout :: layout(${#messages.msg(lessonPage ? 'lesson.title' : 'connection.title')}, ${lessonPage ? 'lessons' : 'connections'}, ~{::section}, '/css/connections.css')}">
 
-<section class="connections-page">
+<section class="connections-page"
+         th:attr="data-page=${lessonPage ? 'lessons' : 'connections'}">
 
-  <a th:href="@{/profile}"
+  <a th:if="${!lessonPage}"
+     th:href="@{/profile}"
      class="connection-back"
      th:text="#{connection.back}">
   </a>
 
-  <h1 th:text="#{connection.title}"></h1>
+  <h1 th:text="${#messages.msg(lessonPage ? 'lesson.title' : 'connection.title')}"></h1>
 
   <p id="connection-message"
      class="connection-message"
@@ -124,11 +126,11 @@
 
     <!-- 내 코치 -->
 
-    <div class="connection-panel">
+    <div class="connection-panel" th:if="${lessonPage}">
 
       <div class="connection-heading">
 
-        <h2 th:text="#{connection.myCoach}"></h2>
+        <h2 th:text="#{lesson.learning}"></h2>
 
         <button id="invite-coach-button"
                 class="connection-secondary-button"
@@ -147,11 +149,11 @@
 
     <!-- 내 수강생 -->
 
-    <div class="connection-panel">
+    <div class="connection-panel" th:if="${lessonPage}">
 
       <div class="connection-heading">
 
-        <h2 th:text="#{connection.myStudents}"></h2>
+        <h2 th:text="#{lesson.teaching}"></h2>
 
         <button class="connection-secondary-button"
                 data-invite-type="INVITE_STUDENT"
@@ -169,7 +171,7 @@
 
     <!-- 내 참관인 -->
 
-    <div class="connection-panel">
+    <div class="connection-panel" th:if="${!lessonPage}">
 
       <div class="connection-heading">
 
@@ -191,13 +193,29 @@
 
     <!-- 참관 중인 사용자 -->
 
-    <div class="connection-panel">
+    <div class="connection-panel" th:if="${!lessonPage}">
 
       <h2 th:text="#{connection.observing}"></h2>
 
       <div id="observing-list"
            class="connection-list">
       </div>
+
+    </div>
+
+    <!-- 과거 레슨 기록 -->
+
+    <div class="connection-panel" th:if="${lessonPage}">
+
+      <details class="invitation-history">
+
+        <summary th:text="#{lesson.history}"></summary>
+
+        <div id="lesson-history-list"
+             class="connection-list">
+        </div>
+
+      </details>
 
     </div>
 
@@ -222,6 +240,11 @@
   <script th:inline="javascript">
 
     window.connectionMessages = {
+
+      endLesson: /*[[#{lesson.end}]]*/ '',
+      endLessonConfirm: /*[[#{lesson.endConfirm}]]*/ '',
+      lessonEnded: /*[[#{lesson.ended}]]*/ '',
+      wrongInvitationType: /*[[#{lesson.wrongInvitationType}]]*/ '',
 
       empty: /*[[#{connection.empty}]]*/ '',
       loading: /*[[#{library.loading}]]*/ '',
