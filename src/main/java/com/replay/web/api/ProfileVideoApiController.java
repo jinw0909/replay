@@ -1,0 +1,103 @@
+package com.replay.web.api;
+
+import com.replay.domain.user.dto.ProfileVideoResponse;
+import com.replay.domain.user.service.ProfileVideoService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.CacheControl;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.security.Principal;
+import java.util.List;
+import java.util.Map;
+
+@RestController
+@RequiredArgsConstructor
+public class ProfileVideoApiController {
+
+    private final ProfileVideoService profileVideoService;
+
+    @GetMapping("/api/me/profile/videos")
+    public ResponseEntity<List<ProfileVideoResponse>> getMyVideos(
+            Principal principal
+    ) {
+
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(profileVideoService.getMyVideos(
+                        principal.getName()
+                ));
+    }
+
+    @PutMapping("/api/me/profile/videos/{videoId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void addVideo(
+            Principal principal,
+            @PathVariable Long videoId
+    ) {
+
+        profileVideoService.addVideo(
+                principal.getName(),
+                videoId
+        );
+    }
+
+    @DeleteMapping("/api/me/profile/videos/{videoId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void removeVideo(
+            Principal principal,
+            @PathVariable Long videoId
+    ) {
+
+        profileVideoService.removeVideo(
+                principal.getName(),
+                videoId
+        );
+    }
+
+    @PutMapping("/api/me/profile/videos/{videoId}/representative")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void setRepresentative(
+            Principal principal,
+            @PathVariable Long videoId
+    ) {
+
+        profileVideoService.setRepresentative(
+                principal.getName(),
+                videoId
+        );
+    }
+
+    @GetMapping("/api/users/profile/{username}/videos")
+    public ResponseEntity<List<ProfileVideoResponse>> getPublicVideos(
+            Principal principal,
+            @PathVariable String username
+    ) {
+
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(profileVideoService.getPublicVideos(
+                        principal.getName(),
+                        username
+                ));
+    }
+
+    @GetMapping("/api/users/profile/{username}/videos/{videoId}/playback")
+    public ResponseEntity<Map<String, String>> playback(
+            Principal principal,
+            @PathVariable String username,
+            @PathVariable Long videoId
+    ) {
+
+        String url = profileVideoService.getPlaybackUrl(
+                principal.getName(),
+                username,
+                videoId
+        );
+
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(Map.of("url", url));
+    }
+}

@@ -6,6 +6,7 @@ import com.replay.domain.category.repository.CategoryRepository;
 import com.replay.domain.category.service.CategoryNameTranslator;
 import com.replay.domain.user.entity.User;
 import com.replay.domain.user.repository.UserRepository;
+import com.replay.domain.user.repository.ProfileVideoRepository;
 import com.replay.domain.video.dto.*;
 import com.replay.domain.video.entity.Video;
 import com.replay.domain.video.entity.VideoStatus;
@@ -52,6 +53,7 @@ public class VideoService {
     private final S3Service s3Service;
     private final CategoryNameTranslator categoryNameTranslator;
     private final VideoAccessGrantRepository videoAccessGrantRepository;
+    private final ProfileVideoRepository profileVideoRepository;
 
     @Transactional
     public VideoUploadInitResponse initUpload(
@@ -376,6 +378,7 @@ public class VideoService {
         }
 
         videoAccessGrantRepository.deleteAllByVideo_Id(videoId);
+        profileVideoRepository.deleteAllByVideo_Id(videoId);
 
         if (video.getThumbnailKey() != null) {
             s3Service.deleteObject(video.getThumbnailKey());

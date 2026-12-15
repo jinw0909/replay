@@ -125,6 +125,8 @@ async function loadPublicProfile() {
 
         publicProfileMessage.textContent = '';
 
+        window.loadPublicProfileVideos();
+
     } catch (error) {
 
         publicProfileContent.hidden = true;

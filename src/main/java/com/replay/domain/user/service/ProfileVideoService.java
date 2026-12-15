@@ -1,0 +1,229 @@
+package com.replay.domain.user.service;
+
+import com.replay.domain.user.dto.ProfileVideoResponse;
+import com.replay.domain.user.entity.ProfileVideo;
+import com.replay.domain.user.entity.User;
+import com.replay.domain.user.repository.ProfileVideoRepository;
+import com.replay.domain.user.repository.UserRepository;
+import com.replay.domain.video.entity.Video;
+import com.replay.domain.video.entity.VideoStatus;
+import com.replay.domain.video.repository.VideoRepository;
+import com.replay.global.exception.ApiException;
+import com.replay.infra.storage.s3.S3Service;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+
+@Service
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
+public class ProfileVideoService {
+
+    private final UserRepository userRepository;
+    private final VideoRepository videoRepository;
+    private final ProfileVideoRepository profileVideoRepository;
+    private final S3Service s3Service;
+
+    public List<ProfileVideoResponse> getMyVideos(
+            String username
+    ) {
+
+        User user = findEnabledUser(username);
+
+        return getVideos(user.getId());
+    }
+
+    public List<ProfileVideoResponse> getPublicVideos(
+            String currentUsername,
+            String username
+    ) {
+
+        findEnabledUser(currentUsername);
+
+        User user = findEnabledUser(username);
+
+        return getVideos(user.getId());
+    }
+
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public void addVideo(String username, Long videoId) {
+
+        User user = lockUser(username);
+
+        Video video = lockOwnedVideo(user, videoId);
+
+        requireReady(video);
+
+        if (profileVideoRepository
+                .findByUser_IdAndVideo_Id(user.getId(), videoId)
+                .isPresent()) {
+
+            return;
+        }
+
+        boolean firstVideo = !profileVideoRepository
+                .existsByUser_Id(user.getId());
+
+        profileVideoRepository.save(
+                new ProfileVideo(user, video, firstVideo)
+        );
+    }
+
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public void removeVideo(String username, Long videoId) {
+
+        User user = lockUser(username);
+
+        lockOwnedVideo(user, videoId);
+
+        profileVideoRepository
+                .findByUser_IdAndVideo_Id(user.getId(), videoId)
+                .ifPresent(profileVideoRepository::delete);
+    }
+
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public void setRepresentative(
+            String username,
+            Long videoId
+    ) {
+
+        User user = lockUser(username);
+
+        Video video = lockOwnedVideo(user, videoId);
+
+        requireReady(video);
+
+        ProfileVideo profileVideo =
+                findProfileVideo(user.getId(), videoId);
+
+        profileVideoRepository.clearOtherRepresentatives(
+                user.getId(),
+                videoId
+        );
+
+        profileVideo.changeRepresentative(true);
+    }
+
+    public String getPlaybackUrl(
+            String currentUsername,
+            String username,
+            Long videoId
+    ) {
+
+        findEnabledUser(currentUsername);
+
+        User user = findEnabledUser(username);
+
+        ProfileVideo profileVideo =
+                findProfileVideo(user.getId(), videoId);
+
+        Video video = profileVideo.getVideo();
+
+        if (!video.getOwner().getId().equals(user.getId())
+                || video.getStatus() != VideoStatus.READY) {
+
+            throw profileVideoNotFound();
+        }
+
+        return s3Service.presignPlayback(
+                video.getStorageKey()
+        );
+    }
+
+    private List<ProfileVideoResponse> getVideos(Long userId) {
+
+        return profileVideoRepository
+                .findAllByUser_IdAndVideo_StatusOrderByRepresentativeDescCreatedAtDescIdDesc(
+                        userId,
+                        VideoStatus.READY
+                )
+                .stream()
+                .filter(profileVideo ->
+                        profileVideo.getVideo()
+                                .getOwner()
+                                .getId()
+                                .equals(userId)
+                )
+                .map(this::toResponse)
+                .toList();
+    }
+
+    private ProfileVideoResponse toResponse(
+            ProfileVideo profileVideo
+    ) {
+
+        String key = profileVideo.getVideo().getThumbnailKey();
+
+        String thumbnailUrl = key == null
+                ? null
+                : s3Service.presignPlayback(key);
+
+        return ProfileVideoResponse.from(
+                profileVideo,
+                thumbnailUrl
+        );
+    }
+
+    private User findEnabledUser(String username) {
+
+        return userRepository.findByUsername(username)
+                .filter(User::isEnabled)
+                .orElseThrow(() -> new ApiException(
+                        HttpStatus.NOT_FOUND,
+                        "error.user.notFound"
+                ));
+    }
+
+    private User lockUser(String username) {
+
+        return userRepository.findByUsernameForUpdate(username)
+                .filter(User::isEnabled)
+                .orElseThrow(() -> new ApiException(
+                        HttpStatus.NOT_FOUND,
+                        "error.user.notFound"
+                ));
+    }
+
+    private Video lockOwnedVideo(User user, Long videoId) {
+
+        return videoRepository
+                .findOwnedVideoForUpdate(videoId, user.getId())
+                .orElseThrow(() -> new ApiException(
+                        HttpStatus.NOT_FOUND,
+                        "error.video.notFound"
+                ));
+    }
+
+    private ProfileVideo findProfileVideo(
+            Long userId,
+            Long videoId
+    ) {
+
+        return profileVideoRepository
+                .findByUser_IdAndVideo_Id(userId, videoId)
+                .orElseThrow(this::profileVideoNotFound);
+    }
+
+    private void requireReady(Video video) {
+
+        if (video.getStatus() != VideoStatus.READY) {
+
+            throw new ApiException(
+                    HttpStatus.CONFLICT,
+                    "error.video.notReady"
+            );
+        }
+    }
+
+    private ApiException profileVideoNotFound() {
+
+        return new ApiException(
+                HttpStatus.NOT_FOUND,
+                "error.profileVideo.notFound"
+        );
+    }
+}
