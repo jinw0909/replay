@@ -13,9 +13,9 @@ public interface VideoAccessGrantRepository
 
     List<VideoAccessGrant> findAllByVideo_Id(Long videoId);
 
-    boolean existsByVideo_IdAndConnection_Id(
+    boolean existsByVideo_IdAndRecipient_Id(
             Long videoId,
-            Long connectionId
+            Long recipientId
     );
 
     @Modifying
@@ -28,30 +28,31 @@ public interface VideoAccessGrantRepository
     @Modifying
     @Query("""
         DELETE FROM VideoAccessGrant g
-        WHERE g.connection.id = :connectionId
+        WHERE g.video.id = :videoId
+          AND g.recipient.id = :recipientId
         """)
-    void deleteAllByConnection_Id(
-            @Param("connectionId") Long connectionId
+    void deleteByVideoIdAndRecipientId(
+            @Param("videoId") Long videoId,
+            @Param("recipientId") Long recipientId
     );
 
-
     @Query("""
-    SELECT
-        g.video.id AS videoId,
-        g.connection.id AS connectionId
-    FROM VideoAccessGrant g
-    WHERE g.video.id IN (:videoIds)
-      AND g.connection.id IN (:connectionIds)
-    """)
+        SELECT
+            g.video.id AS videoId,
+            g.recipient.id AS recipientId
+        FROM VideoAccessGrant g
+        WHERE g.video.id IN (:videoIds)
+          AND g.recipient.id IN (:recipientIds)
+        """)
     List<GrantIds> findExistingGrantIds(
             @Param("videoIds") List<Long> videoIds,
-            @Param("connectionIds") List<Long> connectionIds
+            @Param("recipientIds") List<Long> recipientIds
     );
 
     interface GrantIds {
 
         Long getVideoId();
 
-        Long getConnectionId();
+        Long getRecipientId();
     }
 }

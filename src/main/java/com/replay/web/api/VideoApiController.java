@@ -205,21 +205,6 @@ public class VideoApiController {
                 ));
     }
 
-    @PutMapping("/{videoId}/sharing")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void updateSharing(
-            Principal principal,
-            @PathVariable Long videoId,
-            @Valid @RequestBody VideoSharingUpdateRequest request
-    ) {
-        videoService.updateSharing(
-                principal.getName(),
-                videoId,
-                request
-        );
-    }
-
-
     @GetMapping("/shared")
     public ResponseEntity<VideoPageResponse> getSharedVideos(
             Principal principal,
@@ -239,19 +224,4 @@ public class VideoApiController {
                         size
                 ));
     }
-
-    @PostMapping("/bulk-sharing")
-    public ResponseEntity<VideoBulkSharingResponse> bulkShare(
-            Principal principal,
-            @Valid @RequestBody VideoBulkSharingRequest request
-    ) {
-
-        return ResponseEntity.ok(
-                videoService.bulkShare(
-                        principal.getName(),
-                        request
-                )
-        );
-    }
-
 }

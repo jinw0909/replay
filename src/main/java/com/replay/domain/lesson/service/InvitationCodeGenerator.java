@@ -1,4 +1,4 @@
-package com.replay.domain.connection.service;
+package com.replay.domain.lesson.service;
 
 import org.springframework.stereotype.Component;
 

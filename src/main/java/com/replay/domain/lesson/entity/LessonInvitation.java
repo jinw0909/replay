@@ -1,4 +1,4 @@
-package com.replay.domain.connection.entity;
+package com.replay.domain.lesson.entity;
 
 import com.replay.domain.user.entity.User;
 import jakarta.persistence.*;
@@ -10,10 +10,10 @@ import java.time.Instant;
 
 @Entity
 @Table(
-        name = "connection_invitation",
+        name = "lesson_invitation",
         uniqueConstraints = {
                 @UniqueConstraint(
-                        name = "uk_connection_invitation_code",
+                        name = "uk_lesson_invitation_code",
                         columnNames = "code_hash"
                 )
         },
@@ -26,7 +26,7 @@ import java.time.Instant;
 )
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class ConnectionInvitation {
+public class LessonInvitation {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -61,7 +61,7 @@ public class ConnectionInvitation {
 
     private Instant revokedAt;
 
-    public ConnectionInvitation(
+    public LessonInvitation(
             User inviter,
             InvitationType type,
             String codeHash,

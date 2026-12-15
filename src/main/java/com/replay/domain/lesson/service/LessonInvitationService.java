@@ -1,9 +1,8 @@
-package com.replay.domain.connection.service;
+package com.replay.domain.lesson.service;
 
-import com.replay.domain.connection.dto.*;
-import com.replay.domain.connection.entity.*;
-import com.replay.domain.connection.repository.ConnectionInvitationRepository;
-import com.replay.domain.connection.repository.UserConnectionRepository;
+import com.replay.domain.lesson.dto.*;
+import com.replay.domain.lesson.entity.*;
+import com.replay.domain.lesson.repository.LessonInvitationRepository;
 import com.replay.domain.lesson.entity.Lesson;
 import com.replay.domain.lesson.entity.LessonStatus;
 import com.replay.domain.lesson.repository.LessonRepository;
@@ -24,7 +23,7 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
-public class ConnectionInvitationService {
+public class LessonInvitationService {
 
     private static final Duration EXPIRATION =
             Duration.ofDays(7);
@@ -37,11 +36,8 @@ public class ConnectionInvitationService {
 
     private final LessonService lessonService;
 
-    private final UserConnectionRepository
-            userConnectionRepository;
-
-    private final ConnectionInvitationRepository
-            connectionInvitationRepository;
+    private final LessonInvitationRepository
+            lessonInvitationRepository;
 
     private final InvitationCodeGenerator
             invitationCodeGenerator;
@@ -66,7 +62,7 @@ public class ConnectionInvitationService {
 
         Instant now = Instant.now();
 
-        long activeCount = connectionInvitationRepository
+        long activeCount = lessonInvitationRepository
                 .countByInviter_IdAndUsedAtIsNullAndRevokedAtIsNullAndExpiresAtAfter(
                         inviter.getId(),
                         now
@@ -84,8 +80,8 @@ public class ConnectionInvitationService {
 
         String codeHash = invitationCodeGenerator.hash(code);
 
-        ConnectionInvitation invitation =
-                new ConnectionInvitation(
+        LessonInvitation invitation =
+                new LessonInvitation(
                         inviter,
                         type,
                         codeHash,
@@ -93,7 +89,7 @@ public class ConnectionInvitationService {
                         now.plus(EXPIRATION)
                 );
 
-        connectionInvitationRepository.save(invitation);
+        lessonInvitationRepository.save(invitation);
 
         return new InvitationCreateResponse(
                 invitation.getId(),
@@ -135,19 +131,19 @@ public class ConnectionInvitationService {
                 request.code()
         );
 
-        ConnectionInvitation invitation =
-                connectionInvitationRepository
+        LessonInvitation invitation =
+                lessonInvitationRepository
                         .findByCodeHash(codeHash)
                         .orElseThrow(this::invalidInvitation);
 
         validateAvailability(invitation);
 
-        ConnectionParties parties = resolveParties(
+        LessonParties parties = resolveParties(
                 invitation,
                 recipient
         );
 
-        validateConnection(parties);
+        validateLesson(parties);
 
         User inviter = invitation.getInviter();
 
@@ -178,7 +174,7 @@ public class ConnectionInvitationService {
                         "error.connection.userNotFound"
                 ));
 
-        Long inviterId = connectionInvitationRepository
+        Long inviterId = lessonInvitationRepository
                 .findInviterIdByCodeHash(codeHash)
                 .orElseThrow(this::invalidInvitation);
 
@@ -202,72 +198,33 @@ public class ConnectionInvitationService {
                 ? first
                 : second;
 
-        ConnectionInvitation invitation =
-                connectionInvitationRepository
+        LessonInvitation invitation =
+                lessonInvitationRepository
                         .findByCodeHashForUpdate(codeHash)
                         .orElseThrow(this::invalidInvitation);
 
         validateAvailability(invitation);
 
-        ConnectionParties parties = resolveParties(
+        LessonParties parties = resolveParties(
                 invitation,
                 recipient
         );
 
-        validateConnection(parties);
+        validateLesson(parties);
 
-        if (parties.isLesson()) {
-
-            Lesson lesson = lessonService.createLesson(
-                    parties.student().getId(),
-                    parties.connectedUser().getId()
-            );
-
-            invitation.use(recipient, Instant.now());
-
-            return new InvitationAcceptResponse(
-                    null,
-                    lesson.getId(),
-                    invitation.getType(),
-                    lesson.getStudent().getId(),
-                    lesson.getCoach().getId(),
-                    lesson.getStartedAt()
-            );
-        }
-
-        UserConnection connection =
-                userConnectionRepository
-                        .findByStudent_IdAndConnectedUser_Id(
-                                parties.student().getId(),
-                                parties.connectedUser().getId()
-                        )
-                        .orElse(null);
-
-        if (connection == null) {
-
-            connection = new UserConnection(
-                    parties.student(),
-                    parties.connectedUser(),
-                    ConnectionType.OBSERVER
-            );
-
-        } else {
-
-            connection.reconnect(ConnectionType.OBSERVER);
-
-        }
-
-        connection = userConnectionRepository.save(connection);
+        Lesson lesson = lessonService.createLesson(
+                parties.student().getId(),
+                parties.coach().getId()
+        );
 
         invitation.use(recipient, Instant.now());
 
         return new InvitationAcceptResponse(
-                connection.getId(),
-                null,
+                lesson.getId(),
                 invitation.getType(),
-                connection.getStudent().getId(),
-                connection.getConnectedUser().getId(),
-                connection.getConnectedAt()
+                lesson.getStudent().getId(),
+                lesson.getCoach().getId(),
+                lesson.getStartedAt()
         );
     }
 
@@ -290,7 +247,7 @@ public class ConnectionInvitationService {
     }
 
     private void validateAvailability(
-            ConnectionInvitation invitation
+            LessonInvitation invitation
     ) {
 
         if (!invitation.isAvailable(Instant.now())) {
@@ -301,8 +258,8 @@ public class ConnectionInvitationService {
         }
     }
 
-    private ConnectionParties resolveParties(
-            ConnectionInvitation invitation,
+    private LessonParties resolveParties(
+            LessonInvitation invitation,
             User recipient
     ) {
 
@@ -319,58 +276,25 @@ public class ConnectionInvitationService {
             );
         }
 
-        ConnectionParties parties = switch (invitation.getType()) {
-
-            case INVITE_COACH -> new ConnectionParties(
+        return switch (invitation.getType()) {
+            case INVITE_COACH -> new LessonParties(
                     inviter,
-                    recipient,
-                    InvitationType.INVITE_COACH
+                    recipient
             );
 
-            case INVITE_STUDENT -> new ConnectionParties(
+            case INVITE_STUDENT -> new LessonParties(
                     recipient,
-                    inviter,
-                    InvitationType.INVITE_STUDENT
-            );
-
-            case INVITE_OBSERVER -> new ConnectionParties(
-                    inviter,
-                    recipient,
-                    InvitationType.INVITE_OBSERVER
+                    inviter
             );
         };
-
-        return parties;
     }
 
-    private void validateConnection(
-            ConnectionParties parties
-    ) {
+    private void validateLesson(LessonParties parties) {
 
-        if (parties.isLesson()) {
-
-            if (hasActiveLesson(parties.student().getId())) {
-                throw new ApiException(
-                        HttpStatus.CONFLICT,
-                        "error.lesson.alreadyActive"
-                );
-            }
-
-            return;
-        }
-
-        boolean alreadyConnected = userConnectionRepository
-                .findByStudent_IdAndConnectedUser_Id(
-                        parties.student().getId(),
-                        parties.connectedUser().getId()
-                )
-                .map(UserConnection::isActive)
-                .orElse(false);
-
-        if (alreadyConnected) {
+        if (hasActiveLesson(parties.student().getId())) {
             throw new ApiException(
                     HttpStatus.CONFLICT,
-                    "error.connection.alreadyConnected"
+                    "error.lesson.alreadyActive"
             );
         }
     }
@@ -383,16 +307,10 @@ public class ConnectionInvitationService {
         );
     }
 
-    private record ConnectionParties(
+    private record LessonParties(
             User student,
-            User connectedUser,
-            InvitationType type
+            User coach
     ) {
-
-        boolean isLesson() {
-            return type == InvitationType.INVITE_COACH
-                    || type == InvitationType.INVITE_STUDENT;
-        }
     }
 
     public List<InvitationSummaryResponse> getInvitations(
@@ -408,7 +326,7 @@ public class ConnectionInvitationService {
 
         Instant now = Instant.now();
 
-        return connectionInvitationRepository
+        return lessonInvitationRepository
                 .findAllByInviter_IdOrderByCreatedAtDesc(
                         inviter.getId()
                 )
@@ -433,8 +351,8 @@ public class ConnectionInvitationService {
                         "error.connection.userNotFound"
                 ));
 
-        ConnectionInvitation invitation =
-                connectionInvitationRepository
+        LessonInvitation invitation =
+                lessonInvitationRepository
                         .findByIdAndInviterIdForUpdate(
                                 invitationId,
                                 inviter.getId()
@@ -455,7 +373,7 @@ public class ConnectionInvitationService {
     }
 
     private InvitationSummaryResponse toSummaryResponse(
-            ConnectionInvitation invitation,
+            LessonInvitation invitation,
             Instant now
     ) {
 

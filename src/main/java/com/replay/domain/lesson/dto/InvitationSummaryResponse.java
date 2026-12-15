@@ -1,7 +1,7 @@
-package com.replay.domain.connection.dto;
+package com.replay.domain.lesson.dto;
 
-import com.replay.domain.connection.entity.InvitationStatus;
-import com.replay.domain.connection.entity.InvitationType;
+import com.replay.domain.lesson.entity.InvitationStatus;
+import com.replay.domain.lesson.entity.InvitationType;
 
 import java.time.Instant;
 

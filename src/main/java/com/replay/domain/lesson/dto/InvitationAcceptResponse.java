@@ -1,15 +1,14 @@
-package com.replay.domain.connection.dto;
+package com.replay.domain.lesson.dto;
 
-import com.replay.domain.connection.entity.InvitationType;
+import com.replay.domain.lesson.entity.InvitationType;
 
 import java.time.LocalDateTime;
 
 public record InvitationAcceptResponse(
-        Long connectionId,
         Long lessonId,
         InvitationType type,
         Long studentId,
-        Long connectedUserId,
+        Long coachId,
         LocalDateTime connectedAt
 ) {
 }

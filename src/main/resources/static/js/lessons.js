@@ -1,19 +1,9 @@
 (() => {
 
-    const CONNECTIONS_API = '/api/me/connections';
     const LESSONS_API = '/api/me/lessons';
 
-    const lessonPage =
-        document.querySelector('.connections-page')
-            .dataset.page === 'lessons';
-
-    function isLessonInvitation(type) {
-        return type === 'INVITE_COACH'
-            || type === 'INVITE_STUDENT';
-    }
-
     const INVITATIONS_API =
-        `${CONNECTIONS_API}/invitations`;
+        `${LESSONS_API}/invitations`;
 
     const messages = window.connectionMessages;
 
@@ -169,9 +159,9 @@
 
     // 연결 사용자 렌더링
 
-    function renderConnections(
+    function renderLessons(
         containerId,
-        connections
+        lessons
     ) {
 
         const container = $(containerId);
@@ -182,14 +172,14 @@
 
         container.replaceChildren();
 
-        if (!connections.length) {
+        if (!lessons.length) {
 
             renderEmpty(container);
 
             return;
         }
 
-        connections.forEach(connection => {
+        lessons.forEach(lesson => {
 
             const row = createElement(
                 'div',
@@ -197,8 +187,8 @@
             );
 
             const nickname =
-                connection.nickname
-                || connection.username;
+                lesson.nickname
+                || lesson.username;
 
             const avatar = createElement(
                 'div',
@@ -218,7 +208,7 @@
 
             avatar.append(initial);
 
-            if (connection.profileImageUrl) {
+            if (lesson.profileImageUrl) {
 
                 const image = document.createElement('img');
 
@@ -243,7 +233,7 @@
 
                 avatar.append(image);
 
-                image.src = connection.profileImageUrl;
+                image.src = lesson.profileImageUrl;
             }
 
             const identity = createElement(
@@ -261,30 +251,26 @@
                 createElement(
                     'span',
                     '',
-                    `@${connection.username}`
+                    `@${lesson.username}`
                 ),
 
                 createElement(
                     'span',
                     '',
-                    lessonPage
-                        ? formatDate(connection.startedAt)
-                            + (connection.endedAt
-                                ? ' ~ ' + formatDate(connection.endedAt)
+                    formatDate(lesson.startedAt)
+                            + (lesson.endedAt
+                                ? ' ~ ' + formatDate(lesson.endedAt)
                                 : '')
-                        : formatDate(connection.connectedAt)
                 )
             );
 
             row.append(avatar, identity);
 
-            if (!lessonPage || connection.status === 'ACTIVE') {
+            if (lesson.status === 'ACTIVE') {
 
                 const actionButton = createButton(
-                    lessonPage
-                        ? messages.endLesson
-                        : messages.disconnect,
-                    () => disconnect(connection)
+                    messages.endLesson,
+                    () => endLesson(lesson)
                 );
 
                 row.append(actionButton);
@@ -393,62 +379,45 @@
 
         const [data, invitations] =
             await Promise.all([
-                api(lessonPage ? LESSONS_API : CONNECTIONS_API),
+                api(LESSONS_API),
                 api(INVITATIONS_API)
             ]);
 
-        if (lessonPage) {
 
-            const learning = data.learning || [];
-            const teaching = data.teaching || [];
+        const learning = data.learning || [];
+        const teaching = data.teaching || [];
 
-            const activeLearning = learning.filter(
-                lesson => lesson.status === 'ACTIVE'
-            );
-
-            const activeTeaching = teaching.filter(
-                lesson => lesson.status === 'ACTIVE'
-            );
-
-            hasCoach = activeLearning.length > 0;
-
-            renderConnections(
-                'coach-list',
-                activeLearning
-            );
-
-            renderConnections(
-                'student-list',
-                activeTeaching
-            );
-
-            renderConnections(
-                'lesson-history-list',
-                [...learning, ...teaching]
-                    .filter(lesson => lesson.status === 'ENDED')
-                    .sort((a, b) =>
-                        new Date(b.endedAt) - new Date(a.endedAt)
-                    )
-            );
-
-        } else {
-
-            renderConnections(
-                'observer-list',
-                data.observers || []
-            );
-
-            renderConnections(
-                'observing-list',
-                data.observing || []
-            );
-        }
-
-        renderInvitations(
-            invitations.filter(invitation =>
-                isLessonInvitation(invitation.type) === lessonPage
-            )
+        const activeLearning = learning.filter(
+            lesson => lesson.status === 'ACTIVE'
         );
+
+        const activeTeaching = teaching.filter(
+            lesson => lesson.status === 'ACTIVE'
+        );
+
+        hasCoach = activeLearning.length > 0;
+
+        renderLessons(
+            'coach-list',
+            activeLearning
+        );
+
+        renderLessons(
+            'student-list',
+            activeTeaching
+        );
+
+        renderLessons(
+            'lesson-history-list',
+            [...learning, ...teaching]
+                .filter(lesson => lesson.status === 'ENDED')
+                .sort((a, b) =>
+                    new Date(b.endedAt) - new Date(a.endedAt)
+                )
+        );
+
+
+        renderInvitations(invitations);
 
         syncControls();
     }
@@ -607,16 +576,6 @@
                     }
                 );
 
-                if (isLessonInvitation(invitation.type) !== lessonPage) {
-
-                    showMessage(
-                        messages.wrongInvitationType,
-                        'error'
-                    );
-
-                    return;
-                }
-
                 $('invitation-inviter-name').textContent =
                     invitation.inviterNickname;
 
@@ -706,15 +665,14 @@
 
     // 사용자 연결 해제
 
-    function disconnect(connection) {
+    function endLesson(lesson) {
 
-        const name = connection.nickname
-            || connection.username;
+        const name = lesson.nickname
+            || lesson.username;
 
         if (!window.confirm(
-            `${name}\n\n${lessonPage ? messages.endLessonConfirm : messages.disconnectConfirm}`
+            `${name}\n\n${messages.endLessonConfirm}`
         )) {
-
             return;
         }
 
@@ -723,18 +681,14 @@
             showMessage();
 
             await api(
-                lessonPage
-                    ? `${LESSONS_API}/${connection.lessonId}/end`
-                    : `${CONNECTIONS_API}/${connection.connectionId}`,
+                `${LESSONS_API}/${lesson.lessonId}/end`,
                 {
-                    method: lessonPage ? 'POST' : 'DELETE'
+                    method: 'POST'
                 }
             );
 
             showMessage(
-                lessonPage
-                    ? messages.lessonEnded
-                    : messages.disconnected,
+                messages.lessonEnded,
                 'success'
             );
 

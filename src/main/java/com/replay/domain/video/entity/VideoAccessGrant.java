@@ -1,6 +1,6 @@
 package com.replay.domain.video.entity;
 
-import com.replay.domain.connection.entity.UserConnection;
+import com.replay.domain.user.entity.User;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -14,14 +14,14 @@ import java.time.LocalDateTime;
         name = "video_access_grant",
         uniqueConstraints = {
                 @UniqueConstraint(
-                        name = "uk_video_access_grant",
-                        columnNames = {"video_id", "connection_id"}
+                        name = "uk_video_access_grant_recipient",
+                        columnNames = {"video_id", "recipient_id"}
                 )
         },
         indexes = {
                 @Index(
-                        name = "idx_video_access_grant_connection",
-                        columnList = "connection_id"
+                        name = "idx_video_access_grant_recipient",
+                        columnList = "recipient_id"
                 )
         }
 )
@@ -38,8 +38,14 @@ public class VideoAccessGrant {
     private Video video;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "connection_id", nullable = false)
-    private UserConnection connection;
+    @JoinColumn(
+            name = "recipient_id",
+            nullable = false,
+            foreignKey = @ForeignKey(
+                    name = "fk_video_access_grant_recipient"
+            )
+    )
+    private User recipient;
 
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
@@ -47,9 +53,9 @@ public class VideoAccessGrant {
 
     public VideoAccessGrant(
             Video video,
-            UserConnection connection
+            User recipient
     ) {
         this.video = video;
-        this.connection = connection;
+        this.recipient = recipient;
     }
 }

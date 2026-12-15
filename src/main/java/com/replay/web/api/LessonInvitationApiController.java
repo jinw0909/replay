@@ -1,7 +1,7 @@
 package com.replay.web.api;
 
-import com.replay.domain.connection.dto.*;
-import com.replay.domain.connection.service.ConnectionInvitationService;
+import com.replay.domain.lesson.dto.*;
+import com.replay.domain.lesson.service.LessonInvitationService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -12,11 +12,11 @@ import java.util.List;
 
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/api/me/connections/invitations")
-public class ConnectionInvitationApiController {
+@RequestMapping("/api/me/lessons/invitations")
+public class LessonInvitationApiController {
 
-    private final ConnectionInvitationService
-            connectionInvitationService;
+    private final LessonInvitationService
+            lessonInvitationService;
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
@@ -29,7 +29,7 @@ public class ConnectionInvitationApiController {
 
     ) {
 
-        return connectionInvitationService.createInvitation(
+        return lessonInvitationService.createInvitation(
                 principal.getName(),
                 request
         );
@@ -41,7 +41,7 @@ public class ConnectionInvitationApiController {
             @Valid @RequestBody InvitationCodeRequest request
     ) {
 
-        return connectionInvitationService.previewInvitation(
+        return lessonInvitationService.previewInvitation(
                 principal.getName(),
                 request
         );
@@ -53,7 +53,7 @@ public class ConnectionInvitationApiController {
             @Valid @RequestBody InvitationCodeRequest request
     ) {
 
-        return connectionInvitationService.acceptInvitation(
+        return lessonInvitationService.acceptInvitation(
                 principal.getName(),
                 request
         );
@@ -64,7 +64,7 @@ public class ConnectionInvitationApiController {
             Principal principal
     ) {
 
-        return connectionInvitationService.getInvitations(
+        return lessonInvitationService.getInvitations(
                 principal.getName()
         );
     }
@@ -76,7 +76,7 @@ public class ConnectionInvitationApiController {
             @PathVariable("invitationId") Long invitationId
     ) {
 
-        connectionInvitationService.revokeInvitation(
+        lessonInvitationService.revokeInvitation(
                 principal.getName(),
                 invitationId
         );

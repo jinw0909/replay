@@ -62,10 +62,6 @@ public class Video {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
-    private VideoVisibility visibility = VideoVisibility.PRIVATE;
-
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20)
     private VideoStatus status = VideoStatus.PENDING;
 
     @Column(nullable = false)
@@ -165,10 +161,6 @@ public class Video {
                 );
             }
         }
-    }
-
-    public void changeVisibility(VideoVisibility visibility) {
-        this.visibility = visibility;
     }
 
     public void changeTitle(String title) {
