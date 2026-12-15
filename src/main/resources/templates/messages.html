@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ko"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(#{nav.messages}, 'messages', ~{::section}, '/css/messages.css')}">
+
+<section class="messages-page">
+
+  <h1 th:text="#{nav.messages}"></h1>
+
+  <form id="user-search-form" class="user-search-form">
+
+    <input id="user-search-input"
+           type="search"
+           maxlength="50"
+           minlength="2"
+           autocomplete="off"
+           required
+           th:placeholder="#{user.search.placeholder}"
+           th:attr="aria-label=#{user.search.placeholder}">
+
+    <button id="user-search-button"
+            type="submit"
+            th:text="#{user.search.button}">
+    </button>
+
+  </form>
+
+  <p id="user-search-message"
+     class="user-search-message"
+     role="status">
+  </p>
+
+  <div id="user-search-results"
+       class="user-search-results"
+       hidden>
+  </div>
+
+  <div id="conversation-empty"
+       class="conversation-empty">
+
+    <svg viewBox="0 0 24 24"
+         fill="none"
+         stroke="currentColor"
+         stroke-width="1.5"
+         stroke-linecap="round"
+         stroke-linejoin="round"
+         aria-hidden="true">
+      <path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l1.8-4A8.5 8.5 0 1 1 21 11.5z"/>
+    </svg>
+
+    <p th:text="#{messages.conversation.empty}"></p>
+
+  </div>
+
+  <script th:inline="javascript">
+    window.userSearchMessages = {
+      loading: /*[[#{library.loading}]]*/ '',
+      empty: /*[[#{user.search.empty}]]*/ ''
+    };
+  </script>
+
+  <script th:src="@{/js/api.js}" defer></script>
+  <script th:src="@{/js/messages.js}" defer></script>
+
+</section>
+
+</html>

@@ -9,11 +9,6 @@
 
     <h1 th:text="#{profile.title}"></h1>
 
-    <a th:href="@{/connections}"
-       class="profile-secondary-button profile-connections-link"
-       th:text="#{connection.title}">
-    </a>
-
   </div>
 
   <p id="profile-message"
@@ -84,6 +79,35 @@
        role="status"
        aria-live="polite">
     </p>
+
+    <div class="profile-videos-section">
+
+      <h2 th:text="#{profile.video.representative}"></h2>
+
+      <div id="profile-representative-video"></div>
+
+      <div class="profile-videos-heading">
+
+        <h2 th:text="#{profile.video.title}"></h2>
+
+        <button id="profile-video-add"
+                type="button"
+                class="profile-primary-button"
+                th:text="#{profile.video.add}">
+        </button>
+
+      </div>
+
+      <p id="profile-videos-message"
+         class="profile-message"
+         role="status">
+      </p>
+
+      <div id="profile-video-list"
+           class="profile-video-grid">
+      </div>
+
+    </div>
 
     <form id="profile-form">
 
@@ -288,9 +312,138 @@
 
       </a>
 
+      <form th:action="@{/logout}"
+            method="post"
+            class="profile-logout-form">
+
+        <button type="submit"
+                class="profile-account-link profile-logout-button">
+
+          <svg viewBox="0 0 24 24"
+               fill="none" stroke="currentColor"
+               stroke-width="1.7"
+               stroke-linecap="round"
+               stroke-linejoin="round"
+               aria-hidden="true">
+            <path d="M10 17l5-5-5-5M15 12H3"/>
+            <path d="M14 3h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5"/>
+          </svg>
+
+          <span th:text="#{auth.logout}"></span>
+
+        </button>
+
+      </form>
+
     </div>
 
   </div>
+
+  <dialog id="profile-video-picker"
+          class="profile-video-dialog">
+
+    <div class="profile-videos-heading">
+
+      <h2 th:text="#{profile.video.select}"></h2>
+
+      <button id="profile-video-picker-close"
+              class="profile-secondary-button"
+              type="button"
+              th:text="#{profile.cancel}">
+      </button>
+
+    </div>
+
+    <p class="profile-message"
+       th:text="#{profile.video.notice}">
+    </p>
+
+    <div class="profile-video-filters">
+
+      <select id="profile-video-category"
+              class="category-dropdown">
+
+        <option value=""
+                th:text="#{profile.video.all}">
+        </option>
+
+        <option value="UNSORTED"
+                th:text="#{profile.video.unsorted}">
+        </option>
+
+      </select>
+
+      <label>
+        <input id="profile-video-favorite"
+               type="checkbox">
+
+        <span th:text="#{profile.video.favorite}"></span>
+      </label>
+
+    </div>
+
+    <p id="profile-video-picker-message"
+       class="profile-message"
+       role="status">
+    </p>
+
+    <div id="profile-video-picker-list"
+         class="profile-video-grid">
+    </div>
+
+    <button id="profile-video-load-more"
+            class="profile-secondary-button profile-video-load-more"
+            type="button"
+            th:text="#{profile.video.loadMore}"
+            hidden>
+    </button>
+
+  </dialog>
+
+  <dialog id="profile-video-player-dialog"
+          class="profile-video-dialog">
+
+    <div class="profile-videos-heading">
+
+      <h2 th:text="#{profile.video.play}"></h2>
+
+      <button id="profile-video-player-close"
+              class="profile-secondary-button"
+              type="button"
+              th:text="#{profile.video.close}">
+      </button>
+
+    </div>
+
+    <video id="profile-video-player"
+           controls
+           playsinline
+           preload="metadata">
+    </video>
+
+    <p id="profile-video-player-message"
+       class="profile-message"
+       role="status">
+    </p>
+
+  </dialog>
+
+  <script th:inline="javascript">
+    window.profileVideoMessages = {
+      loading: /*[[#{library.loading}]]*/ '',
+      empty: /*[[#{profile.video.empty}]]*/ '',
+      noRepresentative: /*[[#{profile.video.noRepresentative}]]*/ '',
+      noAvailable: /*[[#{profile.video.noAvailable}]]*/ '',
+      representative: /*[[#{profile.video.representative}]]*/ '',
+      setRepresentative: /*[[#{profile.video.setRepresentative}]]*/ '',
+      registered: /*[[#{profile.video.registered}]]*/ '',
+      remove: /*[[#{profile.video.remove}]]*/ '',
+      removeConfirm: /*[[#{profile.video.removeConfirm}]]*/ '',
+      add: /*[[#{profile.video.add}]]*/ '',
+      play: /*[[#{profile.video.play}]]*/ '',
+      playbackError: /*[[#{profile.video.playbackError}]]*/ ''
+    };
+  </script>
 
   <script th:inline="javascript">
     window.profileMessages = {
@@ -310,6 +463,7 @@
 
   <script th:src="@{/js/api.js}" defer></script>
   <script th:src="@{/js/profile.js}" defer></script>
+  <script th:src="@{/js/profile-videos.js}" defer></script>
 
 </section>
 

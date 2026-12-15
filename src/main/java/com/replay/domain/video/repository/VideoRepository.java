@@ -1,9 +1,7 @@
 package com.replay.domain.video.repository;
 
-import com.replay.domain.connection.entity.ConnectionStatus;
 import com.replay.domain.video.entity.Video;
 import com.replay.domain.video.entity.VideoStatus;
-import com.replay.domain.video.entity.VideoVisibility;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -159,22 +157,17 @@ public interface VideoRepository extends JpaRepository<Video, Long> {
     WHERE v.id = :videoId
       AND (
           v.owner.id = :userId
-          OR v.visibility = :publicVisibility
           OR EXISTS (
               SELECT g.id
               FROM VideoAccessGrant g
               WHERE g.video = v
-                AND g.connection.student.id = v.owner.id
-                AND g.connection.connectedUser.id = :userId
-                AND g.connection.status = :activeStatus
+                AND g.recipient.id = :userId
           )
       )
     """)
     Optional<Video> findAccessibleVideo(
             @Param("videoId") Long videoId,
-            @Param("userId") Long userId,
-            @Param("publicVisibility") VideoVisibility publicVisibility,
-            @Param("activeStatus") ConnectionStatus activeStatus
+            @Param("userId") Long userId
     );
 
 
@@ -188,15 +181,12 @@ public interface VideoRepository extends JpaRepository<Video, Long> {
           SELECT g.id
           FROM VideoAccessGrant g
           WHERE g.video = v
-            AND g.connection.student.id = v.owner.id
-            AND g.connection.connectedUser.id = :userId
-            AND g.connection.status = :activeStatus
+            AND g.recipient.id = :userId
       )
     """)
     Page<Video> findSharedVideos(
             @Param("userId") Long userId,
             @Param("status") VideoStatus status,
-            @Param("activeStatus") ConnectionStatus activeStatus,
             Pageable pageable
     );
 

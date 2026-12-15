@@ -457,3 +457,66 @@ span.nav-item.active {
         overflow-wrap: anywhere;
     }
 }
+
+/* =========================================================
+   Header profile
+   ========================================================= */
+
+.header-profile-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 38px;
+    height: 38px;
+
+    flex-shrink: 0;
+
+    border: 1px solid var(--border);
+    border-radius: 50%;
+
+    background: var(--surface);
+    color: var(--muted);
+}
+
+.header-profile-button svg {
+    width: 22px;
+    height: 22px;
+}
+
+.header-profile-button:hover {
+    background: var(--surface-hover);
+}
+
+.header-profile-button.active {
+    color: var(--primary);
+    border-color: var(--primary);
+}
+
+/* =========================================================
+   Mobile navigation
+   ========================================================= */
+
+@media (max-width: 768px) {
+
+    .app-nav {
+        gap: 2px;
+        padding-left: 4px;
+        padding-right: 4px;
+    }
+
+    .app-nav .nav-item {
+        flex: 1 1 0;
+        min-width: 0;
+    }
+
+    .header-profile-button {
+        width: 34px;
+        height: 34px;
+    }
+
+    .header-profile-button svg {
+        width: 20px;
+        height: 20px;
+    }
+}
