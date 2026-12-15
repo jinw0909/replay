@@ -140,7 +140,7 @@
     <!-- Profile -->
     <a th:href="@{/profile}"
        class="nav-item"
-       th:classappend="${activeMenu == 'profile' or activeMenu == 'connections' ? 'active' : ''}">
+       th:classappend="${activeMenu == 'profile' ? 'active' : ''}">
 
       <svg class="nav-icon" viewBox="0 0 24 24"
            fill="none" stroke="currentColor"

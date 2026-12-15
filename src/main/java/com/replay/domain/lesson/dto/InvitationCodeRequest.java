@@ -1,4 +1,4 @@
-package com.replay.domain.connection.dto;
+package com.replay.domain.lesson.dto;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;

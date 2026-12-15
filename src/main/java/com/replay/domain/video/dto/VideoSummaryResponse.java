@@ -2,7 +2,6 @@ package com.replay.domain.video.dto;
 
 import com.replay.domain.category.dto.CategoryResponse;
 import com.replay.domain.video.entity.Video;
-import com.replay.domain.video.entity.VideoVisibility;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -17,7 +16,6 @@ public record VideoSummaryResponse(
 
         List<CategoryResponse> categories,
 
-        VideoVisibility visibility,
         boolean favorite,
         LocalDateTime capturedAt,
         LocalDateTime createdAt,
@@ -46,7 +44,6 @@ public record VideoSummaryResponse(
 
                 categories,
 
-                video.getVisibility(),
                 ownedByMe && video.isFavorite(),
                 video.getCapturedAt(),
                 video.getCreatedAt(),

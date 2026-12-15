@@ -1,4 +1,4 @@
-package com.replay.domain.connection.entity;
+package com.replay.domain.lesson.entity;
 
 public enum InvitationStatus {
     AVAILABLE,
