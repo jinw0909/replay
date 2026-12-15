@@ -3,7 +3,6 @@ package com.replay.domain.connection.service;
 import com.replay.domain.connection.dto.ConnectionSummaryResponse;
 import com.replay.domain.connection.dto.ConnectionsResponse;
 import com.replay.domain.connection.entity.ConnectionStatus;
-import com.replay.domain.connection.entity.ConnectionType;
 import com.replay.domain.connection.entity.UserConnection;
 import com.replay.domain.connection.repository.UserConnectionRepository;
 import com.replay.domain.user.entity.User;
@@ -56,21 +55,8 @@ public class UserConnectionService {
         Map<Long, String> profileImageUrls =
                 loadProfileImageUrls(outgoing, incoming);
 
-        ConnectionSummaryResponse coach = outgoing.stream()
-                .filter(UserConnection::isCoach)
-                .findFirst()
-                .map(connection -> toResponse(
-                        connection,
-                        connection.getConnectedUser(),
-                        profileImageUrls
-                ))
-                .orElse(null);
-
         List<ConnectionSummaryResponse> observers =
                 outgoing.stream()
-                        .filter(connection ->
-                                connection.getType() == ConnectionType.OBSERVER
-                        )
                         .map(connection -> toResponse(
                                 connection,
                                 connection.getConnectedUser(),
@@ -78,21 +64,8 @@ public class UserConnectionService {
                         ))
                         .toList();
 
-        List<ConnectionSummaryResponse> students =
-                incoming.stream()
-                        .filter(UserConnection::isCoach)
-                        .map(connection -> toResponse(
-                                connection,
-                                connection.getStudent(),
-                                profileImageUrls
-                        ))
-                        .toList();
-
         List<ConnectionSummaryResponse> observing =
                 incoming.stream()
-                        .filter(connection ->
-                                connection.getType() == ConnectionType.OBSERVER
-                        )
                         .map(connection -> toResponse(
                                 connection,
                                 connection.getStudent(),
@@ -101,8 +74,6 @@ public class UserConnectionService {
                         .toList();
 
         return new ConnectionsResponse(
-                coach,
-                students,
                 observers,
                 observing
         );
