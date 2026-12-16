@@ -1,0 +1,94 @@
+.profile-play-preferences {
+    display: grid;
+    gap: 24px;
+    min-width: 0;
+}
+
+.profile-preference-group {
+    display: grid;
+    gap: 10px;
+    min-width: 0;
+}
+
+.profile-preference-title {
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.profile-preference-time-group {
+    display: grid;
+    gap: 8px;
+}
+
+.profile-preference-time-group
++ .profile-preference-time-group {
+    margin-top: 4px;
+}
+
+.profile-preference-day {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.profile-preference-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.profile-preference-purposes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.profile-preference-option {
+    min-width: 0;
+    min-height: 44px;
+    box-sizing: border-box;
+
+    padding: 10px 12px;
+
+    background: var(--surface);
+    color: var(--muted);
+
+    border: 1px solid var(--border);
+    border-radius: 8px;
+
+    font: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.4;
+
+    overflow-wrap: anywhere;
+    cursor: pointer;
+
+    transition:
+        background-color .15s,
+        border-color .15s,
+        color .15s;
+}
+
+.profile-preference-option.selected {
+    color: var(--primary);
+    border-color: var(--primary);
+    background: rgba(212, 246, 90, .08);
+}
+
+.profile-preference-option:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+
+@media (hover: hover) {
+    .profile-preference-option:hover:not(:disabled) {
+        border-color: var(--primary);
+    }
+}
+
+@media (max-width: 480px) {
+    .profile-preference-option {
+        padding: 10px 8px;
+    }
+}
