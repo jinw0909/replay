@@ -58,6 +58,11 @@ public class ProfilePageController {
         return "profile-videos";
     }
 
+    @GetMapping("/profile/activity-areas")
+    public String activityAreas() {
+        return "profile-activity-areas";
+    }
+
     @GetMapping("/profile/videos/select")
     public String selectProfileVideos() {
         return "profile-video-select";

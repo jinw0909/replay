@@ -94,6 +94,42 @@
                  type="date">
         </label>
 
+        <div class="profile-area-summary">
+
+          <div class="profile-area-summary-heading">
+
+            <span th:text="#{profile.area.title}"></span>
+
+            <button id="profile-area-edit"
+                    class="portfolio-text-link"
+                    type="button">
+
+              <span th:text="#{profile.area.edit}"></span>
+
+              <svg viewBox="0 0 24 24"
+                   width="16"
+                   height="16"
+                   fill="none"
+                   stroke="currentColor"
+                   stroke-width="1.7"
+                   stroke-linecap="round"
+                   stroke-linejoin="round"
+                   aria-hidden="true">
+                <path d="m9 18 6-6-6-6"/>
+              </svg>
+
+            </button>
+
+          </div>
+
+          <div id="profile-area-summary-list"
+               class="profile-area-summary-list"
+               role="status"
+               th:text="#{library.loading}">
+          </div>
+
+        </div>
+
         <label class="profile-field">
 
           <span th:text="#{profile.dominantHand}"></span>
@@ -220,6 +256,10 @@
 
   <script th:inline="javascript">
     window.profileMessages = {
+      language: /*[[${#locale.language}]]*/ 'ko',
+      areaEmpty: /*[[#{profile.area.empty}]]*/ '',
+      areaPrimary: /*[[#{profile.area.primary}]]*/ '',
+
       saving: /*[[#{profile.saving}]]*/ '',
       saved: /*[[#{profile.saved}]]*/ '',
       imageAdd: /*[[#{profile.image.add}]]*/ '',
