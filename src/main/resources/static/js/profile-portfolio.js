@@ -183,6 +183,78 @@
         }
     }
 
+    async function loadActivityAreas() {
+
+        const container = byId('portfolio-activity-areas');
+        const list = byId('portfolio-area-list');
+
+        container.hidden = true;
+        list.replaceChildren();
+
+        try {
+
+            const areas = await api(
+                `${profileUrl}/activity-areas`
+            );
+
+            if (!areas.length) return;
+
+            for (const area of areas) {
+
+                const item = document.createElement('span');
+
+                item.className = 'portfolio-area-tag';
+
+                if (area.primary) {
+
+                    item.classList.add('primary');
+
+                    const star = document.createElementNS(
+                        'http://www.w3.org/2000/svg',
+                        'svg'
+                    );
+
+                    star.setAttribute('viewBox', '0 0 24 24');
+                    star.setAttribute('fill', 'currentColor');
+                    star.setAttribute('role', 'img');
+                    star.setAttribute('aria-label', text.areaPrimary);
+
+                    const path = document.createElementNS(
+                        'http://www.w3.org/2000/svg',
+                        'path'
+                    );
+
+                    path.setAttribute(
+                        'd',
+                        'm12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9Z'
+                    );
+
+                    star.append(path);
+                    item.append(star);
+                }
+
+                const label = document.createElement('span');
+
+                label.textContent = text.language === 'en'
+                    ? area.fullNameEn
+                    : area.fullName;
+
+                item.append(label);
+
+                list.append(item);
+            }
+
+            container.hidden = false;
+
+        } catch (error) {
+
+            console.warn(
+                'Failed to load activity areas.',
+                error
+            );
+        }
+    }
+
     async function initialize() {
 
         message.textContent = text.loading;
@@ -197,10 +269,13 @@
 
             message.textContent = '';
 
-            await window.ProfileVideoPlayer.initialize({
-                ownProfile,
-                username: profile.username
-            });
+            await Promise.all([
+                loadActivityAreas(),
+                window.ProfileVideoPlayer.initialize({
+                    ownProfile,
+                    username: profile.username
+                })
+            ]);
 
         } catch (error) {
 

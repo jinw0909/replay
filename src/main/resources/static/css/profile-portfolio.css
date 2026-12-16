@@ -416,3 +416,68 @@
 .portfolio-video-strip::-webkit-scrollbar {
     display: none;
 }
+
+/* Portfolio activity areas */
+
+.portfolio-activity-areas {
+    display: grid;
+    gap: 8px;
+    margin: 16px 0;
+    min-width: 0;
+}
+
+.portfolio-activity-areas[hidden] {
+    display: none !important;
+}
+
+.portfolio-area-heading {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    opacity: .7;
+}
+
+.portfolio-area-heading svg {
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+}
+
+.portfolio-area-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    min-width: 0;
+}
+
+.portfolio-area-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    max-width: 100%;
+    box-sizing: border-box;
+    padding: 6px 9px;
+    border: 1px solid rgba(128, 128, 128, .18);
+    border-radius: 6px;
+    background: rgba(128, 128, 128, .08);
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.portfolio-area-tag.primary {
+    color: #d4f65a;
+    border-color: rgba(212, 246, 90, .24);
+    background: rgba(212, 246, 90, .07);
+}
+
+.portfolio-area-tag svg {
+    width: 13px;
+    height: 13px;
+    flex-shrink: 0;
+}
+
+.portfolio-area-tag span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
