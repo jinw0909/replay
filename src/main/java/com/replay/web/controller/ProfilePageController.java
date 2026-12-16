@@ -32,6 +32,22 @@ public class ProfilePageController {
         return "profile";
     }
 
+    @GetMapping("/profile/preview")
+    public String previewProfile(
+            Principal principal,
+            Model model
+    ) {
+
+        model.addAttribute(
+                "username",
+                principal.getName()
+        );
+
+        model.addAttribute("preview", true);
+
+        return "public-profile";
+    }
+
     @GetMapping("/profile/edit")
     public String editProfile() {
         return "profile-edit";

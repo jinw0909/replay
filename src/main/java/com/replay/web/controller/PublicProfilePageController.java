@@ -15,6 +15,7 @@ public class PublicProfilePageController {
     ) {
 
         model.addAttribute("username", username);
+        model.addAttribute("preview", false);
 
         return "public-profile";
     }
