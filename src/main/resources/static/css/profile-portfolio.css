@@ -226,7 +226,7 @@
 
     padding: 4px 2px 10px;
 
-    scrollbar-width: thin;
+    scrollbar-width: none;
 }
 
 .portfolio-video-item {
@@ -410,4 +410,9 @@
     to {
         transform: rotate(360deg);
     }
+}
+
+/* Hide the thumbnail scrollbar while retaining horizontal scrolling. */
+.portfolio-video-strip::-webkit-scrollbar {
+    display: none;
 }
