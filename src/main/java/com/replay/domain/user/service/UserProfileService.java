@@ -1,11 +1,13 @@
 package com.replay.domain.user.service;
 
+import com.replay.domain.user.dto.PlayPreferences;
 import com.replay.domain.user.dto.UserProfileResponse;
 import com.replay.domain.user.dto.UserProfileUpdateRequest;
 import com.replay.domain.user.entity.User;
 import com.replay.domain.user.entity.UserProfile;
 import com.replay.domain.user.repository.UserProfileRepository;
 import com.replay.domain.user.repository.UserRepository;
+import com.replay.global.exception.ApiException;
 import com.replay.infra.storage.s3.S3Service;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -17,6 +19,8 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.HashSet;
+import java.util.Objects;
 import java.util.UUID;
 
 @Slf4j
@@ -53,6 +57,11 @@ public class UserProfileService {
         User user = findUserForUpdate(username);
 
         UserProfile profile = findOrCreateProfile(user);
+
+        updatePlayPreferences(
+                profile,
+                request.playPreferences()
+        );
 
         user.changeNickname(request.nickname().trim());
 
@@ -215,6 +224,50 @@ public class UserProfileService {
                                 HttpStatus.UNAUTHORIZED
                         )
                 );
+    }
+
+    private void updatePlayPreferences(
+            UserProfile profile,
+            PlayPreferences preferences
+    ) {
+
+        if (preferences == null) return;
+
+        var slots = preferences.preferredTimeSlots();
+        var purposes = preferences.playPurposes();
+
+        if (slots == null
+                || purposes == null
+                || slots.stream().anyMatch(Objects::isNull)
+                || purposes.stream().anyMatch(Objects::isNull)
+                || slots.size() > 6
+                || purposes.size() > 6) {
+
+            throw invalidPlayPreferences();
+        }
+
+        var slotSet = new HashSet<>(slots);
+        var purposeSet = new HashSet<>(purposes);
+
+        if (slotSet.size() != slots.size()
+                || purposeSet.size() != purposes.size()) {
+
+            throw invalidPlayPreferences();
+        }
+
+        profile.updatePlayPreferences(
+                preferences.preferredPlayFormat(),
+                slotSet,
+                purposeSet
+        );
+    }
+
+    private ApiException invalidPlayPreferences() {
+
+        return new ApiException(
+                HttpStatus.BAD_REQUEST,
+                "error.profile.invalidPlayPreferences"
+        );
     }
 
     private String normalize(String value) {

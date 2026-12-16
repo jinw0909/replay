@@ -66,6 +66,91 @@ let currentProfile = null;
 
 let saving = false;
 
+const preferenceButtons = [
+    ...document.querySelectorAll(
+        '.profile-preference-option'
+    )
+];
+
+function normalizePreferences(value) {
+
+    return {
+        preferredPlayFormat:
+            value?.preferredPlayFormat ?? null,
+
+        preferredTimeSlots:
+            [...new Set(value?.preferredTimeSlots ?? [])]
+                .sort(),
+
+        playPurposes:
+            [...new Set(value?.playPurposes ?? [])]
+                .sort()
+    };
+}
+
+let playPreferences = normalizePreferences(null);
+
+function renderPlayPreferences() {
+
+    for (const button of preferenceButtons) {
+
+        const key = button.dataset.preference;
+        const value = button.dataset.value;
+
+        const selected = key === 'preferredPlayFormat'
+            ? playPreferences[key] === value
+            : playPreferences[key].includes(value);
+
+        button.classList.toggle('selected', selected);
+
+        button.setAttribute(
+            'aria-pressed',
+            String(selected)
+        );
+    }
+}
+
+for (const button of preferenceButtons) {
+
+    button.addEventListener('click', () => {
+
+        if (!currentProfile || saving || imageBusy) {
+            return;
+        }
+
+        const key = button.dataset.preference;
+        const value = button.dataset.value;
+
+        if (key === 'preferredPlayFormat') {
+
+            playPreferences[key] =
+                playPreferences[key] === value
+                    ? null
+                    : value;
+
+        } else {
+
+            const values = new Set(playPreferences[key]);
+
+            if (values.has(value)) {
+
+                values.delete(value);
+
+            } else {
+
+                values.add(value);
+            }
+
+            playPreferences[key] = [...values].sort();
+        }
+
+        renderPlayPreferences();
+
+        updateProfileUI();
+    });
+}
+
+
 function renderProfileImage(profile) {
 
     const imageUrl = profile.profileImageUrl;
@@ -204,6 +289,12 @@ function renderProfile(profile) {
 
         field.value = profile[key] ?? '';
     }
+
+    playPreferences = normalizePreferences(
+        profile.playPreferences
+    );
+
+    renderPlayPreferences();
 
     renderProfileImage(profile);
 }
@@ -440,7 +531,10 @@ function saveProfileDraft() {
         profileDraftKey,
         JSON.stringify({
             username: currentProfile.username,
-            values
+            values,
+            playPreferences: normalizePreferences(
+                playPreferences
+            )
         })
     );
 }
@@ -476,6 +570,15 @@ function restoreProfileDraft() {
 
                 field.value = draft.values[key];
             }
+        }
+
+        if (draft.playPreferences) {
+
+            playPreferences = normalizePreferences(
+                draft.playPreferences
+            );
+
+            renderPlayPreferences();
         }
 
     } catch (error) {
@@ -543,7 +646,7 @@ function hasUnsavedChanges() {
 
     if (!currentProfile) return false;
 
-    return Object.entries(fields).some(
+    const fieldsChanged = Object.entries(fields).some(
         ([key, field]) => {
             const value = field.value.trim();
             const original = String(
@@ -553,6 +656,18 @@ function hasUnsavedChanges() {
             return value !== original;
         }
     );
+
+    const preferencesChanged =
+        JSON.stringify(
+            normalizePreferences(playPreferences)
+        )
+        !== JSON.stringify(
+            normalizePreferences(
+                currentProfile.playPreferences
+            )
+        );
+
+    return fieldsChanged || preferencesChanged;
 }
 
 for (const field of Object.values(fields)) {
@@ -583,6 +698,10 @@ profileForm.onsubmit = async event => {
 
         request[key] = field.value.trim() || null;
     }
+
+    request.playPreferences = normalizePreferences(
+        playPreferences
+    );
 
     if (!request.nickname) {
 

@@ -36,6 +36,21 @@
      th:text="#{profile.video.notice}">
   </p>
 
+  <div class="profile-video-capacity">
+
+    <span th:text="#{profile.video.title}"></span>
+
+    <span id="profile-video-picker-count"
+          class="profile-video-count"></span>
+
+  </div>
+
+  <p id="profile-video-limit-message"
+     class="profile-message profile-video-limit-message"
+     th:text="#{error.profileVideo.limitExceeded}"
+     role="status"
+     hidden></p>
+
   <div class="profile-video-filters">
 
     <select id="profile-video-category"

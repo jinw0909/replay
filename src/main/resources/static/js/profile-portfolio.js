@@ -126,6 +126,98 @@
         element.hidden = false;
     }
 
+    const playTimeOrder = [
+        'WEEKDAY_MORNING',
+        'WEEKDAY_AFTERNOON',
+        'WEEKDAY_EVENING',
+        'WEEKEND_MORNING',
+        'WEEKEND_AFTERNOON',
+        'WEEKEND_EVENING'
+    ];
+
+    const playPurposeOrder = [
+        'SKILL_IMPROVEMENT',
+        'RALLY_PRACTICE',
+        'FRIENDLY_MATCH',
+        'TOURNAMENT_PREPARATION',
+        'SOCIALIZING',
+        'FITNESS'
+    ];
+
+    function renderPreferenceTags(id, labels) {
+
+        const list = byId(id);
+        const row = list.parentElement;
+
+        list.replaceChildren();
+
+        for (const label of labels.filter(Boolean)) {
+
+            const tag = document.createElement('span');
+
+            tag.className = 'portfolio-preference-tag';
+            tag.textContent = label;
+
+            list.append(tag);
+        }
+
+        row.hidden = list.childElementCount === 0;
+
+        return !row.hidden;
+    }
+
+    function renderPlayPreferences(preferences) {
+
+        const container = byId(
+            'portfolio-play-preferences'
+        );
+
+        const format = preferences?.preferredPlayFormat;
+
+        const selectedTimes = new Set(
+            preferences?.preferredTimeSlots ?? []
+        );
+
+        const selectedPurposes = new Set(
+            preferences?.playPurposes ?? []
+        );
+
+        const timeLabels = playTimeOrder
+            .filter(value => selectedTimes.has(value))
+            .map(value => {
+
+                const [day, time] = value.split('_');
+
+                return [
+                    text.playDays[day],
+                    text.playTimes[time]
+                ].join(' ');
+            });
+
+        const purposeLabels = playPurposeOrder
+            .filter(value => selectedPurposes.has(value))
+            .map(value => text.playPurposes[value]);
+
+        const hasFormat = renderPreferenceTags(
+            'portfolio-preferred-format',
+            format ? [text.playFormats[format]] : []
+        );
+
+        const hasTimes = renderPreferenceTags(
+            'portfolio-preferred-times',
+            timeLabels
+        );
+
+        const hasPurposes = renderPreferenceTags(
+            'portfolio-play-purposes',
+            purposeLabels
+        );
+
+        container.hidden = !(
+            hasFormat || hasTimes || hasPurposes
+        );
+    }
+
     function renderProfile(profile) {
 
         setValue(
@@ -147,6 +239,8 @@
         renderImage(profile.profileImageUrl);
 
         renderExperience(profile.tennisStartedAt);
+
+        renderPlayPreferences(profile.playPreferences);
 
         setValue(
             'portfolio-tennis-started-at',

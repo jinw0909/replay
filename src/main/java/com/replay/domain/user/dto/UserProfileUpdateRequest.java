@@ -3,6 +3,7 @@ package com.replay.domain.user.dto;
 import com.replay.domain.user.entity.BackhandType;
 import com.replay.domain.user.entity.DominantHand;
 import com.replay.domain.user.entity.ForehandGrip;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.PastOrPresent;
 import jakarta.validation.constraints.Size;
@@ -28,6 +29,9 @@ public record UserProfileUpdateRequest(
         String playStyle,
 
         @Size(max = 500)
-        String bio
+        String bio,
+
+        @Valid
+        PlayPreferences playPreferences
 
 ) {}

@@ -51,6 +51,18 @@ function renderReorderIcon(button, path) {
     const orderHint =
         document.getElementById('profile-order-hint');
 
+    const MAX_PROFILE_VIDEOS = 10;
+
+    const addLink =
+        document.getElementById('profile-video-add');
+
+    const addUrl = addLink.getAttribute('href');
+
+    const limitMessage =
+        document.getElementById('profile-video-limit-message');
+
+    let initialized = false;
+
     let videos = [];
     let busy = false;
 
@@ -67,7 +79,38 @@ function renderReorderIcon(button, path) {
         );
     }
 
+    function updateCapacityUI() {
+
+        const full = videos.length >= MAX_PROFILE_VIDEOS;
+
+        const disabled =
+            !initialized || busy || ordering || full;
+
+        count.textContent =
+            `${videos.length} / ${MAX_PROFILE_VIDEOS}`;
+
+        addLink.setAttribute(
+            'aria-disabled',
+            String(disabled)
+        );
+
+        if (disabled) {
+
+            addLink.removeAttribute('href');
+            addLink.tabIndex = -1;
+
+        } else {
+
+            addLink.setAttribute('href', addUrl);
+            addLink.removeAttribute('tabindex');
+        }
+
+        limitMessage.hidden = !initialized || !full;
+    }
+
     function updateOrderUI() {
+
+        updateCapacityUI();
 
         orderEdit.hidden = ordering;
         orderEdit.disabled = busy || videos.length < 2;
@@ -383,7 +426,7 @@ function renderReorderIcon(button, path) {
         representative.replaceChildren();
         list.replaceChildren();
 
-        count.textContent = String(videos.length);
+
 
         updateOrderUI();
 
@@ -436,6 +479,8 @@ function renderReorderIcon(button, path) {
 
         videos = await api(baseUrl);
 
+        initialized = true;
+
         render();
     }
 
@@ -480,6 +525,16 @@ function renderReorderIcon(button, path) {
             message.textContent = error.message;
         }
     }
+
+    updateCapacityUI();
+
+    window.addEventListener('pageshow', event => {
+
+        if (event.persisted && !busy && !ordering) {
+
+            initialize();
+        }
+    });
 
     initialize();
 

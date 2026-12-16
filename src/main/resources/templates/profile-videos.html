@@ -25,7 +25,10 @@
 
     <h1 th:text="#{profile.video.manage}"></h1>
 
-    <a th:href="@{/profile/videos/select}"
+    <a id="profile-video-add"
+       th:href="@{/profile/videos/select}"
+       aria-disabled="true"
+       tabindex="-1"
        class="profile-primary-button"
        th:text="#{profile.video.add}">
     </a>
@@ -35,6 +38,12 @@
   <p class="profile-message"
      th:text="#{profile.video.notice}">
   </p>
+
+  <p id="profile-video-limit-message"
+     class="profile-message profile-video-limit-message"
+     th:text="#{error.profileVideo.limitExceeded}"
+     role="status"
+     hidden></p>
 
   <p id="profile-videos-message"
      class="profile-message"

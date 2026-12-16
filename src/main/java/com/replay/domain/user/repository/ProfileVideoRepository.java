@@ -27,7 +27,7 @@ public interface ProfileVideoRepository
             Long videoId
     );
 
-    boolean existsByUser_Id(Long userId);
+    long countByUser_Id(Long userId);
 
     @Modifying
     @Query("""

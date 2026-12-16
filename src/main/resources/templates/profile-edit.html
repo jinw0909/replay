@@ -130,6 +130,87 @@
 
         </div>
 
+        <div class="profile-play-preferences">
+
+          <div class="profile-preference-group"
+               role="group"
+               th:attr="aria-label=#{profile.preference.format}">
+
+            <span class="profile-preference-title"
+                  th:text="#{profile.preference.format}"></span>
+
+            <div class="profile-preference-grid">
+
+              <button th:each="format : ${ {'SINGLES', 'DOUBLES', 'BOTH'} }"
+                      type="button"
+                      class="profile-preference-option"
+                      data-preference="preferredPlayFormat"
+                      th:attr="data-value=${format}"
+                      aria-pressed="false"
+                      th:text="#{${'profile.preference.format.' + format}}">
+              </button>
+
+            </div>
+
+          </div>
+
+          <div class="profile-preference-group"
+               role="group"
+               th:attr="aria-label=#{profile.preference.time}">
+
+            <span class="profile-preference-title"
+                  th:text="#{profile.preference.time}"></span>
+
+            <div th:each="day : ${ {'WEEKDAY', 'WEEKEND'} }"
+                 class="profile-preference-time-group"
+                 role="group"
+                 th:attr="aria-label=#{${'profile.preference.day.' + day}}">
+
+              <span class="profile-preference-day"
+                    th:text="#{${'profile.preference.day.' + day}}">
+              </span>
+
+              <div class="profile-preference-grid">
+
+                <button th:each="time : ${ {'MORNING', 'AFTERNOON', 'EVENING'} }"
+                        type="button"
+                        class="profile-preference-option"
+                        data-preference="preferredTimeSlots"
+                        th:attr="data-value=${day + '_' + time}"
+                        aria-pressed="false"
+                        th:text="#{${'profile.preference.time.' + time}}">
+                </button>
+
+              </div>
+
+            </div>
+
+          </div>
+
+          <div class="profile-preference-group"
+               role="group"
+               th:attr="aria-label=#{profile.preference.purpose}">
+
+            <span class="profile-preference-title"
+                  th:text="#{profile.preference.purpose}"></span>
+
+            <div class="profile-preference-purposes">
+
+              <button th:each="purpose : ${ {'SKILL_IMPROVEMENT', 'RALLY_PRACTICE', 'FRIENDLY_MATCH', 'TOURNAMENT_PREPARATION', 'SOCIALIZING', 'FITNESS'} }"
+                      type="button"
+                      class="profile-preference-option"
+                      data-preference="playPurposes"
+                      th:attr="data-value=${purpose}"
+                      aria-pressed="false"
+                      th:text="#{${'profile.preference.purpose.' + purpose}}">
+              </button>
+
+            </div>
+
+          </div>
+
+        </div>
+
         <label class="profile-field">
 
           <span th:text="#{profile.dominantHand}"></span>
