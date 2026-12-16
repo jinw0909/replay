@@ -51,11 +51,56 @@
 
       <h2 th:text="#{profile.video.title}"></h2>
 
-      <span id="profile-video-count"
-            class="profile-video-count">
-      </span>
+      <div class="profile-order-controls">
+
+        <span id="profile-video-count"
+              class="profile-video-count"></span>
+
+        <button id="profile-order-edit"
+                type="button"
+                class="profile-secondary-button"
+                disabled>
+
+          <svg viewBox="0 0 24 24"
+               fill="none"
+               stroke="currentColor"
+               stroke-width="1.7"
+               stroke-linecap="round"
+               stroke-linejoin="round"
+               aria-hidden="true">
+            <path d="m21 16-4 4-4-4"/>
+            <path d="M17 20V4"/>
+            <path d="m3 8 4-4 4 4"/>
+            <path d="M7 4v16"/>
+          </svg>
+
+          <span th:text="#{profile.video.order.edit}"></span>
+
+        </button>
+
+        <button id="profile-order-cancel"
+                type="button"
+                class="profile-secondary-button"
+                th:text="#{profile.cancel}"
+                hidden>
+        </button>
+
+        <button id="profile-order-save"
+                type="button"
+                class="profile-primary-button"
+                th:text="#{profile.save}"
+                hidden>
+        </button>
+
+      </div>
 
     </div>
+
+    <p id="profile-order-hint"
+       class="profile-message"
+       th:text="#{profile.video.order.hint}"
+       hidden>
+    </p>
 
     <div id="profile-video-list"
          class="profile-video-manage-list">
@@ -66,6 +111,11 @@
   <script th:inline="javascript">
     window.profileVideoMessages = {
       loading: /*[[#{library.loading}]]*/ '',
+      moveUp: /*[[#{profile.video.order.up}]]*/ '',
+      moveDown: /*[[#{profile.video.order.down}]]*/ '',
+      orderSaved: /*[[#{profile.video.order.saved}]]*/ '',
+      saving: /*[[#{profile.saving}]]*/ '',
+
       empty: /*[[#{profile.video.empty}]]*/ '',
       noRepresentative: /*[[#{profile.video.noRepresentative}]]*/ '',
       representative: /*[[#{profile.video.representative}]]*/ '',

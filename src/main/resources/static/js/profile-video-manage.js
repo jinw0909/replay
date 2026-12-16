@@ -17,14 +17,285 @@
     const count =
         document.getElementById('profile-video-count');
 
+    const orderEdit =
+        document.getElementById('profile-order-edit');
+
+    const orderCancel =
+        document.getElementById('profile-order-cancel');
+
+    const orderSave =
+        document.getElementById('profile-order-save');
+
+    const orderHint =
+        document.getElementById('profile-order-hint');
+
     let videos = [];
     let busy = false;
+
+    let ordering = false;
+    let originalVideos = [];
+
+    let dragging = null;
+
+    function orderChanged() {
+
+        return videos.some(
+            (video, index) =>
+                video.videoId !== originalVideos[index]?.videoId
+        );
+    }
+
+    function updateOrderUI() {
+
+        orderEdit.hidden = ordering;
+        orderEdit.disabled = busy || videos.length < 2;
+
+        orderCancel.hidden = !ordering;
+        orderCancel.disabled = busy;
+
+        orderSave.hidden = !ordering;
+        orderSave.disabled = busy || !orderChanged();
+
+        orderHint.hidden = !ordering;
+
+        list.classList.toggle(
+            'ordering',
+            ordering
+        );
+    }
+
+    function moveVideo(from, to) {
+
+        if (!ordering || busy
+            || from < 0 || to < 0
+            || from >= videos.length
+            || to >= videos.length
+            || from === to) return;
+
+        const [video] = videos.splice(from, 1);
+
+        videos.splice(to, 0, video);
+
+        render();
+    }
+
+    function createOrderActions(video) {
+
+        const actions = document.createElement('div');
+
+        actions.className = 'profile-order-actions';
+
+        const index = videos.indexOf(video);
+
+        const up = ui.createButton(
+            '↑',
+            () => moveVideo(index, index - 1)
+        );
+
+        up.setAttribute('aria-label', text.moveUp);
+        up.title = text.moveUp;
+        up.disabled = index === 0;
+
+        const down = ui.createButton(
+            '↓',
+            () => moveVideo(index, index + 1)
+        );
+
+        down.setAttribute('aria-label', text.moveDown);
+        down.title = text.moveDown;
+        down.disabled = index === videos.length - 1;
+
+        actions.append(up, down);
+
+        return actions;
+    }
+
+    function createDragHandle(video) {
+
+        const handle = document.createElement('span');
+
+        handle.className = 'profile-order-handle';
+        handle.textContent = '⠿';
+        handle.setAttribute('aria-hidden', 'true');
+
+        handle.addEventListener('pointerdown', event => {
+
+            if (!ordering || busy
+                || event.button !== 0
+                || dragging) return;
+
+            event.preventDefault();
+
+            dragging = {
+                videoId: video.videoId,
+                pointerId: event.pointerId,
+                handle
+            };
+
+            handle.setPointerCapture(event.pointerId);
+
+            handle.closest('.profile-video-manage-card')
+                .classList.add('dragging');
+        });
+
+        handle.addEventListener('pointermove', event => {
+
+            if (!dragging
+                || dragging.pointerId !== event.pointerId
+                || dragging.handle !== handle) return;
+
+            const target = document
+                .elementFromPoint(event.clientX, event.clientY)
+                ?.closest('.profile-video-manage-card');
+
+            list.querySelectorAll('.drop-target')
+                .forEach(item =>
+                    item.classList.remove('drop-target')
+                );
+
+            if (target && list.contains(target)
+                && target.dataset.videoId
+                    !== String(video.videoId)) {
+
+                target.classList.add('drop-target');
+            }
+        });
+
+        handle.addEventListener('pointerup', event => {
+
+            if (!dragging
+                || dragging.pointerId !== event.pointerId
+                || dragging.handle !== handle) return;
+
+            const target = document
+                .elementFromPoint(event.clientX, event.clientY)
+                ?.closest('.profile-video-manage-card');
+
+            const from = videos.findIndex(
+                item => item.videoId === video.videoId
+            );
+
+            const to = target && list.contains(target)
+                ? videos.findIndex(
+                    item => String(item.videoId)
+                        === target.dataset.videoId
+                )
+                : -1;
+
+            clearDrag();
+
+            moveVideo(from, to);
+        });
+
+        handle.addEventListener('pointercancel', clearDrag);
+        handle.addEventListener('lostpointercapture', clearDrag);
+
+        return handle;
+    }
+
+    function clearDrag() {
+
+        dragging = null;
+
+        list.querySelectorAll('.dragging, .drop-target')
+            .forEach(item => {
+                item.classList.remove(
+                    'dragging',
+                    'drop-target'
+                );
+            });
+    }
+
+    orderEdit.onclick = () => {
+
+        if (busy || videos.length < 2) return;
+
+        originalVideos = [...videos];
+        ordering = true;
+
+        message.textContent = '';
+
+        render();
+    };
+
+    orderCancel.onclick = () => {
+
+        if (busy) return;
+
+        clearDrag();
+
+        videos = [...originalVideos];
+        ordering = false;
+
+        message.textContent = '';
+
+        render();
+    };
+
+    orderSave.onclick = async () => {
+
+        if (!ordering || busy || !orderChanged()) return;
+
+        setBusy(true);
+
+        message.textContent = text.saving;
+
+        try {
+
+            await api(`${baseUrl}/order`, {
+                method: 'PUT',
+                body: JSON.stringify({
+                    videoIds: videos.map(
+                        video => video.videoId
+                    )
+                })
+            });
+
+            await loadVideos();
+
+            ordering = false;
+            originalVideos = [];
+
+            message.textContent = text.orderSaved;
+
+        } catch (error) {
+
+            message.textContent = error.message;
+
+        } finally {
+
+            setBusy(false);
+            render();
+        }
+    };
+
+    window.addEventListener('beforeunload', event => {
+
+        if (!ordering
+            || (!orderChanged() && !busy)) return;
+
+        event.preventDefault();
+        event.returnValue = '';
+    });
 
     function createCard(video) {
 
         const card = document.createElement('div');
 
         card.className = 'profile-video-manage-card';
+        card.dataset.videoId = String(video.videoId);
+
+        if (ordering) {
+
+            card.append(
+                createDragHandle(video),
+                ui.createThumbnail(video),
+                ui.createDate(video),
+                createOrderActions(video)
+            );
+
+            return card;
+        }
 
         const info = document.createElement('div');
 
@@ -90,6 +361,8 @@
 
         count.textContent = String(videos.length);
 
+        updateOrderUI();
+
         const main = videos.find(
             video => video.representative
         );
@@ -126,6 +399,8 @@
     function setBusy(value) {
 
         busy = value;
+
+        updateOrderUI();
 
         list.querySelectorAll('button')
             .forEach(button => {

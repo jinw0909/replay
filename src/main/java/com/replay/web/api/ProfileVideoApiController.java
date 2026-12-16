@@ -30,6 +30,24 @@ public class ProfileVideoApiController {
                 ));
     }
 
+    public record ProfileVideoOrderRequest(
+            List<Long> videoIds
+    ) {
+    }
+
+    @PutMapping("/api/me/profile/videos/order")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void updateOrder(
+            Principal principal,
+            @RequestBody ProfileVideoOrderRequest request
+    ) {
+
+        profileVideoService.updateOrder(
+                principal.getName(),
+                request.videoIds()
+        );
+    }
+
     @PutMapping("/api/me/profile/videos/{videoId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void addVideo(
