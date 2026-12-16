@@ -9,6 +9,9 @@ import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.HashSet;
+import java.util.Set;
+
 
 @Entity
 @Table(name = "user_profile")
@@ -38,6 +41,44 @@ public class UserProfile {
     @Column(length = 20)
     private BackhandType backhandType;
 
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private PlayFormat preferredPlayFormat;
+
+    @ElementCollection(fetch = FetchType.LAZY)
+    @CollectionTable(
+            name = "user_play_availability",
+            joinColumns = @JoinColumn(name = "user_id"),
+            uniqueConstraints = @UniqueConstraint(
+                    name = "uk_user_play_availability",
+                    columnNames = {"user_id", "time_slot"}
+            ),
+            indexes = @Index(
+                    name = "idx_play_availability_search",
+                    columnList = "time_slot, user_id"
+            )
+    )
+    @Enumerated(EnumType.STRING)
+    @Column(name = "time_slot", length = 32, nullable = false)
+    private Set<PlayTimeSlot> preferredTimeSlots = new HashSet<>();
+
+    @ElementCollection(fetch = FetchType.LAZY)
+    @CollectionTable(
+            name = "user_play_purpose",
+            joinColumns = @JoinColumn(name = "user_id"),
+            uniqueConstraints = @UniqueConstraint(
+                    name = "uk_user_play_purpose",
+                    columnNames = {"user_id", "purpose"}
+            ),
+            indexes = @Index(
+                    name = "idx_play_purpose_search",
+                    columnList = "purpose, user_id"
+            )
+    )
+    @Enumerated(EnumType.STRING)
+    @Column(name = "purpose", length = 32, nullable = false)
+    private Set<PlayPurpose> playPurposes = new HashSet<>();
+
     @Column(length = 100)
     private String playStyle;
 
@@ -61,6 +102,27 @@ public class UserProfile {
 
     public void changeProfileImageKey(String profileImageKey) {
         this.profileImageKey = profileImageKey;
+    }
+
+    public void updatePlayPreferences(
+            PlayFormat preferredPlayFormat,
+            Set<PlayTimeSlot> preferredTimeSlots,
+            Set<PlayPurpose> playPurposes
+    ) {
+
+        this.preferredPlayFormat = preferredPlayFormat;
+
+        if (!this.preferredTimeSlots.equals(preferredTimeSlots)) {
+
+            this.preferredTimeSlots.retainAll(preferredTimeSlots);
+            this.preferredTimeSlots.addAll(preferredTimeSlots);
+        }
+
+        if (!this.playPurposes.equals(playPurposes)) {
+
+            this.playPurposes.retainAll(playPurposes);
+            this.playPurposes.addAll(playPurposes);
+        }
     }
 
     public void update(
