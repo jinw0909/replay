@@ -56,12 +56,226 @@ let favoritesOnly =
     libraryParams.get('favorite') === 'true';
 
 
+/* =========================================================
+   Library view and calendar
+   ========================================================= */
+
+const calendarViewButton =
+    document.getElementById('calendar-view-button');
+
+const listViewButton =
+    document.getElementById('list-view-button');
+
+const calendarPanel =
+    document.getElementById('library-calendar');
+
+const calendarDateLabel =
+    document.getElementById('calendar-selected-date');
+
+const calendar = window.LibraryCalendar;
+
+const VIEW_STORAGE_KEY = 'replay.library.view';
+
+function getSavedView() {
+
+    try {
+        return localStorage.getItem(VIEW_STORAGE_KEY);
+    } catch {
+        return null;
+    }
+}
+
+const requestedView =
+    libraryParams.get('view');
+
+let libraryView =
+    requestedView === 'list' || requestedView === 'calendar'
+        ? requestedView
+        : getSavedView() === 'list'
+            ? 'list'
+            : 'calendar';
+
+let calendarDateInitialized = false;
+let viewRequestId = 0;
+
+function getLibraryFilters() {
+
+    const params = new URLSearchParams();
+
+    if (selectedCategory === 'UNSORTED') {
+        params.set('unsorted', 'true');
+    } else if (selectedCategory) {
+        params.set('category', selectedCategory);
+    }
+
+    if (favoritesOnly) {
+        params.set('favorite', 'true');
+    }
+
+    return params;
+}
+
+function getSelectedLibraryDate() {
+
+    return libraryView === 'calendar'
+        ? calendar.getDate()
+        : null;
+}
+
+function appendLibraryViewParams(params) {
+
+    params.set('view', libraryView);
+
+    if (libraryView === 'calendar') {
+        params.set('date', calendar.getDate());
+    } else {
+        params.delete('date');
+    }
+}
+
+function syncLibraryViewUrl() {
+
+    const url = new URL(window.location.href);
+
+    appendLibraryViewParams(url.searchParams);
+
+    history.replaceState(history.state, '', url);
+}
+
+function updateLibraryViewUI() {
+
+    const calendarMode = libraryView === 'calendar';
+
+    calendarPanel.hidden = !calendarMode;
+    calendarDateLabel.hidden = !calendarMode;
+
+    setFilterActive(calendarViewButton, calendarMode);
+    setFilterActive(listViewButton, !calendarMode);
+}
+
+async function initializeCalendarDate() {
+
+    if (calendarDateInitialized) return;
+
+    const requestedDate = libraryParams.get('date');
+
+    if (calendar.setDate(requestedDate)) {
+        calendarDateInitialized = true;
+        return;
+    }
+
+    try {
+
+        const result = await api(
+            '/api/videos/calendar/latest'
+        );
+
+        if (result.date) {
+            calendar.setDate(result.date);
+        }
+
+    } catch (error) {
+
+        console.warn(
+            'Failed to load latest library date',
+            error
+        );
+    }
+
+    calendarDateInitialized = true;
+}
+
+async function switchLibraryView(view) {
+
+    if (uploading || view === libraryView) return;
+
+    const requestId = ++viewRequestId;
+
+    libraryView = view;
+
+    // 이전 목록 조회가 화면을 덮어쓰지 않도록 무효화
+    ++listRequestId;
+
+    loading = false;
+    videoGrid.replaceChildren();
+    emptyState.hidden = true;
+    loadMoreButton.hidden = true;
+
+    setSelectionMode(false);
+    updateLibraryViewUI();
+
+    try {
+        localStorage.setItem(VIEW_STORAGE_KEY, view);
+    } catch (error) {
+        console.warn(error);
+    }
+
+    if (view === 'calendar') {
+
+        await initializeCalendarDate();
+
+        if (requestId !== viewRequestId) return;
+
+        calendar.refresh();
+    }
+
+    if (requestId !== viewRequestId) return;
+
+    syncLibraryViewUrl();
+
+    await loadVideos(true);
+}
+
+async function initializeLibraryView() {
+
+    calendar.initialize({
+
+        getFilters: getLibraryFilters,
+
+        onDateChange: () => {
+
+            if (libraryView !== 'calendar') return;
+
+            syncLibraryViewUrl();
+            loadVideos(true);
+        }
+    });
+
+    calendarViewButton.onclick =
+        () => switchLibraryView('calendar');
+
+    listViewButton.onclick =
+        () => switchLibraryView('list');
+
+    updateLibraryViewUI();
+
+    const requestId = ++viewRequestId;
+
+    if (libraryView === 'calendar') {
+
+        await initializeCalendarDate();
+
+        if (requestId !== viewRequestId) return;
+
+        calendar.refresh();
+    }
+
+    if (requestId !== viewRequestId) return;
+
+    syncLibraryViewUrl();
+
+    await initializeLibraryVideos();
+}
+
+
 function openVideoDetail(id) {
 
     const navigation = {
         token: crypto.randomUUID(),
         selectedCategory,
         favoritesOnly,
+        libraryView,
+        selectedDate: getSelectedLibraryDate(),
         visitedIds: [String(id)],
         loadedPages: Math.max(nextPage, 1),
         scrollY: window.scrollY
@@ -87,6 +301,8 @@ function openVideoDetail(id) {
 
         params.set('favorite', 'true');
     }
+    appendLibraryViewParams(params);
+
     params.set('returnNav', navigation.token);
     const query = params.toString();
 
@@ -123,7 +339,10 @@ async function initializeLibraryVideos() {
             if (stored
                 && stored.token === returnToken
                 && stored.selectedCategory === selectedCategory
-                && stored.favoritesOnly === favoritesOnly) {
+                && stored.favoritesOnly === favoritesOnly
+                && stored.libraryView === libraryView
+                && (stored.selectedDate || null)
+                    === getSelectedLibraryDate()) {
 
                 saved = stored;
             }
@@ -749,6 +968,8 @@ function setUploading(value) {
     uploadButton.disabled = value;
     firstUploadButton.disabled = value;
     videoInput.disabled = value;
+    calendarViewButton.disabled = value;
+    listViewButton.disabled = value;
 
     document.querySelectorAll('.retry-button')
         .forEach(button => button.disabled = value);
@@ -772,6 +993,10 @@ async function processUploads(jobs) {
         // Process one video at a time.
         for (const job of jobs) {
             await uploadVideo(job);
+        }
+
+        if (libraryView === 'calendar') {
+            calendar.refresh();
         }
 
         await loadVideos(true);
@@ -969,6 +1194,10 @@ function applyFilters() {
     history.replaceState(history.state, '', url);
 
     updateFilterUI();
+
+    if (libraryView === 'calendar') {
+        calendar.refresh();
+    }
 
     loadVideos(true);
 }
@@ -1199,6 +1428,12 @@ async function loadVideos(reset = false) {
         params.set('favorite', 'true');
     }
 
+    const selectedDate = getSelectedLibraryDate();
+
+    if (selectedDate) {
+        params.set('date', selectedDate);
+    }
+
     try {
 
         const result = await api(
@@ -1226,7 +1461,17 @@ async function loadVideos(reset = false) {
                 ? libraryText.tryFilter
                 : libraryText.emptyDescription;
 
-        firstUploadButton.hidden = filtered;
+        if (selectedDate) {
+
+            emptyState.querySelector('h2').textContent =
+                libraryText.calendarEmpty;
+
+            emptyState.querySelector('p').textContent =
+                libraryText.calendarEmptyDescription;
+        }
+
+        firstUploadButton.hidden =
+            filtered || Boolean(selectedDate);
 
         loadMoreButton.hidden = !result.hasNext;
 
@@ -1270,4 +1515,4 @@ initializeCategoryOptions();
 
 updateFilterUI();
 
-initializeLibraryVideos();
+initializeLibraryView();

@@ -62,6 +62,14 @@ public interface VideoRepository extends JpaRepository<Video, Long> {
               )
           )
           AND (:favorite = false OR v.favorite = true)
+          AND (
+              :dateFrom IS NULL
+              OR COALESCE(v.capturedAt, v.createdAt) >= :dateFrom
+          )
+          AND (
+              :dateTo IS NULL
+              OR COALESCE(v.capturedAt, v.createdAt) < :dateTo
+          )
         """)
     Page<Video> findLibraryVideos(
             @Param("ownerId") Long ownerId,
@@ -69,6 +77,8 @@ public interface VideoRepository extends JpaRepository<Video, Long> {
             @Param("category") String category,
             @Param("unsorted") boolean unsorted,
             @Param("favorite") boolean favorite,
+            @Param("dateFrom") LocalDateTime dateFrom,
+            @Param("dateTo") LocalDateTime dateTo,
             Pageable pageable
     );
 
@@ -101,6 +111,14 @@ public interface VideoRepository extends JpaRepository<Video, Long> {
           )
       )
       AND (:favorite = false OR v.favorite = true)
+          AND (
+              :dateFrom IS NULL
+              OR COALESCE(v.capturedAt, v.createdAt) >= :dateFrom
+          )
+          AND (
+              :dateTo IS NULL
+              OR COALESCE(v.capturedAt, v.createdAt) < :dateTo
+          )
       AND (
           (
               :previous = true
@@ -131,6 +149,8 @@ public interface VideoRepository extends JpaRepository<Video, Long> {
             @Param("category") String category,
             @Param("unsorted") boolean unsorted,
             @Param("favorite") boolean favorite,
+            @Param("dateFrom") LocalDateTime dateFrom,
+            @Param("dateTo") LocalDateTime dateTo,
             @Param("createdAt") LocalDateTime createdAt,
             @Param("videoId") Long videoId,
             @Param("previous") boolean previous,
@@ -202,6 +222,69 @@ public interface VideoRepository extends JpaRepository<Video, Long> {
     List<Video> findOwnedVideosForUpdate(
             @Param("videoIds") List<Long> videoIds,
             @Param("ownerId") Long ownerId
+    );
+
+
+    @Query("""
+        SELECT CAST(COALESCE(v.capturedAt, v.createdAt) AS LocalDate),
+               COUNT(v.id)
+        FROM Video v
+        WHERE v.owner.id = :ownerId
+          AND v.status = :status
+          AND (
+              :category IS NULL
+              OR EXISTS (
+                  SELECT vc.id
+                  FROM VideoCategoryLink vc
+                  JOIN vc.category c
+                  LEFT JOIN c.parent p
+                  WHERE vc.video = v
+                    AND (
+                        c.code = :category
+                        OR p.code = :category
+                    )
+              )
+          )
+          AND (
+              :unsorted = false
+              OR NOT EXISTS (
+                  SELECT vc.id
+                  FROM VideoCategoryLink vc
+                  WHERE vc.video = v
+              )
+          )
+          AND (:favorite = false OR v.favorite = true)
+          AND (
+              :dateFrom IS NULL
+              OR COALESCE(v.capturedAt, v.createdAt) >= :dateFrom
+          )
+          AND (
+              :dateTo IS NULL
+              OR COALESCE(v.capturedAt, v.createdAt) < :dateTo
+          )
+        GROUP BY CAST(COALESCE(v.capturedAt, v.createdAt) AS LocalDate)
+        ORDER BY CAST(COALESCE(v.capturedAt, v.createdAt) AS LocalDate)
+        """)
+    List<Object[]> findCalendarCounts(
+            @Param("ownerId") Long ownerId,
+            @Param("status") VideoStatus status,
+            @Param("category") String category,
+            @Param("unsorted") boolean unsorted,
+            @Param("favorite") boolean favorite,
+            @Param("dateFrom") LocalDateTime dateFrom,
+            @Param("dateTo") LocalDateTime dateTo
+    );
+
+
+    @Query("""
+        SELECT MAX(COALESCE(v.capturedAt, v.createdAt))
+        FROM Video v
+        WHERE v.owner.id = :ownerId
+          AND v.status = :status
+        """)
+    Optional<LocalDateTime> findLatestLibraryDate(
+            @Param("ownerId") Long ownerId,
+            @Param("status") VideoStatus status
     );
 
 }
