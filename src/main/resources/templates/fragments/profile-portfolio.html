@@ -72,6 +72,42 @@
 
     </div>
 
+    <dl id="portfolio-play-preferences"
+        class="portfolio-play-preferences"
+        hidden>
+
+      <div class="portfolio-preference-row"
+           hidden>
+
+        <dt th:text="#{profile.preference.format}"></dt>
+
+        <dd id="portfolio-preferred-format"
+            class="portfolio-preference-list"></dd>
+
+      </div>
+
+      <div class="portfolio-preference-row"
+           hidden>
+
+        <dt th:text="#{profile.preference.time}"></dt>
+
+        <dd id="portfolio-preferred-times"
+            class="portfolio-preference-list"></dd>
+
+      </div>
+
+      <div class="portfolio-preference-row"
+           hidden>
+
+        <dt th:text="#{profile.preference.purpose}"></dt>
+
+        <dd id="portfolio-play-purposes"
+            class="portfolio-preference-list"></dd>
+
+      </div>
+
+    </dl>
+
     <p id="portfolio-bio"
        class="portfolio-bio"
        hidden></p>
@@ -306,6 +342,32 @@
       years: /*[[#{profile.portfolio.years}]]*/ '',
       months: /*[[#{profile.portfolio.months}]]*/ '',
       beginner: /*[[#{profile.portfolio.beginner}]]*/ '',
+
+      playFormats: {
+        SINGLES: /*[[#{profile.preference.format.SINGLES}]]*/ '',
+        DOUBLES: /*[[#{profile.preference.format.DOUBLES}]]*/ '',
+        BOTH: /*[[#{profile.preference.format.BOTH}]]*/ ''
+      },
+
+      playDays: {
+        WEEKDAY: /*[[#{profile.preference.day.WEEKDAY}]]*/ '',
+        WEEKEND: /*[[#{profile.preference.day.WEEKEND}]]*/ ''
+      },
+
+      playTimes: {
+        MORNING: /*[[#{profile.preference.time.MORNING}]]*/ '',
+        AFTERNOON: /*[[#{profile.preference.time.AFTERNOON}]]*/ '',
+        EVENING: /*[[#{profile.preference.time.EVENING}]]*/ ''
+      },
+
+      playPurposes: {
+        SKILL_IMPROVEMENT: /*[[#{profile.preference.purpose.SKILL_IMPROVEMENT}]]*/ '',
+        RALLY_PRACTICE: /*[[#{profile.preference.purpose.RALLY_PRACTICE}]]*/ '',
+        FRIENDLY_MATCH: /*[[#{profile.preference.purpose.FRIENDLY_MATCH}]]*/ '',
+        TOURNAMENT_PREPARATION: /*[[#{profile.preference.purpose.TOURNAMENT_PREPARATION}]]*/ '',
+        SOCIALIZING: /*[[#{profile.preference.purpose.SOCIALIZING}]]*/ '',
+        FITNESS: /*[[#{profile.preference.purpose.FITNESS}]]*/ ''
+      },
 
       hands: {
         RIGHT: /*[[#{profile.hand.RIGHT}]]*/ '',
