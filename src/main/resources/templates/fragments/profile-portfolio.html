@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<div th:fragment="portfolio(ownProfile)"
+     class="profile-portfolio">
+
+  <p id="portfolio-message"
+     class="profile-message"
+     role="status"
+     th:text="#{library.loading}">
+  </p>
+
+  <div id="portfolio-content" hidden>
+
+    <div class="profile-header">
+
+      <div class="profile-avatar">
+
+        <img id="portfolio-image"
+             alt=""
+             hidden>
+
+        <svg id="portfolio-avatar-placeholder"
+             viewBox="0 0 24 24"
+             fill="none"
+             stroke="currentColor"
+             stroke-width="1.5"
+             aria-hidden="true">
+          <circle cx="12" cy="8" r="4"/>
+          <path d="M4 22v-2a8 8 0 0 1 16 0v2"/>
+        </svg>
+
+      </div>
+
+      <div class="profile-identity">
+
+        <h2 id="portfolio-nickname"></h2>
+
+        <p id="portfolio-username"></p>
+
+        <p id="portfolio-experience"
+           class="portfolio-experience"
+           hidden></p>
+
+      </div>
+
+    </div>
+
+    <div id="portfolio-activity-areas"
+         class="portfolio-activity-areas"
+         hidden>
+
+      <div class="portfolio-area-heading">
+
+        <svg viewBox="0 0 24 24"
+             fill="none"
+             stroke="currentColor"
+             stroke-width="1.7"
+             stroke-linecap="round"
+             stroke-linejoin="round"
+             aria-hidden="true">
+          <path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/>
+          <circle cx="12" cy="10" r="3"/>
+        </svg>
+
+        <span th:text="#{profile.area.title}"></span>
+
+      </div>
+
+      <div id="portfolio-area-list"
+           class="portfolio-area-list"></div>
+
+    </div>
+
+    <dl id="portfolio-play-preferences"
+        class="portfolio-play-preferences"
+        hidden>
+
+      <div class="portfolio-preference-row"
+           hidden>
+
+        <dt th:text="#{profile.preference.format}"></dt>
+
+        <dd id="portfolio-preferred-format"
+            class="portfolio-preference-list"></dd>
+
+      </div>
+
+      <div class="portfolio-preference-row"
+           hidden>
+
+        <dt th:text="#{profile.preference.time}"></dt>
+
+        <dd id="portfolio-preferred-times"
+            class="portfolio-preference-list"></dd>
+
+      </div>
+
+      <div class="portfolio-preference-row"
+           hidden>
+
+        <dt th:text="#{profile.preference.purpose}"></dt>
+
+        <dd id="portfolio-play-purposes"
+            class="portfolio-preference-list"></dd>
+
+      </div>
+
+    </dl>
+
+    <p id="portfolio-bio"
+       class="portfolio-bio"
+       hidden></p>
+
+    <div class="portfolio-owner-actions"
+         th:if="${ownProfile}">
+
+      <a th:href="@{/profile/edit}"
+         class="profile-secondary-button">
+
+        <svg viewBox="0 0 24 24"
+             fill="none"
+             stroke="currentColor"
+             stroke-width="1.7"
+             stroke-linecap="round"
+             stroke-linejoin="round"
+             aria-hidden="true">
+          <path d="m16 3 5 5L8 21H3v-5Z"/>
+          <path d="m13 6 5 5"/>
+        </svg>
+
+        <span th:text="#{profile.portfolio.edit}"></span>
+
+      </a>
+
+      <a id="portfolio-preview"
+         class="profile-secondary-button"
+         hidden>
+
+        <svg viewBox="0 0 24 24"
+             fill="none"
+             stroke="currentColor"
+             stroke-width="1.7"
+             aria-hidden="true">
+          <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/>
+          <circle cx="12" cy="12" r="3"/>
+        </svg>
+
+        <span th:text="#{profile.portfolio.preview}"></span>
+
+      </a>
+
+    </div>
+
+    <div class="portfolio-section">
+
+      <div class="portfolio-section-heading">
+
+        <h2 th:text="#{profile.video.title}"></h2>
+
+        <a th:if="${ownProfile}"
+           th:href="@{/profile/videos}"
+           class="portfolio-text-link">
+
+          <span th:text="#{profile.video.manage}"></span>
+
+          <svg viewBox="0 0 24 24"
+               fill="none"
+               stroke="currentColor"
+               stroke-width="1.7"
+               stroke-linecap="round"
+               stroke-linejoin="round"
+               aria-hidden="true">
+            <path d="m9 18 6-6-6-6"/>
+          </svg>
+
+        </a>
+
+      </div>
+
+      <p id="portfolio-videos-message"
+         class="profile-message"
+         role="status"></p>
+
+      <div id="portfolio-video-content" hidden>
+
+        <div class="portfolio-player-stage">
+
+          <button id="portfolio-video-poster"
+                  class="portfolio-video-poster"
+                  type="button"
+                  th:attr="aria-label=#{profile.video.play}">
+
+            <img id="portfolio-video-poster-image"
+                 alt=""
+                 hidden>
+
+            <span class="portfolio-play-icon"
+                  aria-hidden="true">
+
+              <svg viewBox="0 0 24 24"
+                   fill="currentColor">
+                <path d="M8 5v14l11-7z"/>
+              </svg>
+
+            </span>
+
+          </button>
+
+          <video id="portfolio-video-player"
+                 controls
+                 playsinline
+                 preload="none"
+                 hidden></video>
+
+        </div>
+
+        <div class="portfolio-player-navigation">
+
+          <span id="portfolio-representative-label"
+                class="profile-video-representative-label"
+                th:text="#{profile.video.representative}"
+                hidden></span>
+
+          <div class="portfolio-player-controls">
+
+            <button id="portfolio-video-prev"
+                    class="portfolio-icon-button"
+                    type="button"
+                    th:attr="aria-label=#{video.detail.previous}">
+
+              <svg viewBox="0 0 24 24"
+                   fill="none"
+                   stroke="currentColor"
+                   stroke-width="1.7">
+                <path d="m15 18-6-6 6-6"/>
+              </svg>
+
+            </button>
+
+            <span id="portfolio-video-position"></span>
+
+            <button id="portfolio-video-next"
+                    class="portfolio-icon-button"
+                    type="button"
+                    th:attr="aria-label=#{video.detail.next}">
+
+              <svg viewBox="0 0 24 24"
+                   fill="none"
+                   stroke="currentColor"
+                   stroke-width="1.7">
+                <path d="m9 18 6-6-6-6"/>
+              </svg>
+
+            </button>
+
+          </div>
+
+        </div>
+
+        <div id="portfolio-video-list"
+             class="portfolio-video-strip">
+        </div>
+
+      </div>
+
+      <div id="portfolio-video-empty"
+           class="profile-video-empty"
+           th:text="#{profile.video.empty}"
+           hidden></div>
+
+    </div>
+
+    <div class="portfolio-section">
+
+      <details id="portfolio-tennis-details"
+               class="portfolio-details">
+
+        <summary>
+
+          <span th:text="#{profile.portfolio.details}"></span>
+
+          <svg viewBox="0 0 24 24"
+               fill="none"
+               stroke="currentColor"
+               stroke-width="1.7"
+               stroke-linecap="round"
+               stroke-linejoin="round"
+               aria-hidden="true">
+            <path d="m6 9 6 6 6-6"/>
+          </svg>
+
+        </summary>
+
+        <dl class="public-profile-details">
+
+          <div class="public-profile-detail">
+            <dt th:text="#{profile.tennisStartedAt}"></dt>
+            <dd id="portfolio-tennis-started-at"></dd>
+          </div>
+
+          <div class="public-profile-detail">
+            <dt th:text="#{profile.dominantHand}"></dt>
+            <dd id="portfolio-dominant-hand"></dd>
+          </div>
+
+          <div class="public-profile-detail">
+            <dt th:text="#{profile.forehandGrip}"></dt>
+            <dd id="portfolio-forehand-grip"></dd>
+          </div>
+
+          <div class="public-profile-detail">
+            <dt th:text="#{profile.backhandType}"></dt>
+            <dd id="portfolio-backhand-type"></dd>
+          </div>
+
+          <div class="public-profile-detail">
+            <dt th:text="#{profile.playStyle}"></dt>
+            <dd id="portfolio-play-style"></dd>
+          </div>
+
+        </dl>
+
+      </details>
+
+    </div>
+
+  </div>
+
+  <script th:inline="javascript">
+
+    window.portfolioMessages = {
+      language: /*[[${#locale.language}]]*/ 'ko',
+      areaPrimary: /*[[#{profile.area.primary}]]*/ '',
+
+
+      loading: /*[[#{library.loading}]]*/ '',
+      unset: /*[[#{profile.unset}]]*/ '',
+      play: /*[[#{profile.video.play}]]*/ '',
+      playbackError: /*[[#{profile.video.playbackError}]]*/ '',
+
+      years: /*[[#{profile.portfolio.years}]]*/ '',
+      months: /*[[#{profile.portfolio.months}]]*/ '',
+      beginner: /*[[#{profile.portfolio.beginner}]]*/ '',
+
+      playFormats: {
+        SINGLES: /*[[#{profile.preference.format.SINGLES}]]*/ '',
+        DOUBLES: /*[[#{profile.preference.format.DOUBLES}]]*/ '',
+        BOTH: /*[[#{profile.preference.format.BOTH}]]*/ ''
+      },
+
+      playDays: {
+        WEEKDAY: /*[[#{profile.preference.day.WEEKDAY}]]*/ '',
+        WEEKEND: /*[[#{profile.preference.day.WEEKEND}]]*/ ''
+      },
+
+      playTimes: {
+        MORNING: /*[[#{profile.preference.time.MORNING}]]*/ '',
+        AFTERNOON: /*[[#{profile.preference.time.AFTERNOON}]]*/ '',
+        EVENING: /*[[#{profile.preference.time.EVENING}]]*/ ''
+      },
+
+      playPurposes: {
+        SKILL_IMPROVEMENT: /*[[#{profile.preference.purpose.SKILL_IMPROVEMENT}]]*/ '',
+        RALLY_PRACTICE: /*[[#{profile.preference.purpose.RALLY_PRACTICE}]]*/ '',
+        FRIENDLY_MATCH: /*[[#{profile.preference.purpose.FRIENDLY_MATCH}]]*/ '',
+        TOURNAMENT_PREPARATION: /*[[#{profile.preference.purpose.TOURNAMENT_PREPARATION}]]*/ '',
+        SOCIALIZING: /*[[#{profile.preference.purpose.SOCIALIZING}]]*/ '',
+        FITNESS: /*[[#{profile.preference.purpose.FITNESS}]]*/ ''
+      },
+
+      hands: {
+        RIGHT: /*[[#{profile.hand.RIGHT}]]*/ '',
+        LEFT: /*[[#{profile.hand.LEFT}]]*/ ''
+      },
+
+      grips: {
+        CONTINENTAL: /*[[#{profile.grip.CONTINENTAL}]]*/ '',
+        EASTERN: /*[[#{profile.grip.EASTERN}]]*/ '',
+        SEMI_WESTERN: /*[[#{profile.grip.SEMI_WESTERN}]]*/ '',
+        WESTERN: /*[[#{profile.grip.WESTERN}]]*/ '',
+        OTHER: /*[[#{profile.grip.OTHER}]]*/ ''
+      },
+
+      backhands: {
+        ONE_HANDED: /*[[#{profile.backhand.ONE_HANDED}]]*/ '',
+        TWO_HANDED: /*[[#{profile.backhand.TWO_HANDED}]]*/ '',
+        BOTH: /*[[#{profile.backhand.BOTH}]]*/ ''
+      }
+    };
+
+  </script>
+
+  <script th:src="@{/js/api.js}" defer></script>
+  <script th:src="@{/js/profile-video-common.js}" defer></script>
+  <script th:src="@{/js/profile-video-player.js}" defer></script>
+  <script th:src="@{/js/profile-portfolio.js}" defer></script>
+
+</div>
+
+</html>

@@ -28,7 +28,48 @@ public class ProfilePageController {
             userSocialAccountService;
 
     @GetMapping("/profile")
-    public String profile(
+    public String profile() {
+        return "profile";
+    }
+
+    @GetMapping("/profile/preview")
+    public String previewProfile(
+            Principal principal,
+            Model model
+    ) {
+
+        model.addAttribute(
+                "username",
+                principal.getName()
+        );
+
+        model.addAttribute("preview", true);
+
+        return "public-profile";
+    }
+
+    @GetMapping("/profile/edit")
+    public String editProfile() {
+        return "profile-edit";
+    }
+
+    @GetMapping("/profile/videos")
+    public String profileVideos() {
+        return "profile-videos";
+    }
+
+    @GetMapping("/profile/activity-areas")
+    public String activityAreas() {
+        return "profile-activity-areas";
+    }
+
+    @GetMapping("/profile/videos/select")
+    public String selectProfileVideos() {
+        return "profile-video-select";
+    }
+
+    @GetMapping("/settings")
+    public String settings(
             Principal principal,
             Model model
     ) {
@@ -45,7 +86,12 @@ public class ProfilePageController {
                 environment.matchesProfiles("google")
         );
 
-        return "profile";
+        return "settings";
+    }
+
+    @GetMapping("/settings/language")
+    public String language() {
+        return "settings-language";
     }
 
     @GetMapping("/profile/password")

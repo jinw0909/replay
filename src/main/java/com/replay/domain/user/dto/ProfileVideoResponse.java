@@ -9,6 +9,7 @@ public record ProfileVideoResponse(
 
         Long videoId,
         boolean representative,
+        int displayOrder,
         Long durationMs,
         String thumbnailUrl,
         LocalDateTime capturedAt,
@@ -26,6 +27,7 @@ public record ProfileVideoResponse(
         return new ProfileVideoResponse(
                 video.getId(),
                 profileVideo.isRepresentative(),
+                profileVideo.getDisplayOrder(),
                 video.getDurationMs(),
                 thumbnailUrl,
                 video.getCapturedAt(),

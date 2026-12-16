@@ -17,7 +17,8 @@ public record UserProfileResponse(
         BackhandType backhandType,
         String playStyle,
         String bio,
-        String profileImageUrl
+        String profileImageUrl,
+        PlayPreferences playPreferences
 
 ) {
 
@@ -39,7 +40,8 @@ public record UserProfileResponse(
                 profile == null ? null : profile.getBackhandType(),
                 profile == null ? null : profile.getPlayStyle(),
                 profile == null ? null : profile.getBio(),
-                profileImageUrl
+                profileImageUrl,
+                PlayPreferences.from(profile)
         );
     }
 }

@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ko"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(
+          #{settings.language},
+          'settings',
+          ~{::section},
+          '/css/settings.css'
+      )}">
+
+<section class="settings-page">
+
+  <div class="settings-heading">
+
+    <a th:href="@{/settings}"
+       class="settings-back"
+       th:attr="aria-label=#{nav.settings}">
+
+      <svg viewBox="0 0 24 24"
+           fill="none"
+           stroke="currentColor"
+           stroke-width="1.8"
+           stroke-linecap="round"
+           stroke-linejoin="round"
+           aria-hidden="true">
+        <path d="m12 19-7-7 7-7M5 12h14"/>
+      </svg>
+
+    </a>
+
+    <h1 th:text="#{settings.language}"></h1>
+
+  </div>
+
+  <div class="settings-options">
+
+    <a th:href="@{/settings/language(lang='ko')}"
+       class="settings-option"
+       th:classappend="${#locale.language == 'ko' ? 'selected' : ''}"
+       th:attr="aria-current=${#locale.language == 'ko' ? 'true' : null}">
+
+      <span>한국어</span>
+
+      <svg th:if="${#locale.language == 'ko'}"
+           viewBox="0 0 24 24"
+           fill="none"
+           stroke="currentColor"
+           stroke-width="2"
+           stroke-linecap="round"
+           stroke-linejoin="round"
+           aria-hidden="true">
+        <path d="m5 12 4 4L19 6"/>
+      </svg>
+
+    </a>
+
+    <a th:href="@{/settings/language(lang='en')}"
+       class="settings-option"
+       th:classappend="${#locale.language == 'en' ? 'selected' : ''}"
+       th:attr="aria-current=${#locale.language == 'en' ? 'true' : null}">
+
+      <span>English</span>
+
+      <svg th:if="${#locale.language == 'en'}"
+           viewBox="0 0 24 24"
+           fill="none"
+           stroke="currentColor"
+           stroke-width="2"
+           stroke-linecap="round"
+           stroke-linejoin="round"
+           aria-hidden="true">
+        <path d="m5 12 4 4L19 6"/>
+      </svg>
+
+    </a>
+
+  </div>
+
+</section>
+
+</html>

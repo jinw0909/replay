@@ -17,11 +17,18 @@ import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
+import java.util.HashSet;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class ProfileVideoService {
+
+    private static final int MAX_PROFILE_VIDEOS = 10;
+
 
     private final UserRepository userRepository;
     private final VideoRepository videoRepository;
@@ -65,11 +72,29 @@ public class ProfileVideoService {
             return;
         }
 
-        boolean firstVideo = !profileVideoRepository
-                .existsByUser_Id(user.getId());
+        long registeredCount = profileVideoRepository
+                .countByUser_Id(user.getId());
+
+        if (registeredCount >= MAX_PROFILE_VIDEOS) {
+
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    "error.profileVideo.limitExceeded"
+            );
+        }
+
+        boolean firstVideo = registeredCount == 0;
+
+        int displayOrder = profileVideoRepository
+                .findMaxDisplayOrder(user.getId()) + 1;
 
         profileVideoRepository.save(
-                new ProfileVideo(user, video, firstVideo)
+                new ProfileVideo(
+                        user,
+                        video,
+                        firstVideo,
+                        displayOrder
+                )
         );
     }
 
@@ -108,6 +133,60 @@ public class ProfileVideoService {
         profileVideo.changeRepresentative(true);
     }
 
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public void updateOrder(
+            String username,
+            List<Long> videoIds
+    ) {
+
+        User user = lockUser(username);
+
+        if (videoIds == null
+                || videoIds.stream().anyMatch(id -> id == null)
+                || new HashSet<>(videoIds).size() != videoIds.size()) {
+
+            throw invalidOrder();
+        }
+
+        List<ProfileVideo> videos = profileVideoRepository
+                .findAllByUser_IdAndVideo_StatusOrderByDisplayOrderAscIdAsc(
+                        user.getId(),
+                        VideoStatus.READY
+                )
+                .stream()
+                .filter(item -> item.getVideo()
+                        .getOwner()
+                        .getId()
+                        .equals(user.getId()))
+                .toList();
+
+        Map<Long, ProfileVideo> videoMap = videos.stream()
+                .collect(Collectors.toMap(
+                        item -> item.getVideo().getId(),
+                        Function.identity()
+                ));
+
+        if (videoIds.size() != videoMap.size()
+                || !videoMap.keySet().containsAll(videoIds)) {
+
+            throw invalidOrder();
+        }
+
+        for (int i = 0; i < videoIds.size(); i++) {
+
+            videoMap.get(videoIds.get(i))
+                    .changeDisplayOrder(i);
+        }
+    }
+
+    private ApiException invalidOrder() {
+
+        return new ApiException(
+                HttpStatus.BAD_REQUEST,
+                "error.profileVideo.invalidOrder"
+        );
+    }
+
     public String getPlaybackUrl(
             String currentUsername,
             String username,
@@ -137,7 +216,7 @@ public class ProfileVideoService {
     private List<ProfileVideoResponse> getVideos(Long userId) {
 
         return profileVideoRepository
-                .findAllByUser_IdAndVideo_StatusOrderByRepresentativeDescCreatedAtDescIdDesc(
+                .findAllByUser_IdAndVideo_StatusOrderByDisplayOrderAscIdAsc(
                         userId,
                         VideoStatus.READY
                 )
