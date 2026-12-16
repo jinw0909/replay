@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ko"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(#{profile.video.select}, 'profile', ~{::section}, '/css/profile.css')}">
+
+<section class="profile-page profile-video-select-page">
+
+  <div class="profile-subpage-heading">
+
+    <a th:href="@{/profile/videos}"
+       class="public-profile-back"
+       th:attr="aria-label=#{profile.video.manage}">
+
+      <svg viewBox="0 0 24 24"
+           fill="none"
+           stroke="currentColor"
+           stroke-width="1.7"
+           stroke-linecap="round"
+           stroke-linejoin="round"
+           aria-hidden="true">
+        <path d="m12 19-7-7 7-7M5 12h14"/>
+      </svg>
+
+    </a>
+
+    <h1 th:text="#{profile.video.select}"></h1>
+
+    <a th:href="@{/profile/videos}"
+       class="profile-primary-button"
+       th:text="#{profile.video.done}">
+    </a>
+
+  </div>
+
+  <p class="profile-message"
+     th:text="#{profile.video.notice}">
+  </p>
+
+  <div class="profile-video-filters">
+
+    <select id="profile-video-category"
+            class="category-dropdown">
+
+      <option value=""
+              th:text="#{profile.video.all}">
+      </option>
+
+      <option value="UNSORTED"
+              th:text="#{profile.video.unsorted}">
+      </option>
+
+    </select>
+
+    <label>
+      <input id="profile-video-favorite"
+             type="checkbox">
+
+      <span th:text="#{profile.video.favorite}"></span>
+    </label>
+
+  </div>
+
+  <p id="profile-video-picker-message"
+     class="profile-message"
+     role="status">
+  </p>
+
+  <div id="profile-video-picker-list"
+       class="profile-video-grid">
+  </div>
+
+  <button id="profile-video-load-more"
+          class="profile-secondary-button profile-video-load-more"
+          type="button"
+          th:text="#{profile.video.loadMore}"
+          hidden>
+  </button>
+
+  <script th:inline="javascript">
+    window.profileVideoMessages = {
+      loading: /*[[#{library.loading}]]*/ '',
+      noAvailable: /*[[#{profile.video.noAvailable}]]*/ '',
+      registered: /*[[#{profile.video.registered}]]*/ '',
+      add: /*[[#{profile.video.add}]]*/ ''
+    };
+  </script>
+
+  <script th:src="@{/js/api.js}" defer></script>
+  <script th:src="@{/js/profile-video-common.js}" defer></script>
+  <script th:src="@{/js/profile-video-select.js}" defer></script>
+
+</section>
+</html>

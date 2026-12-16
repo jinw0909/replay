@@ -44,6 +44,9 @@ public class ProfileVideo {
     @Column(nullable = false)
     private boolean representative;
 
+    @Column(nullable = false)
+    private int displayOrder;
+
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
@@ -51,14 +54,20 @@ public class ProfileVideo {
     public ProfileVideo(
             User user,
             Video video,
-            boolean representative
+            boolean representative,
+            int displayOrder
     ) {
         this.user = user;
         this.video = video;
         this.representative = representative;
+        this.displayOrder = displayOrder;
     }
 
     public void changeRepresentative(boolean representative) {
         this.representative = representative;
+    }
+
+    public void changeDisplayOrder(int displayOrder) {
+        this.displayOrder = displayOrder;
     }
 }

@@ -16,7 +16,7 @@ public interface ProfileVideoRepository
 
     @EntityGraph(attributePaths = {"video"})
     List<ProfileVideo>
-    findAllByUser_IdAndVideo_StatusOrderByRepresentativeDescCreatedAtDescIdDesc(
+    findAllByUser_IdAndVideo_StatusOrderByDisplayOrderAscIdAsc(
             Long userId,
             VideoStatus status
     );
@@ -50,4 +50,14 @@ public interface ProfileVideoRepository
     void deleteAllByVideo_Id(
             @Param("videoId") Long videoId
     );
+
+    @Query("""
+        SELECT COALESCE(MAX(pv.displayOrder), -1)
+        FROM ProfileVideo pv
+        WHERE pv.user.id = :userId
+        """)
+    int findMaxDisplayOrder(
+            @Param("userId") Long userId
+    );
+
 }

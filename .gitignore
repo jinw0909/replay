@@ -45,3 +45,6 @@ out/
 
 # Private local configuration
 application-secret.properties
+
+# Python cache
+__pycache__/

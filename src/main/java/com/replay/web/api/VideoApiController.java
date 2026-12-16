@@ -13,6 +13,10 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import org.springframework.format.annotation.DateTimeFormat;
+
+import java.time.LocalDate;
+import java.time.YearMonth;
 import java.security.Principal;
 import java.util.Map;
 
@@ -96,7 +100,11 @@ public class VideoApiController {
             boolean unsorted,
 
             @RequestParam(defaultValue = "false")
-            boolean favorite
+            boolean favorite,
+
+            @RequestParam(required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+            LocalDate date
     ) {
 
         return ResponseEntity.ok()
@@ -107,7 +115,8 @@ public class VideoApiController {
                         size,
                         category,
                         unsorted,
-                        favorite
+                        favorite,
+                        date
                 ));
     }
 
@@ -180,7 +189,11 @@ public class VideoApiController {
             @RequestParam(defaultValue = "false")
             boolean unsorted,
             @RequestParam(defaultValue = "false")
-            boolean favorite
+            boolean favorite,
+
+            @RequestParam(required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+            LocalDate date
     ) {
 
         return videoService.getNavigation(
@@ -188,7 +201,8 @@ public class VideoApiController {
                 videoId,
                 category,
                 unsorted,
-                favorite
+                favorite,
+                date
         );
     }
 
@@ -224,4 +238,51 @@ public class VideoApiController {
                         size
                 ));
     }
+
+    @GetMapping("/calendar")
+    public ResponseEntity<VideoCalendarResponse> getCalendar(
+            Principal principal,
+
+            @RequestParam
+            @DateTimeFormat(pattern = "uuuu-MM")
+            YearMonth month,
+
+            @RequestParam(required = false)
+            String category,
+
+            @RequestParam(defaultValue = "false")
+            boolean unsorted,
+
+            @RequestParam(defaultValue = "false")
+            boolean favorite
+    ) {
+
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(videoService.getCalendar(
+                        principal.getName(),
+                        month,
+                        category,
+                        unsorted,
+                        favorite
+                ));
+    }
+
+
+    public record LatestLibraryDateResponse(LocalDate date) {
+    }
+
+    @GetMapping("/calendar/latest")
+    public ResponseEntity<LatestLibraryDateResponse> getLatestLibraryDate(
+            Principal principal
+    ) {
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(new LatestLibraryDateResponse(
+                        videoService.getLatestLibraryDate(
+                                principal.getName()
+                        )
+                ));
+    }
+
 }

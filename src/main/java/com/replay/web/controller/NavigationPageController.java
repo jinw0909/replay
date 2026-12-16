@@ -8,7 +8,7 @@ public class NavigationPageController {
 
     @GetMapping("/calendar")
     public String calendar() {
-        return "calendar";
+        return "redirect:/?view=calendar";
     }
 
     @GetMapping("/messages")

@@ -38,6 +38,8 @@ import javax.imageio.ImageReader;
 import javax.imageio.stream.ImageInputStream;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -301,6 +303,21 @@ public class VideoService {
             boolean unsorted,
             boolean favorite
     ) {
+        return getVideos(
+                username, page, size,
+                category, unsorted, favorite, null
+        );
+    }
+
+    public VideoPageResponse getVideos(
+            String username,
+            int page,
+            int size,
+            String category,
+            boolean unsorted,
+            boolean favorite,
+            LocalDate date
+    ) {
 
         if (page < 0 || size < 1 || size > 100) {
             throw new ApiException(
@@ -333,6 +350,8 @@ public class VideoService {
                 category,
                 unsorted,
                 favorite,
+                date == null ? null : date.atStartOfDay(),
+                date == null ? null : date.plusDays(1).atStartOfDay(),
                 pageable
         );
 
@@ -643,6 +662,20 @@ public class VideoService {
             boolean unsorted,
             boolean favorite
     ) {
+        return getNavigation(
+                username, videoId,
+                category, unsorted, favorite, null
+        );
+    }
+
+    public VideoNavigationResponse getNavigation(
+            String username,
+            Long videoId,
+            String category,
+            boolean unsorted,
+            boolean favorite,
+            LocalDate date
+    ) {
 
         if (category != null && unsorted) {
             throw new ApiException(
@@ -684,6 +717,8 @@ public class VideoService {
                 category,
                 unsorted,
                 favorite,
+                date == null ? null : date.atStartOfDay(),
+                date == null ? null : date.plusDays(1).atStartOfDay(),
                 video.getCreatedAt(),
                 video.getId(),
                 true,
@@ -696,6 +731,8 @@ public class VideoService {
                 category,
                 unsorted,
                 favorite,
+                date == null ? null : date.atStartOfDay(),
+                date == null ? null : date.plusDays(1).atStartOfDay(),
                 video.getCreatedAt(),
                 video.getId(),
                 false,
@@ -817,4 +854,57 @@ public class VideoService {
 
         return VideoPageResponse.from(result);
     }
+
+    public VideoCalendarResponse getCalendar(
+            String username,
+            YearMonth month,
+            String category,
+            boolean unsorted,
+            boolean favorite
+    ) {
+
+        if (category != null && unsorted) {
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    "error.video.categoryFilterConflict"
+            );
+        }
+
+        User owner = findUser(username);
+
+        List<VideoCalendarResponse.Day> days =
+                videoRepository.findCalendarCounts(
+                        owner.getId(),
+                        VideoStatus.READY,
+                        category,
+                        unsorted,
+                        favorite,
+                        month.atDay(1).atStartOfDay(),
+                        month.plusMonths(1).atDay(1).atStartOfDay()
+                ).stream()
+                .map(row -> new VideoCalendarResponse.Day(
+                        (LocalDate) row[0],
+                        ((Number) row[1]).longValue()
+                ))
+                .toList();
+
+        return new VideoCalendarResponse(
+                month.toString(),
+                days
+        );
+    }
+
+
+    public LocalDate getLatestLibraryDate(String username) {
+
+        User owner = findUser(username);
+
+        return videoRepository.findLatestLibraryDate(
+                        owner.getId(),
+                        VideoStatus.READY
+                )
+                .map(value -> value.toLocalDate())
+                .orElse(null);
+    }
+
 }

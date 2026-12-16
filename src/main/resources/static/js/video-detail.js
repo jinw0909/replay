@@ -165,6 +165,15 @@ function getNavigationParams() {
         params.set('favorite', 'true');
     }
 
+    if (navigationSession.libraryView === 'calendar'
+        && navigationSession.selectedDate) {
+
+        params.set(
+            'date',
+            navigationSession.selectedDate
+        );
+    }
+
     return params;
 }
 
@@ -173,6 +182,16 @@ function getLibraryUrl() {
     if (!navigationSession) return '/';
 
     const params = getNavigationParams();
+
+    if (navigationSession.libraryView === 'calendar') {
+
+        params.set('view', 'calendar');
+
+    } else {
+
+        params.set('view', 'list');
+        params.delete('date');
+    }
 
     if (navigationSession.loadedPages) {
 

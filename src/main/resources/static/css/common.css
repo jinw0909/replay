@@ -459,10 +459,10 @@ span.nav-item.active {
 }
 
 /* =========================================================
-   Header profile
+   Header settings
    ========================================================= */
 
-.header-profile-button {
+.header-settings-button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -479,16 +479,16 @@ span.nav-item.active {
     color: var(--muted);
 }
 
-.header-profile-button svg {
+.header-settings-button svg {
     width: 22px;
     height: 22px;
 }
 
-.header-profile-button:hover {
+.header-settings-button:hover {
     background: var(--surface-hover);
 }
 
-.header-profile-button.active {
+.header-settings-button.active {
     color: var(--primary);
     border-color: var(--primary);
 }
@@ -510,13 +510,36 @@ span.nav-item.active {
         min-width: 0;
     }
 
-    .header-profile-button {
+    .header-settings-button {
         width: 34px;
         height: 34px;
     }
 
-    .header-profile-button svg {
+    .header-settings-button svg {
         width: 20px;
         height: 20px;
     }
+}
+
+/* Settings entry */
+
+.header-settings-button {
+    width: 44px;
+    height: 44px;
+    border: 0;
+    background: transparent;
+}
+
+.header-settings-button svg {
+    width: 23px;
+    height: 23px;
+}
+
+.header-settings-button.active {
+    color: var(--primary);
+}
+
+.header-settings-button:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
 }
