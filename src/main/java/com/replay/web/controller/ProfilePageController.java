@@ -28,7 +28,12 @@ public class ProfilePageController {
             userSocialAccountService;
 
     @GetMapping("/profile")
-    public String profile(
+    public String profile() {
+        return "profile";
+    }
+
+    @GetMapping("/settings")
+    public String settings(
             Principal principal,
             Model model
     ) {
@@ -45,7 +50,12 @@ public class ProfilePageController {
                 environment.matchesProfiles("google")
         );
 
-        return "profile";
+        return "settings";
+    }
+
+    @GetMapping("/settings/language")
+    public String language() {
+        return "settings-language";
     }
 
     @GetMapping("/profile/password")
