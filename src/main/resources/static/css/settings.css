@@ -113,6 +113,11 @@
     color: inherit;
 }
 
+.settings-option {
+    padding: 16px;
+    box-sizing: border-box;
+}
+
 .settings-option.selected svg {
     color: var(--primary);
 }
