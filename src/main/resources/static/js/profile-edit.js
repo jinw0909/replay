@@ -336,7 +336,7 @@ function updateProfileUI() {
     profileFields.disabled = busy;
     profileActions.hidden = false;
 
-    saveButton.disabled = busy;
+    saveButton.disabled = busy || !hasUnsavedChanges();
     cancelButton.disabled = busy;
 
     profileImageChangeButton.disabled = busy;
@@ -555,6 +555,12 @@ function hasUnsavedChanges() {
     );
 }
 
+for (const field of Object.values(fields)) {
+
+    field.addEventListener('input', updateProfileUI);
+    field.addEventListener('change', updateProfileUI);
+}
+
 cancelButton.onclick = () => {
 
     if (saving || imageBusy) return;
@@ -566,7 +572,10 @@ profileForm.onsubmit = async event => {
 
     event.preventDefault();
 
-    if (!currentProfile || saving || imageBusy) return;
+    if (!currentProfile
+        || saving
+        || imageBusy
+        || !hasUnsavedChanges()) return;
 
     const request = {};
 
@@ -633,6 +642,8 @@ window.addEventListener('pageshow', event => {
         restoreProfileDraft();
 
         loadActivityAreaSummary();
+
+        updateProfileUI();
     }
 });
 
