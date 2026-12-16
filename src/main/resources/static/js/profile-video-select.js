@@ -13,7 +13,19 @@
     const favorite = byId('profile-video-favorite');
     const loadMore = byId('profile-video-load-more');
 
+    const MAX_PROFILE_VIDEOS = 10;
+
+    const count = byId('profile-video-picker-count');
+
+    const limitMessage =
+        byId('profile-video-limit-message');
+
     const registeredIds = new Set();
+
+    function isFull() {
+
+        return registeredIds.size >= MAX_PROFILE_VIDEOS;
+    }
 
     let page = 0;
     let loading = false;
@@ -24,6 +36,12 @@
 
         const disabled = !initialized || loading || busy;
 
+        count.textContent = initialized
+            ? `${registeredIds.size} / ${MAX_PROFILE_VIDEOS}`
+            : '';
+
+        limitMessage.hidden = !initialized || !isFull();
+
         category.disabled = disabled;
         favorite.disabled = disabled;
         loadMore.disabled = disabled;
@@ -33,6 +51,7 @@
 
                 button.disabled =
                     disabled
+                    || isFull()
                     || registeredIds.has(button.dataset.videoId);
             });
     }
@@ -42,6 +61,7 @@
         const key = String(videoId);
 
         if (busy || loading || !initialized
+            || isFull()
             || registeredIds.has(key)) return;
 
         busy = true;
@@ -89,7 +109,7 @@
         );
 
         button.dataset.videoId = key;
-        button.disabled = exists;
+        button.disabled = exists || isFull();
 
         card.append(
             ui.createThumbnail(video),
@@ -216,6 +236,44 @@
             updateUI();
         }
     }
+
+    window.addEventListener('pageshow', async event => {
+
+        if (!event.persisted || busy || loading) return;
+
+        busy = true;
+        updateUI();
+
+        try {
+
+            const registered = await api(baseUrl);
+
+            registeredIds.clear();
+
+            for (const video of registered) {
+
+                registeredIds.add(String(video.videoId));
+            }
+
+            list.querySelectorAll('button[data-video-id]')
+                .forEach(button => {
+
+                    button.textContent =
+                        registeredIds.has(button.dataset.videoId)
+                            ? text.registered
+                            : text.add;
+                });
+
+        } catch (error) {
+
+            message.textContent = error.message;
+
+        } finally {
+
+            busy = false;
+            updateUI();
+        }
+    });
 
     initialize();
 

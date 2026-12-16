@@ -27,6 +27,9 @@ import java.util.stream.Collectors;
 @Transactional(readOnly = true)
 public class ProfileVideoService {
 
+    private static final int MAX_PROFILE_VIDEOS = 10;
+
+
     private final UserRepository userRepository;
     private final VideoRepository videoRepository;
     private final ProfileVideoRepository profileVideoRepository;
@@ -69,8 +72,18 @@ public class ProfileVideoService {
             return;
         }
 
-        boolean firstVideo = !profileVideoRepository
-                .existsByUser_Id(user.getId());
+        long registeredCount = profileVideoRepository
+                .countByUser_Id(user.getId());
+
+        if (registeredCount >= MAX_PROFILE_VIDEOS) {
+
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    "error.profileVideo.limitExceeded"
+            );
+        }
+
+        boolean firstVideo = registeredCount == 0;
 
         int displayOrder = profileVideoRepository
                 .findMaxDisplayOrder(user.getId()) + 1;
