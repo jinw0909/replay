@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ko"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(#{profile.video.manage}, 'profile', ~{::section}, '/css/profile.css')}">
+
+<section class="profile-page profile-video-manage-page">
+
+  <div class="profile-subpage-heading">
+
+    <a th:href="@{/profile}"
+       class="public-profile-back"
+       th:attr="aria-label=#{nav.profile}">
+
+      <svg viewBox="0 0 24 24"
+           fill="none"
+           stroke="currentColor"
+           stroke-width="1.7"
+           stroke-linecap="round"
+           stroke-linejoin="round"
+           aria-hidden="true">
+        <path d="m12 19-7-7 7-7M5 12h14"/>
+      </svg>
+
+    </a>
+
+    <h1 th:text="#{profile.video.manage}"></h1>
+
+    <a th:href="@{/profile/videos/select}"
+       class="profile-primary-button"
+       th:text="#{profile.video.add}">
+    </a>
+
+  </div>
+
+  <p class="profile-message"
+     th:text="#{profile.video.notice}">
+  </p>
+
+  <p id="profile-videos-message"
+     class="profile-message"
+     role="status">
+  </p>
+
+  <div class="profile-videos-section">
+
+    <h2 th:text="#{profile.video.representative}"></h2>
+
+    <div id="profile-representative-video"></div>
+
+    <div class="profile-videos-heading">
+
+      <h2 th:text="#{profile.video.title}"></h2>
+
+      <span id="profile-video-count"
+            class="profile-video-count">
+      </span>
+
+    </div>
+
+    <div id="profile-video-list"
+         class="profile-video-manage-list">
+    </div>
+
+  </div>
+
+  <script th:inline="javascript">
+    window.profileVideoMessages = {
+      loading: /*[[#{library.loading}]]*/ '',
+      empty: /*[[#{profile.video.empty}]]*/ '',
+      noRepresentative: /*[[#{profile.video.noRepresentative}]]*/ '',
+      representative: /*[[#{profile.video.representative}]]*/ '',
+      setRepresentative: /*[[#{profile.video.setRepresentative}]]*/ '',
+      remove: /*[[#{profile.video.remove}]]*/ '',
+      removeConfirm: /*[[#{profile.video.removeConfirm}]]*/ ''
+    };
+  </script>
+
+  <script th:src="@{/js/api.js}" defer></script>
+  <script th:src="@{/js/profile-video-common.js}" defer></script>
+  <script th:src="@{/js/profile-video-manage.js}" defer></script>
+
+</section>
+</html>

@@ -32,6 +32,21 @@ public class ProfilePageController {
         return "profile";
     }
 
+    @GetMapping("/profile/edit")
+    public String editProfile() {
+        return "profile-edit";
+    }
+
+    @GetMapping("/profile/videos")
+    public String profileVideos() {
+        return "profile-videos";
+    }
+
+    @GetMapping("/profile/videos/select")
+    public String selectProfileVideos() {
+        return "profile-video-select";
+    }
+
     @GetMapping("/settings")
     public String settings(
             Principal principal,
