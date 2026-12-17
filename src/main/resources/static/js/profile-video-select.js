@@ -13,18 +13,51 @@
     const favorite = byId('profile-video-favorite');
     const loadMore = byId('profile-video-load-more');
 
-    const MAX_PROFILE_VIDEOS = 10;
+    const MAX_VIDEOS_PER_CATEGORY =
+        ui.MAX_VIDEOS_PER_CATEGORY;
+
+    const targetCategory =
+        ui.categoryFromUrl() || ui.categories[0];
+
+    byId('profile-video-target-category').textContent =
+        ui.categoryLabel(targetCategory);
+
+    document.querySelectorAll(
+        'a[href="/profile/videos"]'
+    ).forEach(link => {
+
+        link.href = ui.categoryUrl(
+            link.href,
+            targetCategory
+        );
+    });
 
     const count = byId('profile-video-picker-count');
 
     const limitMessage =
         byId('profile-video-limit-message');
 
-    const registeredIds = new Set();
+    const registeredIds = new Map();
+
+    function registeredCount() {
+
+        return Array.from(registeredIds.values())
+            .filter(value => value === targetCategory)
+            .length;
+    }
+
+    function registeredLabel(videoId) {
+
+        const category = registeredIds.get(videoId);
+
+        return category
+            ? text.registered + ' (' + ui.categoryLabel(category) + ')'
+            : text.add;
+    }
 
     function isFull() {
 
-        return registeredIds.size >= MAX_PROFILE_VIDEOS;
+        return registeredCount() >= MAX_VIDEOS_PER_CATEGORY;
     }
 
     let page = 0;
@@ -37,7 +70,7 @@
         const disabled = !initialized || loading || busy;
 
         count.textContent = initialized
-            ? `${registeredIds.size} / ${MAX_PROFILE_VIDEOS}`
+            ? `${registeredCount()} / ${MAX_VIDEOS_PER_CATEGORY}`
             : '';
 
         limitMessage.hidden = !initialized || !isFull();
@@ -73,12 +106,17 @@
 
             await api(
                 `${baseUrl}/${videoId}`,
-                { method: 'PUT' }
+                {
+                    method: 'PUT',
+                    body: JSON.stringify({
+                        category: targetCategory
+                    })
+                }
             );
 
-            registeredIds.add(key);
+            registeredIds.set(key, targetCategory);
 
-            button.textContent = text.registered;
+            button.textContent = registeredLabel(key);
 
             message.textContent = '';
 
@@ -104,7 +142,7 @@
         const exists = registeredIds.has(key);
 
         const button = ui.createButton(
-            exists ? text.registered : text.add,
+            registeredLabel(key),
             () => registerVideo(video.id, button)
         );
 
@@ -220,7 +258,7 @@
 
             for (const video of registered) {
 
-                registeredIds.add(String(video.videoId));
+                registeredIds.set(String(video.videoId), video.category);
             }
 
             initialized = true;
@@ -252,16 +290,14 @@
 
             for (const video of registered) {
 
-                registeredIds.add(String(video.videoId));
+                registeredIds.set(String(video.videoId), video.category);
             }
 
             list.querySelectorAll('button[data-video-id]')
                 .forEach(button => {
 
                     button.textContent =
-                        registeredIds.has(button.dataset.videoId)
-                            ? text.registered
-                            : text.add;
+                        registeredLabel(button.dataset.videoId);
                 });
 
         } catch (error) {

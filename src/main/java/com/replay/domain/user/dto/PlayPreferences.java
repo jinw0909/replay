@@ -7,11 +7,15 @@ import com.replay.domain.user.entity.UserProfile;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
+import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 
 public record PlayPreferences(
 
-        PlayFormat preferredPlayFormat,
+        @NotNull
+        @Size(max = 2)
+        List<@NotNull PlayFormat> preferredPlayFormats,
 
         @NotNull
         @Size(max = 6)
@@ -28,22 +32,32 @@ public record PlayPreferences(
         if (profile == null) {
 
             return new PlayPreferences(
-                    null,
+                    List.of(),
                     List.of(),
                     List.of()
             );
         }
 
         return new PlayPreferences(
-                profile.getPreferredPlayFormat(),
-                profile.getPreferredTimeSlots()
-                        .stream()
-                        .sorted()
-                        .toList(),
-                profile.getPlayPurposes()
-                        .stream()
-                        .sorted()
-                        .toList()
+                orderedValues(profile.getPreferredPlayFormats()),
+                orderedValues(profile.getPreferredTimeSlots()),
+                orderedValues(profile.getPlayPurposes())
         );
+    }
+
+    private static <T extends Enum<T>> List<T> orderedValues(
+            Map<T, Integer> priorities
+    ) {
+
+        return priorities.entrySet()
+                .stream()
+                .sorted(
+                        Comparator.comparingInt(
+                                (Map.Entry<T, Integer> entry)
+                                        -> entry.getValue()
+                        ).thenComparing(Map.Entry::getKey)
+                )
+                .map(Map.Entry::getKey)
+                .toList();
     }
 }

@@ -2,6 +2,7 @@ package com.replay.domain.user.service;
 
 import com.replay.domain.user.dto.ProfileVideoResponse;
 import com.replay.domain.user.entity.ProfileVideo;
+import com.replay.domain.user.entity.ProfileVideoCategory;
 import com.replay.domain.user.entity.User;
 import com.replay.domain.user.repository.ProfileVideoRepository;
 import com.replay.domain.user.repository.UserRepository;
@@ -19,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.Map;
 import java.util.HashSet;
+import java.util.Comparator;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -27,7 +29,7 @@ import java.util.stream.Collectors;
 @Transactional(readOnly = true)
 public class ProfileVideoService {
 
-    private static final int MAX_PROFILE_VIDEOS = 10;
+    private static final int MAX_VIDEOS_PER_CATEGORY = 5;
 
 
     private final UserRepository userRepository;
@@ -57,7 +59,11 @@ public class ProfileVideoService {
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
-    public void addVideo(String username, Long videoId) {
+    public void addVideo(
+            String username,
+            Long videoId,
+            ProfileVideoCategory category
+    ) {
 
         User user = lockUser(username);
 
@@ -65,17 +71,23 @@ public class ProfileVideoService {
 
         requireReady(video);
 
-        if (profileVideoRepository
+        ProfileVideo existing = profileVideoRepository
                 .findByUser_IdAndVideo_Id(user.getId(), videoId)
-                .isPresent()) {
+                .orElse(null);
+
+        if (existing != null
+                && existing.getCategory() == category) {
 
             return;
         }
 
-        long registeredCount = profileVideoRepository
-                .countByUser_Id(user.getId());
+        long categoryCount = profileVideoRepository
+                .countByUser_IdAndCategory(
+                        user.getId(),
+                        category
+                );
 
-        if (registeredCount >= MAX_PROFILE_VIDEOS) {
+        if (categoryCount >= MAX_VIDEOS_PER_CATEGORY) {
 
             throw new ApiException(
                     HttpStatus.BAD_REQUEST,
@@ -83,15 +95,27 @@ public class ProfileVideoService {
             );
         }
 
-        boolean firstVideo = registeredCount == 0;
-
         int displayOrder = profileVideoRepository
-                .findMaxDisplayOrder(user.getId()) + 1;
+                .findMaxDisplayOrder(
+                        user.getId(),
+                        category
+                ) + 1;
+
+        if (existing != null) {
+
+            existing.changeCategory(category, displayOrder);
+
+            return;
+        }
+
+        boolean firstVideo = profileVideoRepository
+                .countByUser_Id(user.getId()) == 0;
 
         profileVideoRepository.save(
                 new ProfileVideo(
                         user,
                         video,
+                        category,
                         firstVideo,
                         displayOrder
                 )
@@ -136,12 +160,14 @@ public class ProfileVideoService {
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public void updateOrder(
             String username,
+            ProfileVideoCategory category,
             List<Long> videoIds
     ) {
 
         User user = lockUser(username);
 
-        if (videoIds == null
+        if (category == null
+                || videoIds == null
                 || videoIds.stream().anyMatch(id -> id == null)
                 || new HashSet<>(videoIds).size() != videoIds.size()) {
 
@@ -149,8 +175,9 @@ public class ProfileVideoService {
         }
 
         List<ProfileVideo> videos = profileVideoRepository
-                .findAllByUser_IdAndVideo_StatusOrderByDisplayOrderAscIdAsc(
+                .findAllByUser_IdAndCategoryAndVideo_StatusOrderByDisplayOrderAscIdAsc(
                         user.getId(),
+                        category,
                         VideoStatus.READY
                 )
                 .stream()
@@ -226,6 +253,11 @@ public class ProfileVideoService {
                                 .getOwner()
                                 .getId()
                                 .equals(userId)
+                )
+                .sorted(
+                        Comparator.comparing(ProfileVideo::getCategory)
+                                .thenComparingInt(ProfileVideo::getDisplayOrder)
+                                .thenComparing(ProfileVideo::getId)
                 )
                 .map(this::toResponse)
                 .toList();

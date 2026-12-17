@@ -56,6 +56,9 @@
 
     <div id="profile-representative-video"></div>
 
+    <div id="profile-video-category-bar"
+         class="profile-video-category-bar"></div>
+
     <div class="profile-videos-heading">
 
       <h2 th:text="#{profile.video.title}"></h2>
@@ -118,6 +121,18 @@
   </div>
 
   <script th:inline="javascript">
+    window.profileVideoCategoryLabels = {
+      MATCH_PLAY: /*[[#{profile.video.category.MATCH_PLAY}]]*/ '',
+      RALLY: /*[[#{profile.video.category.RALLY}]]*/ '',
+      FOREHAND: /*[[#{profile.video.category.FOREHAND}]]*/ '',
+      BACKHAND: /*[[#{profile.video.category.BACKHAND}]]*/ '',
+      SERVE: /*[[#{profile.video.category.SERVE}]]*/ '',
+      RETURN: /*[[#{profile.video.category.RETURN}]]*/ '',
+      NET_PLAY: /*[[#{profile.video.category.NET_PLAY}]]*/ '',
+      FREE_VIDEO: /*[[#{profile.video.category.FREE_VIDEO}]]*/ '',
+      INTRODUCTION: /*[[#{profile.video.category.INTRODUCTION}]]*/ ''
+    };
+
     window.profileVideoMessages = {
       loading: /*[[#{library.loading}]]*/ '',
       moveUp: /*[[#{profile.video.order.up}]]*/ '',
@@ -129,6 +144,7 @@
       noRepresentative: /*[[#{profile.video.noRepresentative}]]*/ '',
       representative: /*[[#{profile.video.representative}]]*/ '',
       setRepresentative: /*[[#{profile.video.setRepresentative}]]*/ '',
+      moveCategory: /*[[#{profile.video.moveCategory}]]*/ '',
       remove: /*[[#{profile.video.remove}]]*/ '',
       removeConfirm: /*[[#{profile.video.removeConfirm}]]*/ ''
     };

@@ -1,6 +1,9 @@
 package com.replay.web.api;
 
 import com.replay.domain.user.dto.ProfileVideoResponse;
+import com.replay.domain.user.entity.ProfileVideoCategory;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import com.replay.domain.user.service.ProfileVideoService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.CacheControl;
@@ -31,7 +34,8 @@ public class ProfileVideoApiController {
     }
 
     public record ProfileVideoOrderRequest(
-            List<Long> videoIds
+            @NotNull ProfileVideoCategory category,
+            @NotNull List<Long> videoIds
     ) {
     }
 
@@ -39,25 +43,33 @@ public class ProfileVideoApiController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void updateOrder(
             Principal principal,
-            @RequestBody ProfileVideoOrderRequest request
+            @Valid @RequestBody ProfileVideoOrderRequest request
     ) {
 
         profileVideoService.updateOrder(
                 principal.getName(),
+                request.category(),
                 request.videoIds()
         );
+    }
+
+    public record ProfileVideoAddRequest(
+            @NotNull ProfileVideoCategory category
+    ) {
     }
 
     @PutMapping("/api/me/profile/videos/{videoId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void addVideo(
             Principal principal,
-            @PathVariable Long videoId
+            @PathVariable Long videoId,
+            @Valid @RequestBody ProfileVideoAddRequest request
     ) {
 
         profileVideoService.addVideo(
                 principal.getName(),
-                videoId
+                videoId,
+                request.category()
         );
     }
 

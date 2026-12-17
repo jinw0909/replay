@@ -217,64 +217,6 @@
     cursor: default;
 }
 
-.portfolio-video-strip {
-    display: flex;
-    gap: 10px;
-
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-
-    padding: 4px 2px 10px;
-
-    scrollbar-width: none;
-}
-
-.portfolio-video-item {
-    position: relative;
-
-    flex: 0 0 112px;
-
-    padding: 0;
-    background: transparent;
-
-    border: 2px solid transparent;
-    border-radius: 8px;
-
-    cursor: pointer;
-}
-
-.portfolio-video-item .profile-video-thumbnail {
-    aspect-ratio: 4 / 3;
-    border-radius: 6px;
-    border: 0;
-}
-
-.portfolio-video-item.selected {
-    border-color: var(--primary);
-}
-
-.portfolio-video-item .profile-video-duration {
-    bottom: 4px;
-    right: 4px;
-
-    padding: 3px 4px;
-    font-size: 10px;
-}
-
-.portfolio-featured-indicator {
-    position: absolute;
-    top: 5px;
-    left: 5px;
-
-    padding: 2px 5px;
-
-    background: rgba(0, 0, 0, 0.7);
-    color: var(--primary);
-
-    border-radius: 4px;
-    font-size: 12px;
-}
-
 .portfolio-details summary {
     display: flex;
     align-items: center;
@@ -343,10 +285,6 @@
         padding-top: 20px;
     }
 
-    .portfolio-video-item {
-        flex-basis: 96px;
-    }
-
     .portfolio-section-heading h2 {
         font-size: 16px;
     }
@@ -377,15 +315,42 @@
     display: none !important;
 }
 
-/* Stable player layers */
+/* Stable player and Swiper layers */
 
-.portfolio-player-stage > .portfolio-video-poster,
+.portfolio-player-stage > .portfolio-video-swiper,
 .portfolio-player-stage > #portfolio-video-player {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
     margin: 0;
+}
+
+.portfolio-video-swiper {
+    z-index: 1;
+    overflow: hidden;
+}
+
+.portfolio-video-swiper .swiper-slide {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+}
+
+.portfolio-video-swiper .portfolio-video-poster {
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+    user-select: none;
+}
+
+.portfolio-video-swiper .portfolio-video-poster img {
+    pointer-events: none;
+    user-select: none;
+}
+
+.portfolio-player-stage > #portfolio-video-player {
+    z-index: 2;
 }
 
 .portfolio-video-poster.loading .portfolio-play-icon svg {
@@ -410,11 +375,6 @@
     to {
         transform: rotate(360deg);
     }
-}
-
-/* Hide the thumbnail scrollbar while retaining horizontal scrolling. */
-.portfolio-video-strip::-webkit-scrollbar {
-    display: none;
 }
 
 /* Portfolio activity areas */
@@ -563,4 +523,81 @@
     .portfolio-preference-row dt {
         padding-top: 0;
     }
+}
+
+
+/* Portfolio video categories */
+
+.portfolio-video-category-bar {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.portfolio-category-button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+
+    min-width: 0;
+    min-height: 86px;
+    padding: 10px 4px;
+
+    border: 1px solid var(--border);
+    border-radius: 8px;
+
+    background: var(--surface);
+    color: var(--text);
+
+    cursor: pointer;
+}
+
+.portfolio-category-button .profile-video-category-icon {
+    width: 25px;
+    height: 25px;
+    color: var(--primary);
+}
+
+.portfolio-category-label {
+    font-size: 12px;
+    font-weight: 500;
+    text-align: center;
+}
+
+.portfolio-category-count {
+    font-size: 10px;
+    color: var(--muted);
+}
+
+.portfolio-category-button:disabled {
+    opacity: .4;
+    cursor: default;
+}
+
+.portfolio-category-button:disabled .profile-video-category-icon {
+    color: var(--muted);
+}
+
+.portfolio-category-button.selected {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: var(--background);
+}
+
+.portfolio-category-button.selected .profile-video-category-icon,
+.portfolio-category-button.selected .portfolio-category-count {
+    color: inherit;
+}
+
+.portfolio-video-poster {
+    touch-action: pan-y;
+}
+
+/* Allow horizontal swipe gestures on the video player. */
+
+#portfolio-video-player {
+    touch-action: pan-y;
 }

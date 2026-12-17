@@ -1,7 +1,7 @@
 const detailText = window.videoDetailMessages;
 
 const videoDetail = document.getElementById('video-detail');
-const videoId = videoDetail.dataset.videoId;
+let videoId = videoDetail.dataset.videoId;
 
 const videoTitle = document.getElementById('video-title');
 const videoSubtitle = document.getElementById('video-subtitle');
@@ -67,7 +67,7 @@ let categoriesLoaded = false;
 
 let currentVideo = null;
 let metadataEditing = false;
-let mutationInProgress = false;
+let interactionLocked = false;
 
 let navigationSession = null;
 
@@ -209,7 +209,7 @@ function getLibraryUrl() {
 function updateVideoNavigationUI() {
 
     const disabled =
-        mutationInProgress || navigationLoading;
+        interactionLocked || navigationLoading;
 
     previousVideoButton.disabled =
         disabled || previousVideoId === null;
@@ -282,46 +282,79 @@ async function loadVideoNavigation() {
     }
 }
 
-function navigateVideo(id, direction) {
+async function navigateVideo(id, direction) {
 
-    if (id === null
-        || mutationInProgress
+    if (id == null
+        || !isVideoOwner()
+        || interactionLocked
         || navigationLoading) {
 
         return;
     }
 
     if (metadataEditing
-        && !window.confirm(
-            detailText.discardChanges
-        )) {
+        && !window.confirm(detailText.discardChanges)) {
 
         return;
     }
 
     const targetId = String(id);
 
-    const ids = navigationSession.visitedIds;
+    if (targetId === videoId) return;
 
-    if (!ids.includes(targetId)) {
-
-        if (direction === 'previous') {
-
-            ids.unshift(targetId);
-
-        } else {
-
-            ids.push(targetId);
-        }
-    }
-
-    saveNavigationSession();
+    setInteractionLocked(true);
 
     videoPlayer.pause();
+    playerMessage.textContent = '';
 
-    window.location.replace(
-        `/videos/${targetId}?nav=${navigationSession.token}`
-    );
+    try {
+
+        const [video, playback] = await Promise.all([
+            api(`/api/videos/${targetId}`),
+            api(`/api/videos/${targetId}/playback`)
+        ]);
+
+        if (!video.ownedByMe) {
+            throw new Error(detailText.notFound);
+        }
+
+        const ids = navigationSession.visitedIds;
+
+        if (!ids.includes(targetId)) {
+
+            if (direction === 'previous') {
+                ids.unshift(targetId);
+            } else {
+                ids.push(targetId);
+            }
+        }
+
+        saveNavigationSession();
+
+        history.replaceState(
+            history.state,
+            '',
+            `/videos/${targetId}?nav=${navigationSession.token}`
+        );
+
+        videoId = targetId;
+        videoDetail.dataset.videoId = targetId;
+
+        renderLoadedVideo(video);
+        applyPlayback(playback);
+
+        await loadVideoNavigation();
+
+    } catch (error) {
+
+        playerMessage.textContent = error.status === 404
+            ? detailText.notFound
+            : error.message;
+
+    } finally {
+
+        setInteractionLocked(false);
+    }
 }
 
 /* =========================================================
@@ -385,7 +418,7 @@ function populateMetadata(video) {
 function updateMetadataEditingUI() {
 
     metadataFields.disabled =
-        !isVideoOwner() || !metadataEditing || mutationInProgress;
+        !isVideoOwner() || !metadataEditing || interactionLocked;
 
     metadataEditButton.textContent =
         metadataEditing ? detailText.save : detailText.edit;
@@ -396,19 +429,19 @@ function updateMetadataEditingUI() {
     );
 
     metadataToggleButton.disabled =
-        metadataEditing || mutationInProgress;
+        metadataEditing || interactionLocked;
 
     metadataFavorite.disabled =
-        !isVideoOwner() || mutationInProgress;
+        !isVideoOwner() || interactionLocked;
 
     metadataCancelButton.hidden = !metadataEditing;
 
     metadataEditButton.disabled =
-        !isVideoOwner() || mutationInProgress || !categoriesLoaded;
+        !isVideoOwner() || interactionLocked || !categoriesLoaded;
 
-    metadataCancelButton.disabled = mutationInProgress;
+    metadataCancelButton.disabled = interactionLocked;
 
-    deleteVideoButton.disabled = mutationInProgress;
+    deleteVideoButton.disabled = interactionLocked;
 
 
     metadataForm.classList.toggle(
@@ -426,19 +459,19 @@ function updateMetadataEditingUI() {
 
     if (languageSelector) {
         languageSelector.disabled =
-            metadataEditing || mutationInProgress;
+            metadataEditing || interactionLocked;
     }
 }
 
 async function updateFavorite() {
 
-    if (!isVideoOwner() || mutationInProgress) return;
+    if (!isVideoOwner() || interactionLocked) return;
 
     const previousFavorite = currentVideo.favorite;
 
     const favorite = metadataFavorite.checked;
 
-    setMutationInProgress(true);
+    setInteractionLocked(true);
 
     try {
 
@@ -459,7 +492,7 @@ async function updateFavorite() {
 
     } finally {
 
-        setMutationInProgress(false);
+        setInteractionLocked(false);
     }
 }
 
@@ -470,9 +503,9 @@ function setMetadataEditing(value) {
     updateMetadataEditingUI();
 }
 
-function setMutationInProgress(value) {
+function setInteractionLocked(value) {
 
-    mutationInProgress = value;
+    interactionLocked = value;
 
     updateMetadataEditingUI();
 }
@@ -481,7 +514,7 @@ async function saveMetadata() {
 
     if (!isVideoOwner()
         || !metadataEditing
-        || mutationInProgress) {
+        || interactionLocked) {
 
         return;
     }
@@ -505,7 +538,7 @@ async function saveMetadata() {
             : null
     };
 
-    setMutationInProgress(true);
+    setInteractionLocked(true);
 
     metadataMessage.textContent = detailText.saving;
 
@@ -538,7 +571,7 @@ async function saveMetadata() {
 
     } finally {
 
-        setMutationInProgress(false);
+        setInteractionLocked(false);
     }
 }
 
@@ -587,7 +620,7 @@ function refreshCategoryUI() {
 
     categoryAddButton.disabled =
         !metadataEditing
-        || mutationInProgress
+        || interactionLocked
         || !categoryId
         || selectedCategoryIds.has(categoryId);
 }
@@ -736,7 +769,7 @@ function getSelectedCategoryId() {
 
 async function deleteVideo() {
 
-    if (!isVideoOwner() || mutationInProgress) return;
+    if (!isVideoOwner() || interactionLocked) return;
 
     const confirmed = window.confirm(
 
@@ -746,7 +779,7 @@ async function deleteVideo() {
 
     if (!confirmed) return;
 
-    setMutationInProgress(true);
+    setInteractionLocked(true);
 
     videoPlayer.pause();
 
@@ -765,7 +798,7 @@ async function deleteVideo() {
 
         metadataMessage.textContent = error.message;
 
-        setMutationInProgress(false);
+        setInteractionLocked(false);
     }
 }
 
@@ -774,46 +807,75 @@ async function deleteVideo() {
    Video detail
    ========================================================= */
 
-async function loadVideoDetail() {
+function renderLoadedVideo(video) {
 
-    detailMessage.textContent = detailText.loading;
+    currentVideo = video;
+    metadataEditing = false;
 
-    detailHeader.hidden = true;
-    detailContent.hidden = true;
+    if (video.thumbnailUrl) {
+        videoPlayer.poster = video.thumbnailUrl;
+    } else {
+        videoPlayer.removeAttribute('poster');
+    }
+
+    renderVideoInformation(video);
+    populateMetadata(video);
+    updateOwnershipUI();
+    setMetadataEditing(false);
+
+    detailHeader.hidden = false;
+    detailContent.hidden = false;
+    detailMessage.textContent = '';
+}
+
+function applyPlayback(playback) {
+
+    videoPlayer.src = playback.url;
+    videoPlayer.load();
+
+    playerMessage.textContent = '';
+}
+
+async function loadVideoPlayback() {
+
+    playerMessage.textContent = detailText.loadingVideo;
 
     try {
 
-        currentVideo = await api(
+        const playback = await api(
+            `/api/videos/${videoId}/playback`
+        );
+
+        applyPlayback(playback);
+
+    } catch (error) {
+
+        playerMessage.textContent = error.message;
+    }
+}
+
+async function loadVideoDetail() {
+
+    setInteractionLocked(true);
+
+    detailMessage.textContent = detailText.loading;
+
+    try {
+
+        const video = await api(
             `/api/videos/${videoId}`
         );
 
-        if (currentVideo.thumbnailUrl) {
+        renderLoadedVideo(video);
 
-            videoPlayer.poster = currentVideo.thumbnailUrl;
-
-        } else {
-
-            videoPlayer.removeAttribute('poster');
-        }
-
-        renderVideoInformation(currentVideo);
-
-        populateMetadata(currentVideo);
-
-        updateOwnershipUI();
-
-        setMetadataEditing(false);
-
-        detailHeader.hidden = false;
-        detailContent.hidden = false;
-
-        detailMessage.textContent = '';
+        const tasks = [loadVideoPlayback()];
 
         if (isVideoOwner()) {
 
-            loadCategoryOptions();
-
-            loadVideoNavigation();
+            tasks.push(
+                loadCategoryOptions(),
+                loadVideoNavigation()
+            );
 
         } else {
 
@@ -835,35 +897,25 @@ async function loadVideoDetail() {
             }
         }
 
+        const results = await Promise.allSettled(tasks);
+
+        for (const result of results) {
+            if (result.status === 'rejected') {
+                console.error(result.reason);
+            }
+        }
+
     } catch (error) {
 
         detailMessage.textContent = error.status === 404
             ? detailText.notFound
             : error.message;
 
-        return;
-    }
+    } finally {
 
-    playerMessage.textContent = detailText.loadingVideo;
-
-    try {
-
-        const playback = await api(
-            `/api/videos/${videoId}/playback`
-        );
-
-        videoPlayer.src = playback.url;
-
-        videoPlayer.load();
-
-        playerMessage.textContent = '';
-
-    } catch (error) {
-
-        playerMessage.textContent = error.message;
+        setInteractionLocked(false);
     }
 }
-
 
 function isVideoOwner() {
     return currentVideo?.ownedByMe === true;
@@ -897,7 +949,7 @@ function updateOwnershipUI() {
 
 metadataEditButton.onclick = () => {
 
-    if (!currentVideo || mutationInProgress) return;
+    if (!currentVideo || interactionLocked) return;
 
     if (!metadataEditing) {
 
@@ -913,7 +965,7 @@ metadataEditButton.onclick = () => {
 
 metadataCancelButton.onclick = () => {
 
-    if (!currentVideo || mutationInProgress) return;
+    if (!currentVideo || interactionLocked) return;
 
     populateMetadata(currentVideo);
 
@@ -975,7 +1027,7 @@ function setMetadataCollapsed(collapsed) {
 
 metadataToggleButton.onclick = () => {
 
-    if (metadataEditing || mutationInProgress) return;
+    if (metadataEditing || interactionLocked) return;
 
     setMetadataCollapsed(!metadataContent.hidden);
 };
@@ -992,7 +1044,7 @@ nextVideoButton.onclick = () => {
 
 function confirmLibraryNavigation(event) {
 
-    if (mutationInProgress) {
+    if (interactionLocked) {
 
         event.preventDefault();
 
