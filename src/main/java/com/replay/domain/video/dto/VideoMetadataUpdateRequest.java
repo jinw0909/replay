@@ -14,8 +14,5 @@ public record VideoMetadataUpdateRequest (
         @Size(max = 2000)
         String memo,
 
-        LocalDateTime capturedAt,
-
-        @Size(max = 100)
-        String title
+        LocalDateTime capturedAt
 ) {}

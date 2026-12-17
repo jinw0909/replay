@@ -15,13 +15,15 @@ public record ProfileVideoResponse(
         Long durationMs,
         String thumbnailUrl,
         LocalDateTime capturedAt,
-        LocalDateTime registeredAt
+        LocalDateTime registeredAt,
+        String memo
 
 ) {
 
     public static ProfileVideoResponse from(
             ProfileVideo profileVideo,
-            String thumbnailUrl
+            String thumbnailUrl,
+            boolean includeMemo
     ) {
 
         Video video = profileVideo.getVideo();
@@ -34,7 +36,8 @@ public record ProfileVideoResponse(
                 video.getDurationMs(),
                 thumbnailUrl,
                 video.getCapturedAt(),
-                profileVideo.getCreatedAt()
+                profileVideo.getCreatedAt(),
+                includeMemo ? video.getMemo() : null
         );
     }
 }

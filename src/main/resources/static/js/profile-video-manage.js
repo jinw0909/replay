@@ -214,7 +214,20 @@ function renderReorderIcon(button, path) {
 
         videos.splice(to, 0, video);
 
-        render();
+        const scrollX = window.scrollX;
+        const scrollY = window.scrollY;
+
+        const cards = videos.map(createCard);
+
+        list.replaceChildren(...cards);
+
+        orderSave.disabled = busy || !orderChanged();
+
+        window.scrollTo({
+            left: scrollX,
+            top: scrollY,
+            behavior: 'instant'
+        });
     }
 
     function createOrderActions(video) {
@@ -428,10 +441,15 @@ function renderReorderIcon(button, path) {
 
         if (ordering) {
 
+            const info = document.createElement('div');
+
+            info.className = 'profile-video-manage-info';
+            info.append(ui.createDateWithMemo(video));
+
             card.append(
                 createDragHandle(video),
                 ui.createThumbnail(video),
-                ui.createDate(video),
+                info,
                 createOrderActions(video)
             );
 
@@ -442,7 +460,7 @@ function renderReorderIcon(button, path) {
 
         info.className = 'profile-video-manage-info';
 
-        info.append(ui.createDate(video));
+        info.append(ui.createDateWithMemo(video));
 
         const actions = document.createElement('div');
 

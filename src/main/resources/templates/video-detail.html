@@ -34,7 +34,6 @@
   <p id="detail-message" role="status" th:text="#{library.loading}"></p>
 
   <div class="video-detail-header" hidden>
-    <p id="video-title" hidden></p>
     <p id="video-subtitle"></p>
   </div>
 
@@ -84,18 +83,7 @@
 
           <fieldset id="metadata-fields" disabled>
 
-            <label class="metadata-field">
-
-              <span th:text="#{video.detail.customTitle}"></span>
-
-              <input id="metadata-title"
-                     type="text"
-                     maxlength="100"
-                     th:placeholder="#{video.detail.titlePlaceholder}">
-
-            </label>
-
-            <div class="metadata-categories">
+<div class="metadata-categories">
 
               <span class="metadata-label" th:text="#{video.detail.categories}"></span>
 

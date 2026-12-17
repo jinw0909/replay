@@ -23,8 +23,7 @@ public record VideoSummaryResponse(
         String memo,
         boolean ownedByMe,
         Long ownerId,
-        String ownerNickname,
-        String title
+        String ownerNickname
 
 ) {
 
@@ -51,8 +50,7 @@ public record VideoSummaryResponse(
                 ownedByMe ? video.getMemo() : null,
                 ownedByMe,
                 video.getOwner().getId(),
-                video.getOwner().getNickname(),
-                video.getTitle()
+                video.getOwner().getNickname()
         );
     }
 }

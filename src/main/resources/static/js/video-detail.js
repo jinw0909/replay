@@ -3,7 +3,6 @@ const detailText = window.videoDetailMessages;
 const videoDetail = document.getElementById('video-detail');
 let videoId = videoDetail.dataset.videoId;
 
-const videoTitle = document.getElementById('video-title');
 const videoSubtitle = document.getElementById('video-subtitle');
 const videoPlayer = document.getElementById('video-player');
 const playerMessage = document.getElementById('player-message');
@@ -19,9 +18,6 @@ const metadataFavorite = document.getElementById('metadata-favorite');
 const metadataCapturedAt = document.getElementById('metadata-captured-at');
 const metadataMemo = document.getElementById('metadata-memo');
 const metadataMessage = document.getElementById('metadata-message');
-
-const metadataTitle =
-    document.getElementById('metadata-title');
 
 const metadataEditButton = document.getElementById('metadata-edit-button');
 const metadataCancelButton = document.getElementById('metadata-cancel-button');
@@ -363,11 +359,6 @@ async function navigateVideo(id, direction) {
 
 function renderVideoInformation(video) {
 
-    const description = video.title?.trim() || '';
-
-    videoTitle.textContent = description;
-    videoTitle.hidden = !description;
-
     const subtitle = [];
 
     if (!video.ownedByMe && video.ownerNickname) {
@@ -403,8 +394,6 @@ function populateMetadata(video) {
     refreshCategoryUI();
 
     metadataFavorite.checked = video.favorite;
-
-    metadataTitle.value = video.title || '';
 
     metadataCapturedAt.value = video.capturedAt
         ? video.capturedAt.slice(0, 10)
@@ -526,8 +515,6 @@ async function saveMetadata() {
         : 'T00:00:00';
 
     const request = {
-
-        title: metadataTitle.value.trim() || null,
 
         categoryIds: Array.from(selectedCategoryIds),
 
@@ -934,9 +921,6 @@ function updateOwnershipUI() {
 
     document.querySelector('.player-actions').hidden =
         !ownedByMe;
-
-    metadataTitle.closest('.metadata-field').hidden =
-        !ownedByMe && !currentVideo.title?.trim();
 
     if (!ownedByMe) {
         videoNavigation.hidden = true;

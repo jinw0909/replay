@@ -79,7 +79,7 @@
         favorite.disabled = disabled;
         loadMore.disabled = disabled;
 
-        list.querySelectorAll('button')
+        list.querySelectorAll('button[data-video-id]')
             .forEach(button => {
 
                 button.disabled =
@@ -151,9 +151,10 @@
 
         card.append(
             ui.createThumbnail(video),
-            ui.createDate(video),
-            button
+            ui.createDateWithMemo(video)
         );
+
+        card.append(button);
 
         return card;
     }

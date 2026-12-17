@@ -43,7 +43,7 @@ public class ProfileVideoService {
 
         User user = findEnabledUser(username);
 
-        return getVideos(user.getId());
+        return getVideos(user.getId(), true);
     }
 
     public List<ProfileVideoResponse> getPublicVideos(
@@ -55,7 +55,7 @@ public class ProfileVideoService {
 
         User user = findEnabledUser(username);
 
-        return getVideos(user.getId());
+        return getVideos(user.getId(), false);
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
@@ -240,7 +240,10 @@ public class ProfileVideoService {
         );
     }
 
-    private List<ProfileVideoResponse> getVideos(Long userId) {
+    private List<ProfileVideoResponse> getVideos(
+            Long userId,
+            boolean includeMemo
+    ) {
 
         return profileVideoRepository
                 .findAllByUser_IdAndVideo_StatusOrderByDisplayOrderAscIdAsc(
@@ -259,12 +262,13 @@ public class ProfileVideoService {
                                 .thenComparingInt(ProfileVideo::getDisplayOrder)
                                 .thenComparing(ProfileVideo::getId)
                 )
-                .map(this::toResponse)
+                .map(item -> toResponse(item, includeMemo))
                 .toList();
     }
 
     private ProfileVideoResponse toResponse(
-            ProfileVideo profileVideo
+            ProfileVideo profileVideo,
+            boolean includeMemo
     ) {
 
         String key = profileVideo.getVideo().getThumbnailKey();
@@ -275,7 +279,8 @@ public class ProfileVideoService {
 
         return ProfileVideoResponse.from(
                 profileVideo,
-                thumbnailUrl
+                thumbnailUrl,
+                includeMemo
         );
     }
 

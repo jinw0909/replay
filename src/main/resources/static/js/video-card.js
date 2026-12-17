@@ -65,15 +65,14 @@ function createVideoCard(video, text, showOwner = false) {
 
     card.append(preview);
 
-    if (video.title?.trim()) {
+    if (video.ownedByMe && video.memo?.trim()) {
 
-        const description = document.createElement('div');
+        const memo = document.createElement('div');
 
-        description.className = 'video-card-title';
-        description.textContent = video.title.trim();
-        description.title = description.textContent;
+        memo.className = 'video-card-memo';
+        memo.textContent = video.memo.trim();
 
-        card.append(description);
+        card.append(memo);
     }
 
     if (showOwner && video.ownerNickname) {

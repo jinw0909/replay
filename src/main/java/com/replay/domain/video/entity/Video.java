@@ -70,9 +70,6 @@ public class Video {
     @Column(columnDefinition = "TEXT")
     private String memo;
 
-    @Column(length = 100)
-    private String title;
-
     private LocalDateTime capturedAt;
 
     @OneToMany(
@@ -163,10 +160,4 @@ public class Video {
         }
     }
 
-    public void changeTitle(String title) {
-
-        this.title = title == null || title.isBlank()
-                ? null
-                : title.strip();
-    }
 }
