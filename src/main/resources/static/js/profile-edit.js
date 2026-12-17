@@ -72,19 +72,24 @@ const preferenceButtons = [
     )
 ];
 
+const preferenceLabels = new Map(
+    preferenceButtons.map(button => [
+        button,
+        button.textContent.trim()
+    ])
+);
+
 function normalizePreferences(value) {
 
     return {
-        preferredPlayFormat:
-            value?.preferredPlayFormat ?? null,
+        preferredPlayFormats:
+            [...new Set(value?.preferredPlayFormats ?? [])],
 
         preferredTimeSlots:
-            [...new Set(value?.preferredTimeSlots ?? [])]
-                .sort(),
+            [...new Set(value?.preferredTimeSlots ?? [])],
 
         playPurposes:
             [...new Set(value?.playPurposes ?? [])]
-                .sort()
     };
 }
 
@@ -97,9 +102,14 @@ function renderPlayPreferences() {
         const key = button.dataset.preference;
         const value = button.dataset.value;
 
-        const selected = key === 'preferredPlayFormat'
-            ? playPreferences[key] === value
-            : playPreferences[key].includes(value);
+        const index = playPreferences[key].indexOf(value);
+        const selected = index >= 0;
+
+        const label = preferenceLabels.get(button);
+
+        button.textContent = selected
+            ? `${index + 1}. ${label}`
+            : label;
 
         button.classList.toggle('selected', selected);
 
@@ -121,28 +131,20 @@ for (const button of preferenceButtons) {
         const key = button.dataset.preference;
         const value = button.dataset.value;
 
-        if (key === 'preferredPlayFormat') {
+        const values = [...playPreferences[key]];
 
-            playPreferences[key] =
-                playPreferences[key] === value
-                    ? null
-                    : value;
+        const index = values.indexOf(value);
+
+        if (index >= 0) {
+
+            values.splice(index, 1);
 
         } else {
 
-            const values = new Set(playPreferences[key]);
-
-            if (values.has(value)) {
-
-                values.delete(value);
-
-            } else {
-
-                values.add(value);
-            }
-
-            playPreferences[key] = [...values].sort();
+            values.push(value);
         }
+
+        playPreferences[key] = values;
 
         renderPlayPreferences();
 

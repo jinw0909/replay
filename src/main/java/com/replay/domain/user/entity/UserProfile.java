@@ -5,12 +5,14 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.BatchSize;
 import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.HashSet;
-import java.util.Set;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 
 @Entity
@@ -41,11 +43,24 @@ public class UserProfile {
     @Column(length = 20)
     private BackhandType backhandType;
 
-    @Enumerated(EnumType.STRING)
-    @Column(length = 20)
-    private PlayFormat preferredPlayFormat;
+    @ElementCollection(fetch = FetchType.LAZY)
+    @BatchSize(size = 32)
+    @CollectionTable(
+            name = "user_play_format",
+            joinColumns = @JoinColumn(name = "user_id"),
+            indexes = @Index(
+                    name = "idx_play_format_search",
+                    columnList = "play_format, user_id"
+            )
+    )
+    @MapKeyEnumerated(EnumType.STRING)
+    @MapKeyColumn(name = "play_format", length = 20, nullable = false)
+    @Column(name = "priority", nullable = false)
+    private Map<PlayFormat, Integer> preferredPlayFormats =
+            new HashMap<>();
 
     @ElementCollection(fetch = FetchType.LAZY)
+    @BatchSize(size = 32)
     @CollectionTable(
             name = "user_play_availability",
             joinColumns = @JoinColumn(name = "user_id"),
@@ -58,11 +73,14 @@ public class UserProfile {
                     columnList = "time_slot, user_id"
             )
     )
-    @Enumerated(EnumType.STRING)
-    @Column(name = "time_slot", length = 32, nullable = false)
-    private Set<PlayTimeSlot> preferredTimeSlots = new HashSet<>();
+    @MapKeyEnumerated(EnumType.STRING)
+    @MapKeyColumn(name = "time_slot", length = 32, nullable = false)
+    @Column(name = "priority", nullable = false)
+    private Map<PlayTimeSlot, Integer> preferredTimeSlots =
+            new HashMap<>();
 
     @ElementCollection(fetch = FetchType.LAZY)
+    @BatchSize(size = 32)
     @CollectionTable(
             name = "user_play_purpose",
             joinColumns = @JoinColumn(name = "user_id"),
@@ -75,9 +93,11 @@ public class UserProfile {
                     columnList = "purpose, user_id"
             )
     )
-    @Enumerated(EnumType.STRING)
-    @Column(name = "purpose", length = 32, nullable = false)
-    private Set<PlayPurpose> playPurposes = new HashSet<>();
+    @MapKeyEnumerated(EnumType.STRING)
+    @MapKeyColumn(name = "purpose", length = 32, nullable = false)
+    @Column(name = "priority", nullable = false)
+    private Map<PlayPurpose, Integer> playPurposes =
+            new HashMap<>();
 
     @Column(length = 100)
     private String playStyle;
@@ -105,23 +125,43 @@ public class UserProfile {
     }
 
     public void updatePlayPreferences(
-            PlayFormat preferredPlayFormat,
-            Set<PlayTimeSlot> preferredTimeSlots,
-            Set<PlayPurpose> playPurposes
+            List<PlayFormat> preferredPlayFormats,
+            List<PlayTimeSlot> preferredTimeSlots,
+            List<PlayPurpose> playPurposes
     ) {
 
-        this.preferredPlayFormat = preferredPlayFormat;
+        updatePriorities(
+                this.preferredPlayFormats,
+                preferredPlayFormats
+        );
 
-        if (!this.preferredTimeSlots.equals(preferredTimeSlots)) {
+        updatePriorities(
+                this.preferredTimeSlots,
+                preferredTimeSlots
+        );
 
-            this.preferredTimeSlots.retainAll(preferredTimeSlots);
-            this.preferredTimeSlots.addAll(preferredTimeSlots);
+        updatePriorities(
+                this.playPurposes,
+                playPurposes
+        );
+    }
+
+    private static <T> void updatePriorities(
+            Map<T, Integer> current,
+            List<T> requested
+    ) {
+
+        Map<T, Integer> priorities = new HashMap<>();
+
+        for (int i = 0; i < requested.size(); i++) {
+
+            priorities.put(requested.get(i), i + 1);
         }
 
-        if (!this.playPurposes.equals(playPurposes)) {
+        if (!current.equals(priorities)) {
 
-            this.playPurposes.retainAll(playPurposes);
-            this.playPurposes.addAll(playPurposes);
+            current.keySet().retainAll(priorities.keySet());
+            current.putAll(priorities);
         }
     }
 

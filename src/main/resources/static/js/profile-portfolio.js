@@ -126,24 +126,6 @@
         element.hidden = false;
     }
 
-    const playTimeOrder = [
-        'WEEKDAY_MORNING',
-        'WEEKDAY_AFTERNOON',
-        'WEEKDAY_EVENING',
-        'WEEKEND_MORNING',
-        'WEEKEND_AFTERNOON',
-        'WEEKEND_EVENING'
-    ];
-
-    const playPurposeOrder = [
-        'SKILL_IMPROVEMENT',
-        'RALLY_PRACTICE',
-        'FRIENDLY_MATCH',
-        'TOURNAMENT_PREPARATION',
-        'SOCIALIZING',
-        'FITNESS'
-    ];
-
     function renderPreferenceTags(id, labels) {
 
         const list = byId(id);
@@ -172,18 +154,15 @@
             'portfolio-play-preferences'
         );
 
-        const format = preferences?.preferredPlayFormat;
+        const formats = preferences?.preferredPlayFormats ?? [];
 
-        const selectedTimes = new Set(
-            preferences?.preferredTimeSlots ?? []
-        );
+        const selectedTimes =
+            preferences?.preferredTimeSlots ?? [];
 
-        const selectedPurposes = new Set(
-            preferences?.playPurposes ?? []
-        );
+        const selectedPurposes =
+            preferences?.playPurposes ?? [];
 
-        const timeLabels = playTimeOrder
-            .filter(value => selectedTimes.has(value))
+        const timeLabels = selectedTimes
             .map(value => {
 
                 const [day, time] = value.split('_');
@@ -194,13 +173,17 @@
                 ].join(' ');
             });
 
-        const purposeLabels = playPurposeOrder
-            .filter(value => selectedPurposes.has(value))
-            .map(value => text.playPurposes[value]);
+        const formatLabels = formats
+            .map(value => text.playFormats[value])
+            .filter(Boolean);
+
+        const purposeLabels = selectedPurposes
+            .map(value => text.playPurposes[value])
+            .filter(Boolean);
 
         const hasFormat = renderPreferenceTags(
             'portfolio-preferred-format',
-            format ? [text.playFormats[format]] : []
+            formatLabels
         );
 
         const hasTimes = renderPreferenceTags(
