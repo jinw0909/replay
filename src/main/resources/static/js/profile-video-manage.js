@@ -51,7 +51,15 @@ function renderReorderIcon(button, path) {
     const orderHint =
         document.getElementById('profile-order-hint');
 
-    const MAX_PROFILE_VIDEOS = 10;
+    const MAX_VIDEOS_PER_CATEGORY =
+        ui.MAX_VIDEOS_PER_CATEGORY;
+
+    const categoryBar = document.getElementById(
+        'profile-video-category-bar'
+    );
+
+    let selectedCategory = ui.categoryFromUrl();
+    let allVideos = [];
 
     const addLink =
         document.getElementById('profile-video-add');
@@ -81,13 +89,13 @@ function renderReorderIcon(button, path) {
 
     function updateCapacityUI() {
 
-        const full = videos.length >= MAX_PROFILE_VIDEOS;
+        const full = videos.length >= MAX_VIDEOS_PER_CATEGORY;
 
         const disabled =
             !initialized || busy || ordering || full;
 
         count.textContent =
-            `${videos.length} / ${MAX_PROFILE_VIDEOS}`;
+            `${videos.length} / ${MAX_VIDEOS_PER_CATEGORY}`;
 
         addLink.setAttribute(
             'aria-disabled',
@@ -101,14 +109,79 @@ function renderReorderIcon(button, path) {
 
         } else {
 
-            addLink.setAttribute('href', addUrl);
+            addLink.setAttribute(
+                'href',
+                ui.categoryUrl(addUrl, selectedCategory)
+            );
             addLink.removeAttribute('tabindex');
         }
 
         limitMessage.hidden = !initialized || !full;
     }
 
+    function selectCategory(category) {
+
+        if (busy || ordering || !initialized) return;
+
+        selectedCategory = category;
+
+        videos = allVideos.filter(
+            video => video.category === category
+        );
+
+        history.replaceState(
+            history.state,
+            '',
+            ui.categoryUrl(window.location.href, category)
+        );
+
+        message.textContent = '';
+
+        render();
+    }
+
+    function renderCategories() {
+
+        categoryBar.replaceChildren();
+
+        for (const category of ui.categories) {
+
+            const categoryCount = allVideos.filter(
+                video => video.category === category
+            ).length;
+
+            const button = ui.createButton(
+                ui.categoryLabel(category) + ' (' + categoryCount + ')',
+                () => selectCategory(category)
+            );
+
+            button.classList.add('profile-video-category-button');
+            button.classList.toggle('populated', categoryCount > 0);
+
+            button.setAttribute(
+                'aria-pressed',
+                String(category === selectedCategory)
+            );
+
+            button.disabled = !initialized || busy || ordering;
+
+            const label = document.createElement('span');
+
+            label.textContent =
+                ui.categoryLabel(category) + ' (' + categoryCount + ')';
+
+            button.replaceChildren(
+                ui.createCategoryIcon(category),
+                label
+            );
+
+            categoryBar.append(button);
+        }
+    }
+
     function updateOrderUI() {
+
+        renderCategories();
 
         updateCapacityUI();
 
@@ -312,6 +385,7 @@ function renderReorderIcon(button, path) {
             await api(`${baseUrl}/order`, {
                 method: 'PUT',
                 body: JSON.stringify({
+                    category: selectedCategory,
                     videoIds: videos.map(
                         video => video.videoId
                     )
@@ -411,7 +485,32 @@ function renderReorderIcon(button, path) {
             }
         ));
 
-        info.append(actions);
+        const moveCategory = document.createElement('select');
+
+        moveCategory.className =
+            'category-dropdown profile-video-move-category';
+
+        moveCategory.setAttribute(
+            'aria-label',
+            text.moveCategory
+        );
+
+        for (const category of ui.categories) {
+
+            moveCategory.add(
+                new Option(ui.categoryLabel(category), category)
+            );
+        }
+
+        moveCategory.value = video.category;
+
+        moveCategory.onchange = () => mutate(
+            `${baseUrl}/${video.videoId}`,
+            'PUT',
+            { category: moveCategory.value }
+        );
+
+        info.append(moveCategory, actions);
 
         card.append(
             ui.createThumbnail(video),
@@ -430,7 +529,7 @@ function renderReorderIcon(button, path) {
 
         updateOrderUI();
 
-        const main = videos.find(
+        const main = allVideos.find(
             video => video.representative
         );
 
@@ -461,30 +560,47 @@ function renderReorderIcon(button, path) {
 
             list.append(createCard(video));
         }
+
+        if (busy) {
+            list.querySelectorAll('button, select')
+                .forEach(element => element.disabled = true);
+        }
     }
 
     function setBusy(value) {
 
         busy = value;
-
-        updateOrderUI();
-
-        list.querySelectorAll('button')
-            .forEach(button => {
-                button.disabled = value;
-            });
+        render();
     }
 
     async function loadVideos() {
 
-        videos = await api(baseUrl);
+        allVideos = await api(baseUrl);
+
+        if (!selectedCategory) {
+
+            selectedCategory =
+                allVideos.find(video => video.representative)?.category
+                || allVideos[0]?.category
+                || ui.categories[0];
+        }
+
+        videos = allVideos.filter(
+            video => video.category === selectedCategory
+        );
+
+        history.replaceState(
+            history.state,
+            '',
+            ui.categoryUrl(window.location.href, selectedCategory)
+        );
 
         initialized = true;
 
         render();
     }
 
-    async function mutate(url, method) {
+    async function mutate(url, method, body = null) {
 
         if (busy) return;
 
@@ -494,7 +610,10 @@ function renderReorderIcon(button, path) {
 
         try {
 
-            await api(url, { method });
+            await api(url, body === null
+                ? { method }
+                : { method, body: JSON.stringify(body) }
+            );
 
             await loadVideos();
 
@@ -526,7 +645,7 @@ function renderReorderIcon(button, path) {
         }
     }
 
-    updateCapacityUI();
+    updateOrderUI();
 
     window.addEventListener('pageshow', event => {
 

@@ -1,6 +1,7 @@
 package com.replay.domain.user.repository;
 
 import com.replay.domain.user.entity.ProfileVideo;
+import com.replay.domain.user.entity.ProfileVideoCategory;
 import com.replay.domain.video.entity.VideoStatus;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -29,6 +30,19 @@ public interface ProfileVideoRepository
 
     long countByUser_Id(Long userId);
 
+    long countByUser_IdAndCategory(
+            Long userId,
+            ProfileVideoCategory category
+    );
+
+    @EntityGraph(attributePaths = {"video"})
+    List<ProfileVideo>
+    findAllByUser_IdAndCategoryAndVideo_StatusOrderByDisplayOrderAscIdAsc(
+            Long userId,
+            ProfileVideoCategory category,
+            VideoStatus status
+    );
+
     @Modifying
     @Query("""
         UPDATE ProfileVideo pv
@@ -55,9 +69,11 @@ public interface ProfileVideoRepository
         SELECT COALESCE(MAX(pv.displayOrder), -1)
         FROM ProfileVideo pv
         WHERE pv.user.id = :userId
+          AND pv.category = :category
         """)
     int findMaxDisplayOrder(
-            @Param("userId") Long userId
+            @Param("userId") Long userId,
+            @Param("category") ProfileVideoCategory category
     );
 
 }
