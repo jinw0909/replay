@@ -1341,7 +1341,7 @@ function toggleVideoSelection(videoId) {
     updateSelectionUI();
 }
 
-function renderVideo(video) {
+function renderVideo(video, target = videoGrid) {
 
     const card = createVideoCard(
         video,
@@ -1367,6 +1367,8 @@ function renderVideo(video) {
 
     card.querySelector('.video-card-open').onclick = () => {
 
+        if (listRefreshing) return;
+
         if (selectionMode) {
 
             toggleVideoSelection(video.id);
@@ -1379,8 +1381,10 @@ function renderVideo(video) {
 
     updateVideoCardSelection(card);
 
-    videoGrid.append(card);
+    target.append(card);
 }
+
+let listRefreshing = false;
 
 async function loadVideos(reset = false) {
 
@@ -1396,10 +1400,14 @@ async function loadVideos(reset = false) {
 
         nextPage = 0;
 
-        videoGrid.replaceChildren();
+        listRefreshing = true;
 
-        emptyState.hidden = true;
-        loadMoreButton.hidden = true;
+        videoGrid.setAttribute('aria-busy', 'true');
+
+        videoGrid.querySelectorAll('.video-card-open')
+            .forEach(button =>
+                button.setAttribute('aria-disabled', 'true')
+            );
 
         selectedVideoIds.clear();
 
@@ -1408,7 +1416,11 @@ async function loadVideos(reset = false) {
         updateSelectionUI();
     }
 
-    libraryMessage.textContent = libraryText.loading;
+    if (!videoGrid.childElementCount
+        && emptyState.hidden) {
+
+        libraryMessage.textContent = libraryText.loading;
+    }
 
     const params = new URLSearchParams({
         page: String(page),
@@ -1442,7 +1454,21 @@ async function loadVideos(reset = false) {
 
         if (requestId !== listRequestId) return;
 
-        result.items.forEach(renderVideo);
+        const fragment = document.createDocumentFragment();
+
+        for (const video of result.items) {
+
+            renderVideo(video, fragment);
+        }
+
+        if (reset) {
+
+            videoGrid.replaceChildren(fragment);
+
+        } else {
+
+            videoGrid.append(fragment);
+        }
 
         nextPage = page + 1;
 
@@ -1480,6 +1506,14 @@ async function loadVideos(reset = false) {
     } catch (error) {
 
         if (requestId === listRequestId) {
+
+            if (reset) {
+
+                videoGrid.replaceChildren();
+                emptyState.hidden = true;
+                loadMoreButton.hidden = true;
+            }
+
             libraryMessage.textContent = error.message;
         }
 
@@ -1488,6 +1522,15 @@ async function loadVideos(reset = false) {
         if (requestId === listRequestId) {
 
             loading = false;
+            listRefreshing = false;
+
+            videoGrid.removeAttribute('aria-busy');
+
+            videoGrid.querySelectorAll('.video-card-open')
+                .forEach(button =>
+                    button.removeAttribute('aria-disabled')
+                );
+
             loadMoreButton.disabled = false;
         }
     }
