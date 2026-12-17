@@ -1258,14 +1258,14 @@ function updateVideoCardSelection(card) {
 
     if (selectionMode) {
 
-        card.setAttribute(
+        card.querySelector('.video-card-open').setAttribute(
             'aria-pressed',
             String(selected)
         );
 
     } else {
 
-        card.removeAttribute('aria-pressed');
+        card.querySelector('.video-card-open').removeAttribute('aria-pressed');
     }
 }
 
@@ -1365,7 +1365,7 @@ function renderVideo(video) {
 
     preview.append(selectionIndicator);
 
-    card.onclick = () => {
+    card.querySelector('.video-card-open').onclick = () => {
 
         if (selectionMode) {
 

@@ -1147,7 +1147,6 @@
     margin-top: auto;
 }
 
-#profile-video-picker-list 
 
 
 /* Private memo popover */
@@ -1165,61 +1164,9 @@
     margin: 0;
 }
 
-.profile-video-memo-button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
 
-    width: 32px;
-    height: 32px;
-    padding: 0;
 
-    background: transparent;
-    border: 0;
-    border-radius: 6px;
 
-    color: var(--muted);
-    cursor: pointer;
-}
-
-.profile-video-memo-button svg {
-    width: 18px;
-    height: 18px;
-}
-
-.profile-video-memo-button:hover,
-.profile-video-memo-button[aria-expanded="true"] {
-    color: var(--text);
-    background: var(--surface);
-}
-
-.profile-video-memo-popover {
-    position: fixed;
-    inset: auto;
-    margin: 0;
-    box-sizing: border-box;
-
-    width: max-content;
-    max-width: min(280px, calc(100vw - 16px));
-    max-height: 240px;
-    padding: 7px 10px;
-
-    background: color-mix(
-        in srgb, var(--surface) 90%, var(--text) 10%
-    );
-
-    color: var(--text);
-    border: 1px solid var(--border);
-    border-radius: 7px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, .25);
-
-    font-size: 12px;
-    line-height: 1.5;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-    overflow-y: auto;
-}
 
 
 .profile-video-date-row {
@@ -1254,52 +1201,80 @@
 
 /* Compact memo icon hover */
 
-.profile-video-date-row .profile-video-memo-button {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
 
-    flex: 0 0 32px;
-    width: 32px;
-    height: 32px;
-    min-width: 32px;
-    min-height: 32px;
-
+.profile-edit-page .account-settings-back {
     padding: 0;
-    background: transparent;
     border: 0;
-}
-
-.profile-video-memo-button::before {
-    content: '';
-    position: absolute;
-    inset: 5px;
-    border-radius: 5px;
-    pointer-events: none;
-}
-
-.profile-video-date-row .profile-video-memo-button:hover,
-.profile-video-date-row .profile-video-memo-button[aria-expanded="true"] {
     background: transparent;
+    cursor: pointer;
 }
 
-.profile-video-memo-button:hover::before,
-.profile-video-memo-button[aria-expanded="true"]::before {
+@media (hover: hover) {
+    .profile-edit-page .account-settings-back:not(:disabled):hover {
+        background: var(--surface);
+    }
+}
+
+.profile-edit-page .account-settings-back:disabled {
+    opacity: .5;
+    cursor: default;
+}
+
+
+.profile-video-actions .profile-video-representative-button {
+    color: var(--primary);
+}
+
+.profile-video-actions .profile-video-representative-button:hover {
+    color: var(--primary);
+}
+
+
+/* Profile video registration target */
+
+.profile-video-select-page .profile-video-target-panel {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+
+    padding: 12px 14px;
+    margin: 12px 0 16px;
+
     background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
 }
 
-.profile-video-memo-button svg {
-    position: relative;
-    width: 16px;
-    height: 16px;
+.profile-video-target-info {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
 }
 
-.profile-video-memo-button:focus:not(:focus-visible) {
-    outline: none;
+.profile-video-target-label {
+    color: var(--muted);
+    font-size: 12px;
 }
 
-.profile-video-memo-button:focus-visible {
-    outline: 1px solid var(--primary);
-    outline-offset: 1px;
+.profile-video-target-category {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--primary);
+}
+
+.profile-video-target-category svg {
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+}
+
+.profile-video-target-panel .profile-video-count {
+    flex-shrink: 0;
+    font-size: 14px;
 }

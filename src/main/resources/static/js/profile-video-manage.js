@@ -445,6 +445,7 @@ function renderReorderIcon(button, path) {
 
             info.className = 'profile-video-manage-info';
             info.append(ui.createDateWithMemo(video));
+        ui.appendCategoryTags(info, video);
 
             card.append(
                 createDragHandle(video),
@@ -461,6 +462,7 @@ function renderReorderIcon(button, path) {
         info.className = 'profile-video-manage-info';
 
         info.append(ui.createDateWithMemo(video));
+        ui.appendCategoryTags(info, video);
 
         const actions = document.createElement('div');
 
@@ -468,14 +470,26 @@ function renderReorderIcon(button, path) {
 
         if (video.representative) {
 
-            const label = document.createElement('span');
+            const button = ui.createButton(
+                text.representative,
+                () => mutate(
+                    `${baseUrl}/${video.videoId}/representative`,
+                    'DELETE'
+                )
+            );
 
-            label.className =
-                'profile-video-representative-label';
+            button.classList.add(
+                'profile-video-representative-button'
+            );
 
-            label.textContent = text.representative;
+            button.title = text.unsetRepresentative;
 
-            actions.append(label);
+            button.setAttribute(
+                'aria-label',
+                text.unsetRepresentative
+            );
+
+            actions.append(button);
 
         } else {
 
@@ -538,12 +552,48 @@ function renderReorderIcon(button, path) {
         return card;
     }
 
+    function getScrollContainer(element) {
+
+        let parent = element.parentElement;
+
+        while (parent && parent !== document.body) {
+
+            const overflow = getComputedStyle(parent).overflowY;
+
+            if (/^(auto|scroll)$/.test(overflow)
+                && parent.scrollHeight > parent.clientHeight) {
+
+                return parent;
+            }
+
+            parent = parent.parentElement;
+        }
+
+        return document.scrollingElement;
+    }
+
     function render() {
 
-        representative.replaceChildren();
-        list.replaceChildren();
+        const scroller = getScrollContainer(list);
 
+        const previousScrollTop = scroller.scrollTop;
+        const previousListTop = list.getBoundingClientRect().top;
 
+        renderContent();
+
+        if (previousScrollTop > 0) {
+
+            const difference =
+                list.getBoundingClientRect().top - previousListTop;
+
+            scroller.scrollTo({
+                top: scroller.scrollTop + difference,
+                behavior: 'instant'
+            });
+        }
+    }
+
+    function renderContent() {
 
         updateOrderUI();
 
@@ -551,35 +601,37 @@ function renderReorderIcon(button, path) {
             video => video.representative
         );
 
-        if (main) {
+        const mainKey = main
+            ? String(main.videoId)
+            : '';
 
-            representative.append(
-                ui.createThumbnail(main),
-                ui.createDate(main)
-            );
+        if (representative.dataset.videoId !== mainKey) {
 
-        } else {
+            representative.dataset.videoId = mainKey;
 
-            representative.append(
-                ui.emptyState(text.noRepresentative)
-            );
+            if (main) {
+
+                representative.replaceChildren(
+                    ui.createThumbnail(main),
+                    ui.createDate(main)
+                );
+
+            } else {
+
+                representative.replaceChildren(
+                    ui.emptyState(text.noRepresentative)
+                );
+            }
         }
 
-        if (!videos.length) {
+        const cards = videos.length
+            ? videos.map(createCard)
+            : [ui.emptyState(text.empty)];
 
-            list.append(
-                ui.emptyState(text.empty)
-            );
-
-            return;
-        }
-
-        for (const video of videos) {
-
-            list.append(createCard(video));
-        }
+        list.replaceChildren(...cards);
 
         if (busy) {
+
             list.querySelectorAll('button, select')
                 .forEach(element => element.disabled = true);
         }
@@ -591,7 +643,7 @@ function renderReorderIcon(button, path) {
         render();
     }
 
-    async function loadVideos() {
+    async function loadVideos(renderImmediately = true) {
 
         allVideos = await api(baseUrl);
 
@@ -615,16 +667,26 @@ function renderReorderIcon(button, path) {
 
         initialized = true;
 
-        render();
+        if (renderImmediately) render();
     }
 
     async function mutate(url, method, body = null) {
 
         if (busy) return;
 
-        setBusy(true);
+        busy = true;
 
-        message.textContent = text.loading;
+        updateCapacityUI();
+
+        orderEdit.disabled = true;
+
+        categoryBar.querySelectorAll('button')
+            .forEach(button => button.disabled = true);
+
+        list.querySelectorAll('button, select')
+            .forEach(element => element.disabled = true);
+
+        list.setAttribute('aria-busy', 'true');
 
         try {
 
@@ -633,7 +695,7 @@ function renderReorderIcon(button, path) {
                 : { method, body: JSON.stringify(body) }
             );
 
-            await loadVideos();
+            await loadVideos(false);
 
             message.textContent = '';
 
@@ -643,7 +705,11 @@ function renderReorderIcon(button, path) {
 
         } finally {
 
-            setBusy(false);
+            busy = false;
+
+            list.removeAttribute('aria-busy');
+
+            render();
         }
     }
 

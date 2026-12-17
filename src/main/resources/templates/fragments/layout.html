@@ -17,11 +17,15 @@
   <title th:text="${title + ' | re:play'}">re:play</title>
 
   <link rel="stylesheet" th:href="@{/css/common.css}">
+  <link rel="stylesheet" th:href="@{/css/video-memo.css}">
+  <script th:src="@{/js/video-memo.js}" defer></script>
   <link rel="stylesheet"
         th:if="${pageCss != null}"
         th:href="@{${pageCss}}">
 
   <script th:inline="javascript">
+
+    window.videoMemoLabel = /*[[#{video.detail.memo}]]*/ 'Memo';
 
     window.apiMessages = {
       csrf: /*[[#{api.error.csrf}]]*/ '',

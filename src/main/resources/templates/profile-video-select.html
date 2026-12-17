@@ -36,9 +36,17 @@
      th:text="#{profile.video.notice}">
   </p>
 
-  <div class="profile-video-capacity">
+  <div class="profile-video-capacity profile-video-target-panel">
 
-    <span id="profile-video-target-category"></span>
+    <div class="profile-video-target-info">
+
+      <span class="profile-video-target-label"
+            th:text="#{profile.video.targetCategory}"></span>
+
+      <div id="profile-video-target-category"
+           class="profile-video-target-category"></div>
+
+    </div>
 
     <span id="profile-video-picker-count"
           class="profile-video-count"></span>

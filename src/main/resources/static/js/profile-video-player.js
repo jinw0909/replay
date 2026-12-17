@@ -25,9 +25,6 @@ window.ProfileVideoPlayer = (() => {
     const next = byId('portfolio-video-next');
     const position = byId('portfolio-video-position');
 
-    const representativeLabel =
-        byId('portfolio-representative-label');
-
     let allVideos = [];
     let videos = [];
 
@@ -71,14 +68,22 @@ window.ProfileVideoPlayer = (() => {
 
         if (!selected) return;
 
+        const date = (
+            selected.capturedAt
+            || selected.createdAt
+            || ''
+        ).slice(0, 10);
+
+        byId('portfolio-video-facts').textContent = [
+            date,
+            ui.formatDuration(selected.durationMs)
+        ].filter(Boolean).join(' · ');
+
         position.textContent =
             `${selectedIndex + 1} / ${videos.length}`;
 
         previous.disabled = videos.length <= 1;
         next.disabled = videos.length <= 1;
-
-        representativeLabel.hidden =
-            !selected.representative;
 
         slides.querySelectorAll('.portfolio-video-poster')
             .forEach(button => {

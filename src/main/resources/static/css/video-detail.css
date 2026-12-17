@@ -529,3 +529,51 @@ button.category-tag {
         font-size: 12px;
     }
 }
+
+
+.metadata-category-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+#category-selection-count {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+
+.video-detail-toolbar .back-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    padding: 0;
+
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--muted);
+    text-decoration: none;
+}
+
+.video-detail-toolbar .back-link svg {
+    width: 24px;
+    height: 24px;
+}
+
+@media (hover: hover) {
+    .video-detail-toolbar .back-link:hover {
+        background: var(--surface);
+        color: var(--text);
+    }
+}
+
+.video-detail-toolbar .back-link:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}

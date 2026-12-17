@@ -99,6 +99,19 @@ public class ProfileVideoApiController {
         );
     }
 
+    @DeleteMapping("/api/me/profile/videos/{videoId}/representative")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void clearRepresentative(
+            Principal principal,
+            @PathVariable Long videoId
+    ) {
+
+        profileVideoService.clearRepresentative(
+                principal.getName(),
+                videoId
+        );
+    }
+
     @GetMapping("/api/users/profile/{username}/videos")
     public ResponseEntity<List<ProfileVideoResponse>> getPublicVideos(
             Principal principal,

@@ -19,6 +19,10 @@ import lombok.NoArgsConstructor;
                 @Index(
                         name = "idx_video_category_category",
                         columnList = "category_id"
+                ),
+                @Index(
+                        name = "idx_video_category_video_priority",
+                        columnList = "video_id, priority"
                 )
         }
 )
@@ -38,8 +42,20 @@ public class VideoCategoryLink {
     @JoinColumn(name = "category_id", nullable = false)
     private Category category;
 
-    public VideoCategoryLink(Video video, Category category) {
+    @Column(nullable = false)
+    private int priority;
+
+    public VideoCategoryLink(
+            Video video,
+            Category category,
+            int priority
+    ) {
         this.video = video;
         this.category = category;
+        this.priority = priority;
+    }
+
+    public void changePriority(int priority) {
+        this.priority = priority;
     }
 }

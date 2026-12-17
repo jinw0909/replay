@@ -57,6 +57,7 @@ const backToLibrary =
     document.getElementById('back-to-library');
 
 let availableCategories = [];
+const MAX_VIDEO_CATEGORIES = 3;
 let selectedCategoryIds = new Set();
 let categoryById = new Map();
 let categoriesLoaded = false;
@@ -591,6 +592,12 @@ async function loadCategoryOptions() {
 function selectCategory(category, checked) {
 
     if (checked) {
+
+        if (!selectedCategoryIds.has(category.id)
+            && selectedCategoryIds.size >= MAX_VIDEO_CATEGORIES) {
+            return;
+        }
+
         selectedCategoryIds.add(category.id);
     } else {
         selectedCategoryIds.delete(category.id);
@@ -609,12 +616,21 @@ function refreshCategoryUI() {
         !metadataEditing
         || interactionLocked
         || !categoryId
-        || selectedCategoryIds.has(categoryId);
+        || selectedCategoryIds.has(categoryId)
+        || selectedCategoryIds.size >= MAX_VIDEO_CATEGORIES;
 }
 
 function renderSelectedCategories() {
 
     selectedCategoriesContainer.replaceChildren();
+
+    const count = document.getElementById(
+        'category-selection-count'
+    );
+
+    count.hidden = !metadataEditing;
+    count.textContent =
+        `${selectedCategoryIds.size} / ${MAX_VIDEO_CATEGORIES}`;
 
     if (selectedCategoryIds.size === 0) {
 
@@ -628,7 +644,7 @@ function renderSelectedCategories() {
         return;
     }
 
-    for (const id of selectedCategoryIds) {
+    for (const [index, id] of Array.from(selectedCategoryIds).entries()) {
 
         const category = categoryById.get(id);
 
@@ -640,7 +656,9 @@ function renderSelectedCategories() {
 
         tag.className = 'category-tag';
 
-        tag.textContent = category.name;
+        tag.textContent = metadataEditing
+            ? `${index + 1}. ${category.name}`
+            : category.name;
 
         if (metadataEditing) {
 

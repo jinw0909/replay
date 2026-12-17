@@ -41,7 +41,7 @@ async function loadSharedVideos() {
                 true
             );
 
-            card.onclick = () => {
+            card.querySelector('.video-card-open').onclick = () => {
 
                 window.location.assign(
                     `/videos/${video.id}?source=shared`
