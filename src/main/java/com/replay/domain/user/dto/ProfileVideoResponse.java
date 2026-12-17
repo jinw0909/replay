@@ -1,10 +1,12 @@
 package com.replay.domain.user.dto;
 
+import com.replay.domain.category.dto.CategoryResponse;
 import com.replay.domain.user.entity.ProfileVideo;
 import com.replay.domain.user.entity.ProfileVideoCategory;
 import com.replay.domain.video.entity.Video;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 public record ProfileVideoResponse(
 
@@ -15,13 +17,18 @@ public record ProfileVideoResponse(
         Long durationMs,
         String thumbnailUrl,
         LocalDateTime capturedAt,
-        LocalDateTime registeredAt
+        LocalDateTime createdAt,
+        List<CategoryResponse> categories,
+        LocalDateTime registeredAt,
+        String memo
 
 ) {
 
     public static ProfileVideoResponse from(
             ProfileVideo profileVideo,
-            String thumbnailUrl
+            String thumbnailUrl,
+            boolean includeMemo,
+            List<CategoryResponse> categories
     ) {
 
         Video video = profileVideo.getVideo();
@@ -34,7 +41,10 @@ public record ProfileVideoResponse(
                 video.getDurationMs(),
                 thumbnailUrl,
                 video.getCapturedAt(),
-                profileVideo.getCreatedAt()
+                video.getCreatedAt(),
+                categories,
+                profileVideo.getCreatedAt(),
+                includeMemo ? video.getMemo() : null
         );
     }
 }

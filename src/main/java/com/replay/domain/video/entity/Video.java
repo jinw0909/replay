@@ -70,9 +70,6 @@ public class Video {
     @Column(columnDefinition = "TEXT")
     private String memo;
 
-    @Column(length = 100)
-    private String title;
-
     private LocalDateTime capturedAt;
 
     @OneToMany(
@@ -132,7 +129,7 @@ public class Video {
         this.thumbnailKey = thumbnailKey;
     }
 
-    public void changeCategories(Collection<Category> categories) {
+    public void changeCategories(List<Category> categories) {
 
         Set<Long> requestedIds = new HashSet<>();
 
@@ -146,27 +143,38 @@ public class Video {
                 )
         );
 
-        Set<Long> existingIds = new HashSet<>();
+        Map<Long, VideoCategoryLink> existingLinks =
+                new HashMap<>();
 
         for (VideoCategoryLink link : categoryLinks) {
-            existingIds.add(link.getCategory().getId());
+            existingLinks.put(
+                    link.getCategory().getId(),
+                    link
+            );
         }
 
-        for (Category category : categories) {
+        for (int i = 0; i < categories.size(); i++) {
 
-            if (existingIds.add(category.getId())) {
+            Category category = categories.get(i);
+            int priority = i + 1;
+
+            VideoCategoryLink existing =
+                    existingLinks.get(category.getId());
+
+            if (existing != null) {
+
+                existing.changePriority(priority);
+
+            } else {
 
                 categoryLinks.add(
-                        new VideoCategoryLink(this, category)
+                        new VideoCategoryLink(
+                                this,
+                                category,
+                                priority
+                        )
                 );
             }
         }
-    }
-
-    public void changeTitle(String title) {
-
-        this.title = title == null || title.isBlank()
-                ? null
-                : title.strip();
     }
 }

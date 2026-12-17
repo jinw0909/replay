@@ -3,7 +3,6 @@ package com.replay.domain.video.service;
 import com.replay.domain.category.dto.CategoryResponse;
 import com.replay.domain.category.entity.Category;
 import com.replay.domain.category.repository.CategoryRepository;
-import com.replay.domain.category.service.CategoryNameTranslator;
 import com.replay.domain.user.entity.User;
 import com.replay.domain.user.repository.UserRepository;
 import com.replay.domain.user.repository.ProfileVideoRepository;
@@ -11,7 +10,6 @@ import com.replay.domain.video.dto.*;
 import com.replay.domain.video.entity.Video;
 import com.replay.domain.video.entity.VideoStatus;
 import com.replay.domain.video.repository.VideoAccessGrantRepository;
-import com.replay.domain.video.repository.VideoCategoryLinkRepository;
 import com.replay.domain.video.repository.VideoRepository;
 import com.replay.infra.storage.s3.S3Service;
 
@@ -51,9 +49,8 @@ public class VideoService {
     private final VideoRepository videoRepository;
     private final UserRepository userRepository;
     private final CategoryRepository categoryRepository;
-    private final VideoCategoryLinkRepository videoCategoryLinkRepository;
+    private final VideoCategoryQueryService videoCategoryQueryService;
     private final S3Service s3Service;
-    private final CategoryNameTranslator categoryNameTranslator;
     private final VideoAccessGrantRepository videoAccessGrantRepository;
     private final ProfileVideoRepository profileVideoRepository;
 
@@ -233,7 +230,7 @@ public class VideoService {
                 .equals(user.getId());
 
         Map<Long, List<CategoryResponse>> categoryMap =
-                getCategoryMap(List.of(videoId));
+                videoCategoryQueryService.getCategoryMap(List.of(videoId));
 
         return toVideoSummary(
                 video,
@@ -361,7 +358,7 @@ public class VideoService {
                 .toList();
 
         Map<Long, List<CategoryResponse>> categoryMap =
-                getCategoryMap(videoIds);
+                videoCategoryQueryService.getCategoryMap(videoIds);
 
         Page<VideoSummaryResponse> result = videos.map(
                 video -> toVideoSummary(
@@ -542,7 +539,6 @@ public class VideoService {
         video.changeCategories(categories);
         video.changeMemo(memo);
         video.changeCapturedAt(request.capturedAt());
-        video.changeTitle(request.title());
     }
 
     @Transactional
@@ -562,28 +558,6 @@ public class VideoService {
         }
 
         video.changeFavorite(request.favorite());
-    }
-
-    private Map<Long, List<CategoryResponse>> getCategoryMap(
-            List<Long> videoIds
-    ) {
-
-        if (videoIds.isEmpty()) {
-            return Map.of();
-        }
-
-        return videoCategoryLinkRepository
-                .findCategoryRowsByVideoIds(videoIds)
-                .stream()
-                .collect(Collectors.groupingBy(
-                        VideoCategoryRow::videoId,
-                        Collectors.mapping(
-                                row -> categoryNameTranslator.translate(
-                                        row.toCategoryResponse()
-                                ),
-                                Collectors.toList()
-                        )
-                ));
     }
 
     private VideoSummaryResponse toVideoSummary(
@@ -613,6 +587,20 @@ public class VideoService {
     ) {
 
         Set<Long> requestedIds = new HashSet<>(categoryIds);
+
+        if (categoryIds.size() > 3) {
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    "error.video.categoryLimitExceeded"
+            );
+        }
+
+        if (requestedIds.size() != categoryIds.size()) {
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    "error.video.duplicateCategories"
+            );
+        }
 
         if (requestedIds.isEmpty()) {
             return List.of();
@@ -651,7 +639,15 @@ public class VideoService {
             }
         }
 
-        return categories;
+        Map<Long, Category> categoryMap = categories.stream()
+                .collect(Collectors.toMap(
+                        Category::getId,
+                        category -> category
+                ));
+
+        return categoryIds.stream()
+                .map(categoryMap::get)
+                .toList();
     }
 
     @Transactional(readOnly = true)
@@ -839,7 +835,7 @@ public class VideoService {
                 .toList();
 
         Map<Long, List<CategoryResponse>> categoryMap =
-                getCategoryMap(videoIds);
+                videoCategoryQueryService.getCategoryMap(videoIds);
 
         Page<VideoSummaryResponse> result = videos.map(
                 video -> toVideoSummary(

@@ -10,10 +10,9 @@ function formatVideoDuration(durationMs) {
 
 function createVideoCard(video, text, showOwner = false) {
 
-    const card = document.createElement('button');
+    const card = document.createElement('div');
 
     card.className = 'video-card';
-    card.type = 'button';
     card.dataset.videoId = String(video.id);
 
     const preview = document.createElement('div');
@@ -65,17 +64,6 @@ function createVideoCard(video, text, showOwner = false) {
 
     card.append(preview);
 
-    if (video.title?.trim()) {
-
-        const description = document.createElement('div');
-
-        description.className = 'video-card-title';
-        description.textContent = video.title.trim();
-        description.title = description.textContent;
-
-        card.append(description);
-    }
-
     if (showOwner && video.ownerNickname) {
 
         const owner = document.createElement('div');
@@ -91,7 +79,19 @@ function createVideoCard(video, text, showOwner = false) {
     meta.className = 'video-meta';
     meta.textContent = formatVideoDateTime(video);
 
-    card.append(meta);
+    const metaRow = document.createElement('div');
+    metaRow.className = 'video-card-meta-row';
+
+    metaRow.append(meta);
+
+    if (video.ownedByMe) {
+
+        const memo = createVideoMemo(video);
+
+        if (memo) metaRow.append(memo);
+    }
+
+    card.append(metaRow);
 
     const categories = document.createElement('div');
     categories.className = 'video-categories';
@@ -109,7 +109,7 @@ function createVideoCard(video, text, showOwner = false) {
 
     } else {
 
-        for (const category of items.slice(0, 2)) {
+        for (const category of items) {
 
             const tag = document.createElement('span');
 
@@ -120,22 +120,25 @@ function createVideoCard(video, text, showOwner = false) {
             categories.append(tag);
         }
 
-        if (items.length > 2) {
-
-            const more = document.createElement('span');
-
-            more.className = 'video-category-tag more';
-            more.textContent = `+${items.length - 2}`;
-
-            more.title = items.slice(2)
-                .map(category => category.name)
-                .join(' · ');
-
-            categories.append(more);
-        }
     }
 
     card.append(categories);
+
+    const openButton = document.createElement('button');
+
+    openButton.type = 'button';
+    openButton.className = 'video-card-open';
+
+    openButton.setAttribute(
+        'aria-label',
+        [
+            video.ownerNickname,
+            formatVideoDateTime(video),
+            ...items.map(category => category.name)
+        ].filter(Boolean).join(' · ')
+    );
+
+    card.append(openButton);
 
     return card;
 }

@@ -543,3 +543,31 @@ span.nav-item.active {
     outline: 2px solid var(--primary);
     outline-offset: 2px;
 }
+
+
+/* Video category tags */
+
+.profile-video-category-tags {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+}
+
+.profile-video-category-tag {
+    display: inline-block;
+    max-width: 100%;
+    padding: 3px 7px;
+
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    background: var(--surface);
+    color: var(--muted);
+
+    font-size: 11px;
+    line-height: 1.4;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}

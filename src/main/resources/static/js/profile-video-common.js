@@ -151,6 +151,41 @@ window.ProfileVideoUI = (() => {
         return container;
     }
 
+    function appendCategoryTags(container, video) {
+
+        const items = video.categories || [];
+
+        if (!items.length) return;
+
+        const tags = document.createElement('div');
+
+        tags.className = 'profile-video-category-tags';
+
+        for (const category of items) {
+
+            const tag = document.createElement('span');
+
+            tag.className = 'profile-video-category-tag';
+            tag.textContent = category.name;
+            tag.title = category.name;
+
+            tags.append(tag);
+        }
+
+        container.append(tags);
+    }
+
+    function formatDuration(durationMs) {
+
+        if (durationMs == null) return '';
+
+        const seconds = Math.floor(durationMs / 1000);
+
+        return Math.floor(seconds / 60)
+            + ':'
+            + String(seconds % 60).padStart(2, '0');
+    }
+
     function createDate(video) {
 
         const element = document.createElement('p');
@@ -165,6 +200,20 @@ window.ProfileVideoUI = (() => {
         ).slice(0, 10);
 
         return element;
+    }
+
+    function createDateWithMemo(video) {
+
+        const row = document.createElement('div');
+        row.className = 'profile-video-date-row';
+
+        row.append(createDate(video));
+
+        const memo = createVideoMemo(video);
+
+        if (memo) row.append(memo);
+
+        return row;
     }
 
     function createButton(label, handler) {
@@ -198,6 +247,9 @@ window.ProfileVideoUI = (() => {
         categoryUrl,
         createThumbnail,
         createDate,
+        createDateWithMemo,
+        appendCategoryTags,
+        formatDuration,
         createButton,
         emptyState
     };

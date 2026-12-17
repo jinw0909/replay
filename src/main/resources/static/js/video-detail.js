@@ -3,7 +3,6 @@ const detailText = window.videoDetailMessages;
 const videoDetail = document.getElementById('video-detail');
 let videoId = videoDetail.dataset.videoId;
 
-const videoTitle = document.getElementById('video-title');
 const videoSubtitle = document.getElementById('video-subtitle');
 const videoPlayer = document.getElementById('video-player');
 const playerMessage = document.getElementById('player-message');
@@ -19,9 +18,6 @@ const metadataFavorite = document.getElementById('metadata-favorite');
 const metadataCapturedAt = document.getElementById('metadata-captured-at');
 const metadataMemo = document.getElementById('metadata-memo');
 const metadataMessage = document.getElementById('metadata-message');
-
-const metadataTitle =
-    document.getElementById('metadata-title');
 
 const metadataEditButton = document.getElementById('metadata-edit-button');
 const metadataCancelButton = document.getElementById('metadata-cancel-button');
@@ -61,6 +57,7 @@ const backToLibrary =
     document.getElementById('back-to-library');
 
 let availableCategories = [];
+const MAX_VIDEO_CATEGORIES = 3;
 let selectedCategoryIds = new Set();
 let categoryById = new Map();
 let categoriesLoaded = false;
@@ -363,11 +360,6 @@ async function navigateVideo(id, direction) {
 
 function renderVideoInformation(video) {
 
-    const description = video.title?.trim() || '';
-
-    videoTitle.textContent = description;
-    videoTitle.hidden = !description;
-
     const subtitle = [];
 
     if (!video.ownedByMe && video.ownerNickname) {
@@ -403,8 +395,6 @@ function populateMetadata(video) {
     refreshCategoryUI();
 
     metadataFavorite.checked = video.favorite;
-
-    metadataTitle.value = video.title || '';
 
     metadataCapturedAt.value = video.capturedAt
         ? video.capturedAt.slice(0, 10)
@@ -527,8 +517,6 @@ async function saveMetadata() {
 
     const request = {
 
-        title: metadataTitle.value.trim() || null,
-
         categoryIds: Array.from(selectedCategoryIds),
 
         memo: metadataMemo.value.trim() || null,
@@ -604,6 +592,12 @@ async function loadCategoryOptions() {
 function selectCategory(category, checked) {
 
     if (checked) {
+
+        if (!selectedCategoryIds.has(category.id)
+            && selectedCategoryIds.size >= MAX_VIDEO_CATEGORIES) {
+            return;
+        }
+
         selectedCategoryIds.add(category.id);
     } else {
         selectedCategoryIds.delete(category.id);
@@ -622,12 +616,21 @@ function refreshCategoryUI() {
         !metadataEditing
         || interactionLocked
         || !categoryId
-        || selectedCategoryIds.has(categoryId);
+        || selectedCategoryIds.has(categoryId)
+        || selectedCategoryIds.size >= MAX_VIDEO_CATEGORIES;
 }
 
 function renderSelectedCategories() {
 
     selectedCategoriesContainer.replaceChildren();
+
+    const count = document.getElementById(
+        'category-selection-count'
+    );
+
+    count.hidden = !metadataEditing;
+    count.textContent =
+        `${selectedCategoryIds.size} / ${MAX_VIDEO_CATEGORIES}`;
 
     if (selectedCategoryIds.size === 0) {
 
@@ -641,7 +644,7 @@ function renderSelectedCategories() {
         return;
     }
 
-    for (const id of selectedCategoryIds) {
+    for (const [index, id] of Array.from(selectedCategoryIds).entries()) {
 
         const category = categoryById.get(id);
 
@@ -653,7 +656,9 @@ function renderSelectedCategories() {
 
         tag.className = 'category-tag';
 
-        tag.textContent = category.name;
+        tag.textContent = metadataEditing
+            ? `${index + 1}. ${category.name}`
+            : category.name;
 
         if (metadataEditing) {
 
@@ -934,9 +939,6 @@ function updateOwnershipUI() {
 
     document.querySelector('.player-actions').hidden =
         !ownedByMe;
-
-    metadataTitle.closest('.metadata-field').hidden =
-        !ownedByMe && !currentVideo.title?.trim();
 
     if (!ownedByMe) {
         videoNavigation.hidden = true;

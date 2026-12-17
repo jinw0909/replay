@@ -227,46 +227,53 @@
 
         </div>
 
-        <div class="portfolio-player-navigation">
+        <div class="portfolio-video-meta">
 
-          <span id="portfolio-representative-label"
-                class="profile-video-representative-label"
-                th:text="#{profile.video.representative}"
-                hidden></span>
+          <div class="portfolio-video-meta-top">
 
-          <div class="portfolio-player-controls">
+            <div id="portfolio-video-facts"
+                 class="portfolio-video-facts"></div>
 
-            <button id="portfolio-video-prev"
-                    class="portfolio-icon-button"
-                    type="button"
-                    th:attr="aria-label=#{video.detail.previous}">
+            <div class="portfolio-player-navigation">
 
-              <svg viewBox="0 0 24 24"
-                   fill="none"
-                   stroke="currentColor"
-                   stroke-width="1.7">
-                <path d="m15 18-6-6 6-6"/>
-              </svg>
+              <div class="portfolio-player-controls">
 
-            </button>
+                <button id="portfolio-video-prev"
+                        class="portfolio-icon-button"
+                        type="button"
+                        th:attr="aria-label=#{video.detail.previous}">
 
-            <span id="portfolio-video-position"></span>
+                  <svg viewBox="0 0 24 24"
+                       fill="none"
+                       stroke="currentColor"
+                       stroke-width="1.7">
+                    <path d="m15 18-6-6 6-6"/>
+                  </svg>
 
-            <button id="portfolio-video-next"
-                    class="portfolio-icon-button"
-                    type="button"
-                    th:attr="aria-label=#{video.detail.next}">
+                </button>
 
-              <svg viewBox="0 0 24 24"
-                   fill="none"
-                   stroke="currentColor"
-                   stroke-width="1.7">
-                <path d="m9 18 6-6-6-6"/>
-              </svg>
+                <span id="portfolio-video-position"></span>
 
-            </button>
+                <button id="portfolio-video-next"
+                        class="portfolio-icon-button"
+                        type="button"
+                        th:attr="aria-label=#{video.detail.next}">
+
+                  <svg viewBox="0 0 24 24"
+                       fill="none"
+                       stroke="currentColor"
+                       stroke-width="1.7">
+                    <path d="m9 18 6-6-6-6"/>
+                  </svg>
+
+                </button>
+
+              </div>
+
+            </div>
 
           </div>
+
 
         </div>
 

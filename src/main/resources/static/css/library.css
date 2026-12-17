@@ -386,18 +386,7 @@
 }
 
 
-.video-card-title {
-    width: 100%;
-    min-width: 0;
-    margin-top: 8px;
 
-    font-size: 13px;
-    font-weight: 400;
-
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
 
 .video-categories {
     min-width: 0;
@@ -544,4 +533,66 @@
 #shared-video-message {
     font-size: 14px;
     color: var(--muted);
+}
+
+/* Video card independent actions */
+
+.video-card {
+    position: relative;
+}
+
+.video-card-open {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    cursor: pointer;
+}
+
+.video-card-open:hover,
+.video-card-open:active {
+    background: transparent;
+}
+
+.video-card-open:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 3px;
+}
+
+.video-card-meta-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+
+    width: 100%;
+    min-width: 0;
+    min-height: 32px;
+    margin-top: 2px;
+}
+
+.video-card-meta-row .video-meta {
+    margin: 0;
+    min-width: 0;
+}
+
+.video-card-meta-row .video-memo-button {
+    z-index: 2;
+}
+
+.video-card .video-categories {
+    flex-wrap: wrap;
+    overflow: visible;
+}
+
+.video-card .video-category-tag {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }

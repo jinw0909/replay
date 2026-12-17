@@ -9,8 +9,21 @@
 
   <div class="video-detail-toolbar">
 
-    <a th:href="@{/}" class="back-link" id="back-to-library">
-      <span th:text="#{video.detail.back}"></span>
+    <a th:href="@{/}"
+       class="back-link"
+       id="back-to-library"
+       th:attr="aria-label=#{video.detail.back}">
+
+      <svg viewBox="0 0 24 24"
+           fill="none"
+           stroke="currentColor"
+           stroke-width="1.8"
+           stroke-linecap="round"
+           stroke-linejoin="round"
+           aria-hidden="true">
+        <path d="m12 19-7-7 7-7M5 12h14"/>
+      </svg>
+
     </a>
 
     <div class="video-navigation" id="video-navigation" hidden>
@@ -34,7 +47,6 @@
   <p id="detail-message" role="status" th:text="#{library.loading}"></p>
 
   <div class="video-detail-header" hidden>
-    <p id="video-title" hidden></p>
     <p id="video-subtitle"></p>
   </div>
 
@@ -84,20 +96,16 @@
 
           <fieldset id="metadata-fields" disabled>
 
-            <label class="metadata-field">
+<div class="metadata-categories">
 
-              <span th:text="#{video.detail.customTitle}"></span>
+              <div class="metadata-category-heading">
+                <span class="metadata-label"
+                      th:text="#{video.detail.categories}"></span>
 
-              <input id="metadata-title"
-                     type="text"
-                     maxlength="100"
-                     th:placeholder="#{video.detail.titlePlaceholder}">
-
-            </label>
-
-            <div class="metadata-categories">
-
-              <span class="metadata-label" th:text="#{video.detail.categories}"></span>
+                <span id="category-selection-count"
+                      aria-live="polite"
+                      hidden></span>
+              </div>
 
               <div id="selected-categories"
                    class="selected-categories">

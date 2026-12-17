@@ -28,9 +28,8 @@ public interface VideoCategoryLinkRepository
             WHERE vc.video.id IN :videoIds
             ORDER BY
                 vc.video.id,
-                COALESCE(p.displayOrder, c.displayOrder),
-                c.displayOrder,
-                c.id
+                vc.priority,
+                vc.id
             """)
     List<VideoCategoryRow> findCategoryRowsByVideoIds(
             @Param("videoIds") Collection<Long> videoIds

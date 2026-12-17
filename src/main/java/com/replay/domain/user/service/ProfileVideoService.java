@@ -1,6 +1,8 @@
 package com.replay.domain.user.service;
 
+import com.replay.domain.category.dto.CategoryResponse;
 import com.replay.domain.user.dto.ProfileVideoResponse;
+import com.replay.domain.video.service.VideoCategoryQueryService;
 import com.replay.domain.user.entity.ProfileVideo;
 import com.replay.domain.user.entity.ProfileVideoCategory;
 import com.replay.domain.user.entity.User;
@@ -36,6 +38,7 @@ public class ProfileVideoService {
     private final VideoRepository videoRepository;
     private final ProfileVideoRepository profileVideoRepository;
     private final S3Service s3Service;
+    private final VideoCategoryQueryService videoCategoryQueryService;
 
     public List<ProfileVideoResponse> getMyVideos(
             String username
@@ -43,7 +46,7 @@ public class ProfileVideoService {
 
         User user = findEnabledUser(username);
 
-        return getVideos(user.getId());
+        return getVideos(user.getId(), true);
     }
 
     public List<ProfileVideoResponse> getPublicVideos(
@@ -55,7 +58,7 @@ public class ProfileVideoService {
 
         User user = findEnabledUser(username);
 
-        return getVideos(user.getId());
+        return getVideos(user.getId(), false);
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
@@ -158,6 +161,22 @@ public class ProfileVideoService {
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
+    public void clearRepresentative(
+            String username,
+            Long videoId
+    ) {
+
+        User user = lockUser(username);
+
+        lockOwnedVideo(user, videoId);
+
+        ProfileVideo profileVideo =
+                findProfileVideo(user.getId(), videoId);
+
+        profileVideo.changeRepresentative(false);
+    }
+
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public void updateOrder(
             String username,
             ProfileVideoCategory category,
@@ -240,9 +259,12 @@ public class ProfileVideoService {
         );
     }
 
-    private List<ProfileVideoResponse> getVideos(Long userId) {
+    private List<ProfileVideoResponse> getVideos(
+            Long userId,
+            boolean includeJournalMetadata
+    ) {
 
-        return profileVideoRepository
+        List<ProfileVideo> videos = profileVideoRepository
                 .findAllByUser_IdAndVideo_StatusOrderByDisplayOrderAscIdAsc(
                         userId,
                         VideoStatus.READY
@@ -259,12 +281,33 @@ public class ProfileVideoService {
                                 .thenComparingInt(ProfileVideo::getDisplayOrder)
                                 .thenComparing(ProfileVideo::getId)
                 )
-                .map(this::toResponse)
+                .toList();
+
+        List<Long> videoIds = videos.stream()
+                .map(item -> item.getVideo().getId())
+                .toList();
+
+        Map<Long, List<CategoryResponse>> categoryMap =
+                includeJournalMetadata
+                        ? videoCategoryQueryService.getCategoryMap(videoIds)
+                        : Map.of();
+
+        return videos.stream()
+                .map(item -> toResponse(
+                        item,
+                        includeJournalMetadata,
+                        categoryMap.getOrDefault(
+                                item.getVideo().getId(),
+                                List.of()
+                        )
+                ))
                 .toList();
     }
 
     private ProfileVideoResponse toResponse(
-            ProfileVideo profileVideo
+            ProfileVideo profileVideo,
+            boolean includeMemo,
+            List<CategoryResponse> categories
     ) {
 
         String key = profileVideo.getVideo().getThumbnailKey();
@@ -275,7 +318,9 @@ public class ProfileVideoService {
 
         return ProfileVideoResponse.from(
                 profileVideo,
-                thumbnailUrl
+                thumbnailUrl,
+                includeMemo,
+                categories
         );
     }
 
