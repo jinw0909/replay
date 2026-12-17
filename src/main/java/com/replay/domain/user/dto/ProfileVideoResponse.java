@@ -1,6 +1,7 @@
 package com.replay.domain.user.dto;
 
 import com.replay.domain.user.entity.ProfileVideo;
+import com.replay.domain.user.entity.ProfileVideoCategory;
 import com.replay.domain.video.entity.Video;
 
 import java.time.LocalDateTime;
@@ -8,6 +9,7 @@ import java.time.LocalDateTime;
 public record ProfileVideoResponse(
 
         Long videoId,
+        ProfileVideoCategory category,
         boolean representative,
         int displayOrder,
         Long durationMs,
@@ -26,6 +28,7 @@ public record ProfileVideoResponse(
 
         return new ProfileVideoResponse(
                 video.getId(),
+                profileVideo.getCategory(),
                 profileVideo.isRepresentative(),
                 profileVideo.getDisplayOrder(),
                 video.getDurationMs(),

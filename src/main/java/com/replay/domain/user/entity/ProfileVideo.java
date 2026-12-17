@@ -6,6 +6,8 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.LocalDateTime;
 
@@ -22,6 +24,10 @@ import java.time.LocalDateTime;
                 @Index(
                         name = "idx_profile_video_video",
                         columnList = "video_id"
+                ),
+                @Index(
+                        name = "idx_profile_video_user_category_order",
+                        columnList = "user_id, category, display_order"
                 )
         }
 )
@@ -44,6 +50,11 @@ public class ProfileVideo {
     @Column(nullable = false)
     private boolean representative;
 
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(nullable = false, length = 32)
+    private ProfileVideoCategory category;
+
     @Column(nullable = false)
     private int displayOrder;
 
@@ -54,17 +65,27 @@ public class ProfileVideo {
     public ProfileVideo(
             User user,
             Video video,
+            ProfileVideoCategory category,
             boolean representative,
             int displayOrder
     ) {
         this.user = user;
         this.video = video;
+        this.category = category;
         this.representative = representative;
         this.displayOrder = displayOrder;
     }
 
     public void changeRepresentative(boolean representative) {
         this.representative = representative;
+    }
+
+    public void changeCategory(
+            ProfileVideoCategory category,
+            int displayOrder
+    ) {
+        this.category = category;
+        this.displayOrder = displayOrder;
     }
 
     public void changeDisplayOrder(int displayOrder) {
