@@ -176,3 +176,21 @@
     width: 24px;
     height: 24px;
 }
+
+
+.settings-back-button {
+    border-radius: 8px;
+    color: var(--muted);
+}
+
+@media (hover: hover) {
+    .settings-back-button:hover {
+        background: var(--surface);
+        color: var(--text);
+    }
+}
+
+.settings-back-button:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}

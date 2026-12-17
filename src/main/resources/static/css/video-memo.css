@@ -1,0 +1,79 @@
+.video-memo-button {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    flex: 0 0 32px;
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+    min-height: 32px;
+
+    padding: 0;
+    background: transparent;
+    border: 0;
+    color: var(--muted);
+    cursor: pointer;
+}
+
+.video-memo-button::before {
+    content: '';
+    position: absolute;
+    inset: 5px;
+    border-radius: 5px;
+    pointer-events: none;
+}
+
+.video-memo-button:hover,
+.video-memo-button[aria-expanded="true"] {
+    background: transparent;
+    color: var(--text);
+}
+
+.video-memo-button:hover::before,
+.video-memo-button[aria-expanded="true"]::before {
+    background: var(--surface);
+}
+
+.video-memo-button svg {
+    position: relative;
+    width: 16px;
+    height: 16px;
+}
+
+.video-memo-button:focus:not(:focus-visible) {
+    outline: none;
+}
+
+.video-memo-button:focus-visible {
+    outline: 1px solid var(--primary);
+    outline-offset: 1px;
+}
+
+.video-memo-popover {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    box-sizing: border-box;
+
+    width: max-content;
+    max-width: min(280px, calc(100vw - 16px));
+    max-height: 240px;
+    padding: 7px 10px;
+
+    background: color-mix(
+        in srgb, var(--surface) 90%, var(--text) 10%
+    );
+
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, .25);
+
+    font-size: 12px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    overflow-y: auto;
+}

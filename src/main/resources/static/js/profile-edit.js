@@ -22,6 +22,9 @@ const saveButton =
 const cancelButton =
     document.getElementById('profile-cancel-button');
 
+const backButton =
+    document.getElementById('profile-back-button');
+
 const profileImage =
     document.getElementById('profile-image');
 
@@ -431,6 +434,7 @@ function updateProfileUI() {
 
     saveButton.disabled = busy || !hasUnsavedChanges();
     cancelButton.disabled = busy;
+    backButton.disabled = busy;
 
     profileImageChangeButton.disabled = busy;
     profileImageDeleteButton.disabled = busy;
@@ -678,12 +682,15 @@ for (const field of Object.values(fields)) {
     field.addEventListener('change', updateProfileUI);
 }
 
-cancelButton.onclick = () => {
+function leaveProfileEdit() {
 
     if (saving || imageBusy) return;
 
     window.location.assign('/profile');
-};
+}
+
+cancelButton.onclick = leaveProfileEdit;
+backButton.onclick = leaveProfileEdit;
 
 profileForm.onsubmit = async event => {
 

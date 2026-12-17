@@ -151,6 +151,41 @@ window.ProfileVideoUI = (() => {
         return container;
     }
 
+    function appendCategoryTags(container, video) {
+
+        const items = video.categories || [];
+
+        if (!items.length) return;
+
+        const tags = document.createElement('div');
+
+        tags.className = 'profile-video-category-tags';
+
+        for (const category of items) {
+
+            const tag = document.createElement('span');
+
+            tag.className = 'profile-video-category-tag';
+            tag.textContent = category.name;
+            tag.title = category.name;
+
+            tags.append(tag);
+        }
+
+        container.append(tags);
+    }
+
+    function formatDuration(durationMs) {
+
+        if (durationMs == null) return '';
+
+        const seconds = Math.floor(durationMs / 1000);
+
+        return Math.floor(seconds / 60)
+            + ':'
+            + String(seconds % 60).padStart(2, '0');
+    }
+
     function createDate(video) {
 
         const element = document.createElement('p');
@@ -167,8 +202,6 @@ window.ProfileVideoUI = (() => {
         return element;
     }
 
-    let memoPopoverSequence = 0;
-
     function createDateWithMemo(video) {
 
         const row = document.createElement('div');
@@ -176,79 +209,9 @@ window.ProfileVideoUI = (() => {
 
         row.append(createDate(video));
 
-        const value = video.memo?.trim();
+        const memo = createVideoMemo(video);
 
-        if (!value) return row;
-
-        const label = window.profileVideoMessages?.memo || 'Memo';
-
-        const button = document.createElement('button');
-
-        button.type = 'button';
-        button.className = 'profile-video-memo-button';
-        button.setAttribute('aria-label', label);
-        button.setAttribute('aria-expanded', 'false');
-        button.title = label;
-
-        button.innerHTML = `
-            <svg viewBox="0 0 24 24"
-                 fill="none"
-                 stroke="currentColor"
-                 stroke-width="1.7"
-                 stroke-linecap="round"
-                 stroke-linejoin="round"
-                 aria-hidden="true">
-                <path d="M4 4h16v11l-5 5H4z"/>
-                <path d="M15 20v-5h5"/>
-                <path d="M8 8h8M8 12h5"/>
-            </svg>
-        `;
-
-        const popup = document.createElement('div');
-
-        popup.className = 'profile-video-memo-popover';
-        popup.setAttribute('popover', 'auto');
-        popup.setAttribute('role', 'region');
-        popup.setAttribute('aria-label', label);
-        popup.textContent = value;
-
-        popup.id = `profile-memo-${++memoPopoverSequence}`;
-
-        button.setAttribute('popovertarget', popup.id);
-        button.setAttribute('popovertargetaction', 'toggle');
-
-        popup.addEventListener('toggle', event => {
-
-            const opened = event.newState === 'open';
-
-            button.setAttribute(
-                'aria-expanded',
-                String(opened)
-            );
-
-            if (!opened) return;
-
-            const anchor = button.getBoundingClientRect();
-            const size = popup.getBoundingClientRect();
-
-            const left = Math.max(
-                8,
-                Math.min(
-                    anchor.right - size.width,
-                    window.innerWidth - size.width - 8
-                )
-            );
-
-            const top = anchor.bottom + size.height + 12
-                <= window.innerHeight
-                ? anchor.bottom + 4
-                : Math.max(8, anchor.top - size.height - 4);
-
-            popup.style.left = `${left}px`;
-            popup.style.top = `${top}px`;
-        });
-
-        row.append(button, popup);
+        if (memo) row.append(memo);
 
         return row;
     }
@@ -285,6 +248,8 @@ window.ProfileVideoUI = (() => {
         createThumbnail,
         createDate,
         createDateWithMemo,
+        appendCategoryTags,
+        formatDuration,
         createButton,
         emptyState
     };

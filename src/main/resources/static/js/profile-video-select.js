@@ -19,8 +19,15 @@
     const targetCategory =
         ui.categoryFromUrl() || ui.categories[0];
 
-    byId('profile-video-target-category').textContent =
+    const targetLabel = document.createElement('span');
+
+    targetLabel.textContent =
         ui.categoryLabel(targetCategory);
+
+    byId('profile-video-target-category').replaceChildren(
+        ui.createCategoryIcon(targetCategory),
+        targetLabel
+    );
 
     document.querySelectorAll(
         'a[href="/profile/videos"]'
@@ -63,6 +70,7 @@
     let page = 0;
     let loading = false;
     let busy = false;
+    let registeringVideoId = null;
     let initialized = false;
 
     function updateUI() {
@@ -83,9 +91,16 @@
             .forEach(button => {
 
                 button.disabled =
-                    disabled
+                    !initialized
+                    || loading
                     || isFull()
-                    || registeredIds.has(button.dataset.videoId);
+                    || registeredIds.has(button.dataset.videoId)
+                    || registeringVideoId === button.dataset.videoId;
+
+                button.setAttribute(
+                    'aria-disabled',
+                    String(button.disabled || busy)
+                );
             });
     }
 
@@ -98,9 +113,11 @@
             || registeredIds.has(key)) return;
 
         busy = true;
-        updateUI();
+        registeringVideoId = key;
 
-        message.textContent = text.loading;
+        button.setAttribute('aria-busy', 'true');
+
+        updateUI();
 
         try {
 
@@ -127,6 +144,10 @@
         } finally {
 
             busy = false;
+            registeringVideoId = null;
+
+            button.removeAttribute('aria-busy');
+
             updateUI();
         }
     }
@@ -153,6 +174,8 @@
             ui.createThumbnail(video),
             ui.createDateWithMemo(video)
         );
+
+        ui.appendCategoryTags(card, video);
 
         card.append(button);
 
