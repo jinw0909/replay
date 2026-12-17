@@ -139,12 +139,12 @@
             <span class="profile-preference-title"
                   th:text="#{profile.preference.format}"></span>
 
-            <div class="profile-preference-grid">
+            <div class="profile-preference-grid profile-format-grid">
 
-              <button th:each="format : ${ {'SINGLES', 'DOUBLES', 'BOTH'} }"
+              <button th:each="format : ${ {'SINGLES', 'DOUBLES'} }"
                       type="button"
                       class="profile-preference-option"
-                      data-preference="preferredPlayFormat"
+                      data-preference="preferredPlayFormats"
                       th:attr="data-value=${format}"
                       aria-pressed="false"
                       th:text="#{${'profile.preference.format.' + format}}">

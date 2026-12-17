@@ -233,32 +233,38 @@ public class UserProfileService {
 
         if (preferences == null) return;
 
+        var formats = preferences.preferredPlayFormats();
         var slots = preferences.preferredTimeSlots();
         var purposes = preferences.playPurposes();
 
-        if (slots == null
+        if (formats == null
+                || slots == null
                 || purposes == null
+                || formats.stream().anyMatch(Objects::isNull)
                 || slots.stream().anyMatch(Objects::isNull)
                 || purposes.stream().anyMatch(Objects::isNull)
+                || formats.size() > 2
                 || slots.size() > 6
                 || purposes.size() > 6) {
 
             throw invalidPlayPreferences();
         }
 
+        var formatSet = new HashSet<>(formats);
         var slotSet = new HashSet<>(slots);
         var purposeSet = new HashSet<>(purposes);
 
-        if (slotSet.size() != slots.size()
+        if (formatSet.size() != formats.size()
+                || slotSet.size() != slots.size()
                 || purposeSet.size() != purposes.size()) {
 
             throw invalidPlayPreferences();
         }
 
         profile.updatePlayPreferences(
-                preferences.preferredPlayFormat(),
-                slotSet,
-                purposeSet
+                formats,
+                slots,
+                purposes
         );
     }
 
