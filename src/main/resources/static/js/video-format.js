@@ -12,6 +12,5 @@ function formatVideoDateTime(video) {
 
 function getVideoConfirmationLabel(video) {
 
-    return video.title?.trim()
-        || formatVideoDateTime(video);
+    return formatVideoDateTime(video);
 }

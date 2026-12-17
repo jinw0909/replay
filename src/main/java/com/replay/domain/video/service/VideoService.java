@@ -542,7 +542,6 @@ public class VideoService {
         video.changeCategories(categories);
         video.changeMemo(memo);
         video.changeCapturedAt(request.capturedAt());
-        video.changeTitle(request.title());
     }
 
     @Transactional
