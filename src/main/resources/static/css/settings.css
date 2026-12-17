@@ -150,3 +150,29 @@
         margin-top: 28px;
     }
 }
+
+.settings-page-heading {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.settings-page-heading h1 {
+    margin: 0;
+}
+
+.settings-back-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    color: var(--text);
+    text-decoration: none;
+}
+
+.settings-back-button svg {
+    width: 24px;
+    height: 24px;
+}
