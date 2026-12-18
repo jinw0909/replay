@@ -155,6 +155,7 @@ window.ProfileVideoPlayer = (() => {
 
             allowTouchMove: videos.length > 1,
             simulateTouch: true,
+            focusableElements: 'input, select, option, textarea, video, label',
 
             speed: 280,
 
