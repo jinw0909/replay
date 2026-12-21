@@ -19,6 +19,167 @@
         : '/api/users/profile/'
             + encodeURIComponent(username);
 
+    const visibilityButton = byId(
+        'portfolio-tennis-visibility'
+    );
+
+    function renderVisibility(value) {
+        if (!visibilityButton) return;
+
+        visibilityButton.setAttribute(
+            'aria-checked', String(value === true)
+        );
+
+        byId('portfolio-visibility-label').textContent = value
+            ? text.visibilityPublic
+            : text.visibilityPrivate;
+
+        byId('portfolio-visibility-slash').toggleAttribute(
+            'hidden', value === true
+        );
+
+        visibilityButton.disabled = false;
+    }
+
+    if (visibilityButton) {
+        visibilityButton.onclick = async () => {
+            const value =
+                visibilityButton.getAttribute('aria-checked') !== 'true';
+
+            const status = byId('portfolio-visibility-message');
+
+            visibilityButton.disabled = true;
+            status.hidden = true;
+
+            try {
+                const result = await api(
+                    '/api/me/profile/tennis-details/visibility',
+                    {
+                        method: 'PUT',
+                        body: JSON.stringify({
+                            tennisDetailsPublic: value
+                        })
+                    }
+                );
+
+                renderVisibility(result.tennisDetailsPublic);
+
+            } catch (error) {
+                status.textContent = error.message;
+                status.hidden = false;
+
+            } finally {
+                visibilityButton.disabled = false;
+            }
+        };
+    }
+
+    const bioEdit = byId('portfolio-bio-edit');
+    const bioForm = byId('portfolio-bio-form');
+    const bioInput = byId('portfolio-bio-input');
+    const bioSave = byId('portfolio-bio-save');
+    const bioCancel = byId('portfolio-bio-cancel');
+    const bioMessage = byId('portfolio-bio-message');
+
+    let currentBio = '';
+    let bioSaving = false;
+
+    function renderBio(value) {
+        currentBio = value || '';
+
+        const bio = byId('portfolio-bio');
+
+        bio.textContent = currentBio || (ownProfile ? text.unset : '');
+        bio.classList.toggle('public-profile-unset', !currentBio);
+
+        byId('portfolio-bio-section').hidden =
+            !ownProfile && !currentBio.trim();
+    }
+
+    function closeBioEditor() {
+        bioForm.hidden = true;
+        bioEdit.hidden = false;
+        byId('portfolio-bio').hidden = false;
+        bioInput.value = currentBio;
+        bioMessage.hidden = true;
+    }
+
+    function updateBioEditor() {
+        bioSave.disabled =
+            bioSaving || bioInput.value.trim() === currentBio.trim();
+
+        bioCancel.disabled = bioSaving;
+        bioInput.disabled = bioSaving;
+    }
+
+    if (bioEdit) {
+
+        bioEdit.onclick = () => {
+            bioInput.value = currentBio;
+            bioMessage.hidden = true;
+
+            byId('portfolio-bio').hidden = true;
+            bioEdit.hidden = true;
+            bioForm.hidden = false;
+
+            updateBioEditor();
+            bioInput.focus({ preventScroll: true });
+        };
+
+        bioInput.addEventListener('input', updateBioEditor);
+
+        bioCancel.onclick = () => {
+            if (!bioSaving) closeBioEditor();
+        };
+
+        bioForm.onsubmit = async event => {
+            event.preventDefault();
+
+            if (bioSaving || bioSave.disabled) return;
+
+            bioSaving = true;
+            bioMessage.hidden = true;
+            updateBioEditor();
+
+            try {
+                const result = await api('/api/me/profile/bio', {
+                    method: 'PUT',
+                    body: JSON.stringify({
+                        bio: bioInput.value.trim() || null
+                    })
+                });
+
+                renderBio(result.bio);
+                closeBioEditor();
+
+            } catch (error) {
+                bioMessage.textContent = error.message;
+                bioMessage.hidden = false;
+
+            } finally {
+                bioSaving = false;
+                updateBioEditor();
+            }
+        };
+
+        window.addEventListener('beforeunload', event => {
+            if (bioSaving || (
+                !bioForm.hidden
+                && bioInput.value.trim() !== currentBio.trim()
+            )) {
+                event.preventDefault();
+                event.returnValue = '';
+            }
+        });
+    }
+
+    function updateMatchingVisibility() {
+        byId('portfolio-matching-section').hidden =
+            !ownProfile
+            && byId('portfolio-activity-areas').hidden
+            && byId('portfolio-play-preferences').hidden;
+    }
+
     function setValue(id, value) {
 
         const element = byId(id);
@@ -143,6 +304,13 @@
             list.append(tag);
         }
 
+        if (ownProfile && list.childElementCount === 0) {
+            const unset = document.createElement('span');
+            unset.className = 'public-profile-unset';
+            unset.textContent = text.unset;
+            list.append(unset);
+        }
+
         row.hidden = list.childElementCount === 0;
 
         return !row.hidden;
@@ -196,9 +364,12 @@
             purposeLabels
         );
 
-        container.hidden = !(
+        container.hidden = !ownProfile && !(
             hasFormat || hasTimes || hasPurposes
         );
+
+        byId('portfolio-play-heading').hidden =
+            container.hidden;
     }
 
     function renderProfile(profile) {
@@ -213,17 +384,21 @@
             '@' + profile.username
         );
 
-        const bio = byId('portfolio-bio');
-
-        bio.textContent = profile.bio || '';
-
-        bio.hidden = !bio.textContent.trim();
+        renderBio(profile.bio);
 
         renderImage(profile.profileImageUrl);
+
+        if (ownProfile) {
+            window.ProfileBasicEditor.initialize(
+                profile,
+                renderImage
+            );
+        }
 
         renderExperience(profile.tennisStartedAt);
 
         renderPlayPreferences(profile.playPreferences);
+        updateMatchingVisibility();
 
         setValue(
             'portfolio-tennis-started-at',
@@ -250,6 +425,28 @@
             profile.playStyle
         );
 
+        const detailFields = [
+            ['portfolio-tennis-started-at', profile.tennisStartedAt],
+            ['portfolio-dominant-hand', profile.dominantHand],
+            ['portfolio-forehand-grip', profile.forehandGrip],
+            ['portfolio-backhand-type', profile.backhandType],
+            ['portfolio-play-style', profile.playStyle]
+        ];
+
+        const hasDetails = detailFields.some(
+            ([, value]) => value != null && String(value).trim() !== ''
+        );
+
+        byId('portfolio-tennis-section').hidden =
+            !ownProfile && (!profile.tennisDetailsPublic || !hasDetails);
+
+        for (const [id, value] of detailFields) {
+            byId(id).parentElement.hidden =
+                !ownProfile && !value;
+        }
+
+        renderVisibility(profile.tennisDetailsPublic);
+
         if (ownProfile) {
 
             const preview = byId('portfolio-preview');
@@ -274,7 +471,14 @@
                 `${profileUrl}/activity-areas`
             );
 
-            if (!areas.length) return;
+            if (!areas.length) {
+                if (ownProfile) {
+                    list.textContent = text.unset;
+                    container.hidden = false;
+                }
+
+                return;
+            }
 
             for (const area of areas) {
 
@@ -329,6 +533,14 @@
                 'Failed to load activity areas.',
                 error
             );
+
+            if (ownProfile) {
+                list.textContent = error.message;
+                container.hidden = false;
+            }
+
+        } finally {
+            updateMatchingVisibility();
         }
     }
 
@@ -353,6 +565,22 @@
                     username: profile.username
                 })
             ]);
+
+            if (ownProfile && window.location.hash) {
+
+                const target = byId(
+                    window.location.hash.slice(1)
+                );
+
+                if (target) {
+                    requestAnimationFrame(() => {
+                        target.scrollIntoView({
+                            block: 'start',
+                            behavior: 'instant'
+                        });
+                    });
+                }
+            }
 
         } catch (error) {
 

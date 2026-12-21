@@ -1,5 +1,6 @@
 package com.replay.domain.user.service;
 
+import com.replay.domain.user.dto.ProfileSectionUpdateRequests;
 import com.replay.domain.user.dto.PlayPreferences;
 import com.replay.domain.user.dto.UserProfileResponse;
 import com.replay.domain.user.dto.UserProfileUpdateRequest;
@@ -44,6 +45,91 @@ public class UserProfileService {
         UserProfile profile = userProfileRepository
                 .findById(user.getId())
                 .orElse(null);
+
+        return toResponse(user, profile);
+    }
+
+    @Transactional
+    public UserProfileResponse updateBasic(
+            String username,
+            ProfileSectionUpdateRequests.Basic request
+    ) {
+        User user = findUserForUpdate(username);
+
+        user.changeNickname(request.nickname().trim());
+
+        UserProfile profile = userProfileRepository
+                .findById(user.getId())
+                .orElse(null);
+
+        return toResponse(user, profile);
+    }
+
+    @Transactional
+    public UserProfileResponse updateMatching(
+            String username,
+            ProfileSectionUpdateRequests.Matching request
+    ) {
+        User user = findUserForUpdate(username);
+        UserProfile profile = findOrCreateProfile(user);
+
+        updatePlayPreferences(profile, request.playPreferences());
+
+        userProfileRepository.save(profile);
+
+        return toResponse(user, profile);
+    }
+
+    @Transactional
+    public UserProfileResponse updateTennisDetails(
+            String username,
+            ProfileSectionUpdateRequests.TennisDetails request
+    ) {
+        User user = findUserForUpdate(username);
+        UserProfile profile = findOrCreateProfile(user);
+
+        profile.updateTennisDetails(
+                request.tennisStartedAt(),
+                request.dominantHand(),
+                request.forehandGrip(),
+                request.backhandType(),
+                normalize(request.playStyle()),
+                profile.isTennisDetailsPublic()
+        );
+
+        userProfileRepository.save(profile);
+
+        return toResponse(user, profile);
+    }
+
+    @Transactional
+    public UserProfileResponse updateBio(
+            String username,
+            ProfileSectionUpdateRequests.Bio request
+    ) {
+        User user = findUserForUpdate(username);
+        UserProfile profile = findOrCreateProfile(user);
+
+        profile.updateBio(normalize(request.bio()));
+
+        userProfileRepository.save(profile);
+
+        return toResponse(user, profile);
+    }
+
+    @Transactional
+    public UserProfileResponse updateTennisDetailsVisibility(
+            String username,
+            ProfileSectionUpdateRequests.Visibility request
+    ) {
+        User user = findUserForUpdate(username);
+        UserProfile profile = findOrCreateProfile(user);
+
+        profile.changeTennisDetailsPublic(
+                request.tennisDetailsPublic()
+        );
+
+        userProfileRepository.save(profile);
 
         return toResponse(user, profile);
     }

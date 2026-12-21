@@ -67,6 +67,27 @@
         return registeredCount() >= MAX_VIDEOS_PER_CATEGORY;
     }
 
+    const navigation = window.ProfileVideoNavigation;
+
+    let restoring = false;
+
+    function detailThumbnail(video) {
+
+        return navigation.thumbnail(
+            ui,
+            video,
+            'profile-select',
+            () => ({
+                profileCategory: targetCategory,
+                categoryFilter: category.value,
+                favorite: favorite.checked,
+                loadedPages: Math.max(page, 1),
+                scrollY: navigation.scrollPosition(list)
+            }),
+            () => initialized && !busy && !loading && !restoring
+        );
+    }
+
     let page = 0;
     let loading = false;
     let busy = false;
@@ -75,7 +96,7 @@
 
     function updateUI() {
 
-        const disabled = !initialized || loading || busy;
+        const disabled = !initialized || loading || busy || restoring;
 
         count.textContent = initialized
             ? `${registeredCount()} / ${MAX_VIDEOS_PER_CATEGORY}`
@@ -93,6 +114,8 @@
                 button.disabled =
                     !initialized
                     || loading
+                    || busy
+                    || restoring
                     || isFull()
                     || registeredIds.has(button.dataset.videoId)
                     || registeringVideoId === button.dataset.videoId;
@@ -108,7 +131,7 @@
 
         const key = String(videoId);
 
-        if (busy || loading || !initialized
+        if (busy || loading || restoring || !initialized
             || isFull()
             || registeredIds.has(key)) return;
 
@@ -170,14 +193,19 @@
         button.dataset.videoId = key;
         button.disabled = exists || isFull();
 
+        const categorySlot = document.createElement('div');
+
+        categorySlot.className = 'profile-picker-category-slot';
+
+        ui.appendCategoryTags(categorySlot, video);
+
+
         card.append(
-            ui.createThumbnail(video),
-            ui.createDateWithMemo(video)
+            categorySlot,
+            ui.createDateWithMemo(video),
+            detailThumbnail(video),
+            button
         );
-
-        ui.appendCategoryTags(card, video);
-
-        card.append(button);
 
         return card;
     }
@@ -267,6 +295,48 @@
     favorite.onchange = () => loadVideos(true);
     loadMore.onclick = () => loadVideos();
 
+    async function restorePicker(saved) {
+
+        restoring = true;
+        history.scrollRestoration = 'manual';
+
+        const filter = saved.categoryFilter || '';
+
+        category.value = [...category.options].some(
+            option => option.value === filter
+        ) ? filter : '';
+
+        favorite.checked = saved.favorite === true;
+
+        updateUI();
+
+        try {
+            await loadVideos(true);
+
+            const pages = Math.max(
+                Number(saved.loadedPages) || 1, 1
+            );
+
+            while (page > 0 && page < pages && !loadMore.hidden) {
+
+                const previousPage = page;
+
+                await loadVideos();
+
+                if (previousPage === page) break;
+            }
+
+            if (page > 0) {
+                navigation.clearReturn();
+                navigation.restoreScroll(list, saved);
+            }
+
+        } finally {
+            restoring = false;
+            updateUI();
+        }
+    }
+
     async function initialize() {
 
         updateUI();
@@ -287,7 +357,13 @@
 
             initialized = true;
 
-            await loadVideos(true);
+            const saved = navigation.readReturn('profile-select');
+
+            if (saved) {
+                await restorePicker(saved);
+            } else {
+                await loadVideos(true);
+            }
 
         } catch (error) {
 
@@ -301,7 +377,9 @@
 
     window.addEventListener('pageshow', async event => {
 
-        if (!event.persisted || busy || loading) return;
+        if (!event.persisted || busy || loading || restoring) return;
+
+        const saved = navigation.readReturn('profile-select');
 
         busy = true;
         updateUI();
@@ -332,6 +410,10 @@
 
             busy = false;
             updateUI();
+        }
+
+        if (saved) {
+            await restorePicker(saved);
         }
     });
 

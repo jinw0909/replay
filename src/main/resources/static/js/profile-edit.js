@@ -1,3 +1,7 @@
+const editSection = document.querySelector(
+    '.profile-edit-page'
+).dataset.section;
+
 const profileText = window.profileMessages;
 
 const profileContent =
@@ -45,7 +49,7 @@ const profileImageMessage =
 
 let imageBusy = false;
 
-const fields = {
+const fields = Object.fromEntries(Object.entries({
     nickname: document.getElementById('profile-nickname'),
     tennisStartedAt: document.getElementById('profile-tennis-started-at'),
     dominantHand: document.getElementById('profile-dominant-hand'),
@@ -53,17 +57,7 @@ const fields = {
     backhandType: document.getElementById('profile-backhand-type'),
     playStyle: document.getElementById('profile-play-style'),
     bio: document.getElementById('profile-bio')
-};
-
-const areaEditButton =
-    document.getElementById('profile-area-edit');
-
-const areaSummaryList =
-    document.getElementById('profile-area-summary-list');
-
-const profileDraftKey = 'replay.profile.edit.draft';
-
-let navigatingToAreas = false;
+}).filter(([, field]) => field != null));
 
 let currentProfile = null;
 
@@ -158,6 +152,8 @@ for (const button of preferenceButtons) {
 
 function renderProfileImage(profile) {
 
+    if (!profileImage) return;
+
     const imageUrl = profile.profileImageUrl;
 
     profileImageChangeButton.textContent = imageUrl
@@ -181,114 +177,24 @@ function renderProfileImage(profile) {
     }
 }
 
-profileImage.addEventListener('error', () => {
+profileImage?.addEventListener('error', () => {
 
     profileImage.hidden = true;
     profileAvatarPlaceholder.hidden = false;
 
 });
 
-async function resizeProfileImage(file) {
-
-    const maxSize = 512;
-    const maxBytes = 512 * 1024;
-
-    const objectUrl = URL.createObjectURL(file);
-
-    try {
-
-        const image = await new Promise((resolve, reject) => {
-
-            const img = new Image();
-
-            img.onload = () => resolve(img);
-
-            img.onerror = () => reject(
-                new Error(profileText.imageProcessError)
-            );
-
-            img.src = objectUrl;
-
-        });
-
-        const cropSize = Math.min(
-            image.naturalWidth,
-            image.naturalHeight
-        );
-
-        const targetSize = Math.min(
-            maxSize,
-            cropSize
-        );
-
-        const canvas = document.createElement('canvas');
-
-        canvas.width = targetSize;
-        canvas.height = targetSize;
-
-        const context = canvas.getContext('2d');
-
-        if (!context) {
-            throw new Error(profileText.imageProcessError);
-        }
-
-        context.fillStyle = '#ffffff';
-
-        context.fillRect(
-            0,
-            0,
-            targetSize,
-            targetSize
-        );
-
-        context.drawImage(
-            image,
-            (image.naturalWidth - cropSize) / 2,
-            (image.naturalHeight - cropSize) / 2,
-            cropSize,
-            cropSize,
-            0,
-            0,
-            targetSize,
-            targetSize
-        );
-
-        for (const quality of [0.9, 0.75, 0.6]) {
-
-            const blob = await new Promise(resolve => {
-
-                canvas.toBlob(
-                    resolve,
-                    'image/jpeg',
-                    quality
-                );
-
-            });
-
-            if (blob && blob.size <= maxBytes) {
-                return blob;
-            }
-
-        }
-
-        throw new Error(profileText.imageSizeError);
-
-    } finally {
-
-        URL.revokeObjectURL(objectUrl);
-
-    }
-}
-
 function renderProfile(profile) {
 
-    document.getElementById(
-        'profile-display-name'
-    ).textContent = profile.nickname;
+    if (editSection === 'basic') {
+        document.getElementById(
+            'profile-display-name'
+        ).textContent = profile.nickname;
 
-    document.getElementById(
-        'profile-username'
-    ).textContent = '@' + profile.username;
+        document.getElementById(
+            'profile-username'
+        ).textContent = '@' + profile.username;
+    }
 
     for (const [key, field] of Object.entries(fields)) {
 
@@ -314,7 +220,7 @@ function setImageMessage(message, error = false) {
     );
 }
 
-profileImageChangeButton.addEventListener('click', () => {
+profileImageChangeButton?.addEventListener('click', () => {
 
     if (saving || imageBusy) {
         return;
@@ -324,7 +230,7 @@ profileImageChangeButton.addEventListener('click', () => {
 
 });
 
-profileImageInput.addEventListener('change', async () => {
+profileImageInput?.addEventListener('change', async () => {
 
     const file = profileImageInput.files[0];
 
@@ -342,7 +248,7 @@ profileImageInput.addEventListener('change', async () => {
 
     try {
 
-        const blob = await resizeProfileImage(file);
+        const blob = await window.ProfileImageEditor.resize(file, profileText);
 
         const formData = new FormData();
 
@@ -380,7 +286,7 @@ profileImageInput.addEventListener('change', async () => {
     }
 });
 
-profileImageDeleteButton.addEventListener('click', async () => {
+profileImageDeleteButton?.addEventListener('click', async () => {
 
     if (saving || imageBusy) {
         return;
@@ -436,194 +342,11 @@ function updateProfileUI() {
     cancelButton.disabled = busy;
     backButton.disabled = busy;
 
-    profileImageChangeButton.disabled = busy;
-    profileImageDeleteButton.disabled = busy;
-}
-
-async function loadActivityAreaSummary() {
-
-    try {
-
-        const areas = await api(
-            '/api/me/profile/activity-areas'
-        );
-
-        areaSummaryList.replaceChildren();
-
-        if (!areas.length) {
-
-            areaSummaryList.textContent =
-                profileText.areaEmpty;
-
-            return;
-        }
-
-        for (const area of areas) {
-
-            const row = document.createElement('div');
-
-            row.className = 'profile-area-summary-item';
-
-            const svg = document.createElementNS(
-                'http://www.w3.org/2000/svg',
-                'svg'
-            );
-
-            svg.setAttribute('viewBox', '0 0 24 24');
-            svg.setAttribute('width', '16');
-            svg.setAttribute('height', '16');
-            svg.setAttribute('fill', 'none');
-            svg.setAttribute('stroke', 'currentColor');
-            svg.setAttribute('stroke-width', '1.7');
-            svg.setAttribute('stroke-linecap', 'round');
-            svg.setAttribute('stroke-linejoin', 'round');
-            svg.setAttribute('aria-hidden', 'true');
-
-            const path = document.createElementNS(
-                'http://www.w3.org/2000/svg',
-                'path'
-            );
-
-            path.setAttribute(
-                'd',
-                area.primary
-                    ? 'm12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9Z'
-                    : 'M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0ZM12 7a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z'
-            );
-
-            svg.append(path);
-
-            const label = document.createElement('span');
-
-            label.textContent =
-                profileText.language === 'en'
-                    ? area.fullNameEn
-                    : area.fullName;
-
-            if (area.primary) {
-
-                row.classList.add('primary');
-
-                svg.setAttribute('role', 'img');
-                svg.removeAttribute('aria-hidden');
-
-                svg.setAttribute(
-                    'aria-label',
-                    profileText.areaPrimary
-                );
-            }
-
-            row.append(svg, label);
-
-            areaSummaryList.append(row);
-        }
-
-    } catch (error) {
-
-        areaSummaryList.textContent = error.message;
+    if (profileImageChangeButton) {
+        profileImageChangeButton.disabled = busy;
+        profileImageDeleteButton.disabled = busy;
     }
 }
-
-function saveProfileDraft() {
-
-    const values = {};
-
-    for (const [key, field] of Object.entries(fields)) {
-
-        values[key] = field.value;
-    }
-
-    sessionStorage.setItem(
-        profileDraftKey,
-        JSON.stringify({
-            username: currentProfile.username,
-            values,
-            playPreferences: normalizePreferences(
-                playPreferences
-            )
-        })
-    );
-}
-
-function restoreProfileDraft() {
-
-    const url = new URL(window.location.href);
-
-    const navigation = performance
-        .getEntriesByType('navigation')[0];
-
-    const shouldRestore =
-        url.searchParams.get('restoreDraft') === 'true'
-        || navigation?.type === 'back_forward';
-
-    try {
-
-        const raw = sessionStorage.getItem(profileDraftKey);
-
-        sessionStorage.removeItem(profileDraftKey);
-
-        if (!shouldRestore || !raw) return;
-
-        const draft = JSON.parse(raw);
-
-        if (draft.username !== currentProfile.username) {
-            return;
-        }
-
-        for (const [key, field] of Object.entries(fields)) {
-
-            if (typeof draft.values?.[key] === 'string') {
-
-                field.value = draft.values[key];
-            }
-        }
-
-        if (draft.playPreferences) {
-
-            playPreferences = normalizePreferences(
-                draft.playPreferences
-            );
-
-            renderPlayPreferences();
-        }
-
-    } catch (error) {
-
-        console.warn('Profile draft restore failed.', error);
-
-    } finally {
-
-        if (shouldRestore) {
-
-            url.searchParams.delete('restoreDraft');
-
-            history.replaceState(
-                history.state,
-                '',
-                url.pathname + url.search + url.hash
-            );
-        }
-    }
-}
-
-areaEditButton.onclick = () => {
-
-    if (!currentProfile || saving || imageBusy) return;
-
-    try {
-
-        saveProfileDraft();
-
-    } catch (error) {
-
-        profileMessage.textContent = error.message;
-        return;
-    }
-
-    navigatingToAreas = true;
-
-    window.location.assign('/profile/activity-areas');
-};
 
 async function loadProfile() {
 
@@ -633,9 +356,7 @@ async function loadProfile() {
 
         renderProfile(currentProfile);
 
-        restoreProfileDraft();
 
-        loadActivityAreaSummary();
 
         profileContent.hidden = false;
         profileMessage.textContent = '';
@@ -673,7 +394,8 @@ function hasUnsavedChanges() {
             )
         );
 
-    return fieldsChanged || preferencesChanged;
+    return fieldsChanged
+        || (editSection === 'matching' && preferencesChanged);
 }
 
 for (const field of Object.values(fields)) {
@@ -682,11 +404,26 @@ for (const field of Object.values(fields)) {
     field.addEventListener('change', updateProfileUI);
 }
 
+function profileReturnUrl() {
+
+    const sections = {
+        matching: 'portfolio-matching-section',
+        'tennis-details': 'portfolio-tennis-section',
+        bio: 'portfolio-bio-section'
+    };
+
+    const target = sections[editSection];
+
+    return target
+        ? `/profile#${target}`
+        : '/profile';
+}
+
 function leaveProfileEdit() {
 
     if (saving || imageBusy) return;
 
-    window.location.assign('/profile');
+    window.location.assign(profileReturnUrl());
 }
 
 cancelButton.onclick = leaveProfileEdit;
@@ -708,11 +445,13 @@ profileForm.onsubmit = async event => {
         request[key] = field.value.trim() || null;
     }
 
-    request.playPreferences = normalizePreferences(
-        playPreferences
-    );
+    if (editSection === 'matching') {
+        request.playPreferences = normalizePreferences(
+            playPreferences
+        );
+    }
 
-    if (!request.nickname) {
+    if (editSection === 'basic' && !request.nickname) {
 
         fields.nickname.value = '';
         fields.nickname.reportValidity();
@@ -728,7 +467,7 @@ profileForm.onsubmit = async event => {
 
     try {
 
-        currentProfile = await api('/api/me/profile', {
+        currentProfile = await api(`/api/me/profile/${editSection}`, {
             method: 'PUT',
             body: JSON.stringify(request)
         });
@@ -737,7 +476,7 @@ profileForm.onsubmit = async event => {
 
         saving = false;
 
-        window.location.replace('/profile');
+        window.location.replace(profileReturnUrl());
 
     } catch (error) {
 
@@ -753,26 +492,11 @@ profileForm.onsubmit = async event => {
 
 window.addEventListener('beforeunload', event => {
 
-    if (navigatingToAreas) return;
 
     if (!hasUnsavedChanges() && !saving && !imageBusy) return;
 
     event.preventDefault();
     event.returnValue = '';
-});
-
-window.addEventListener('pageshow', event => {
-
-    navigatingToAreas = false;
-
-    if (event.persisted && currentProfile) {
-
-        restoreProfileDraft();
-
-        loadActivityAreaSummary();
-
-        updateProfileUI();
-    }
 });
 
 loadProfile();

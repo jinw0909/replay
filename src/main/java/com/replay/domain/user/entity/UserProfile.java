@@ -29,6 +29,9 @@ public class UserProfile {
     @JoinColumn(name = "user_id")
     private User user;
 
+    @Column(nullable = false)
+    private boolean tennisDetailsPublic = false;
+
     private LocalDate tennisStartedAt;
 
     @Enumerated(EnumType.STRING)
@@ -163,6 +166,30 @@ public class UserProfile {
             current.keySet().retainAll(priorities.keySet());
             current.putAll(priorities);
         }
+    }
+
+    public void updateTennisDetails(
+            LocalDate tennisStartedAt,
+            DominantHand dominantHand,
+            ForehandGrip forehandGrip,
+            BackhandType backhandType,
+            String playStyle,
+            boolean tennisDetailsPublic
+    ) {
+        this.tennisStartedAt = tennisStartedAt;
+        this.dominantHand = dominantHand;
+        this.forehandGrip = forehandGrip;
+        this.backhandType = backhandType;
+        this.playStyle = playStyle;
+        this.tennisDetailsPublic = tennisDetailsPublic;
+    }
+
+    public void changeTennisDetailsPublic(boolean value) {
+        this.tennisDetailsPublic = value;
+    }
+
+    public void updateBio(String bio) {
+        this.bio = bio;
     }
 
     public void update(

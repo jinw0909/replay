@@ -10,6 +10,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.security.Principal;
@@ -50,6 +51,33 @@ public class ProfilePageController {
 
     @GetMapping("/profile/edit")
     public String editProfile() {
+        return "redirect:/profile";
+    }
+
+    @GetMapping("/profile/edit/{section}")
+    public String editProfileSection(
+            @PathVariable("section") String section,
+            Model model
+    ) {
+        if ("bio".equals(section)) {
+            return "redirect:/profile#portfolio-bio-section";
+        }
+
+        if ("basic".equals(section)) {
+            return "redirect:/profile";
+        }
+
+        String titleKey = switch (section) {
+            case "matching" -> "profile.section.playPreferences";
+            case "tennis-details" -> "profile.portfolio.details";
+            default -> throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND
+            );
+        };
+
+        model.addAttribute("editSection", section);
+        model.addAttribute("profileEditTitle", titleKey);
+
         return "profile-edit";
     }
 

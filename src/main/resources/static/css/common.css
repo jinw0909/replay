@@ -235,11 +235,6 @@ span.nav-item.active {
     cursor: pointer;
 }
 
-.category-dropdown:focus {
-    outline: 1px solid var(--primary);
-    border-color: var(--primary);
-}
-
 .category-dropdown:disabled {
     opacity: 1;
 
@@ -286,10 +281,6 @@ span.nav-item.active {
 
     cursor: pointer;
 }
-.language-select:focus {
-    outline: 1px solid var(--primary);
-}
-
 @media (max-width: 768px) {
 
     .header-actions {
@@ -540,7 +531,7 @@ span.nav-item.active {
 }
 
 .header-settings-button.active {
-    color: var(--primary);
+    visibility: hidden;
 }
 
 .header-settings-button:focus-visible {
@@ -574,4 +565,21 @@ span.nav-item.active {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+}
+
+
+/* Shared form control focus */
+
+.category-dropdown:focus,
+.language-select:focus,
+.profile-field input:focus,
+.profile-field textarea:focus,
+.metadata-field input:focus,
+.metadata-field textarea:focus,
+.metadata-field select:focus,
+.portfolio-bio-input:focus,
+.connection-input-row input:focus,
+.user-search-form input:focus {
+    outline: none;
+    border-color: var(--primary);
 }

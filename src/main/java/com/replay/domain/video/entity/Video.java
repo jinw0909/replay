@@ -72,6 +72,10 @@ public class Video {
 
     private LocalDateTime capturedAt;
 
+    @Column(name = "original_captured_at")
+    private LocalDateTime originalCapturedAt;
+
+
     @OneToMany(
             mappedBy = "video",
             cascade = CascadeType.ALL,
@@ -119,6 +123,12 @@ public class Video {
 
     public void changeFavorite(boolean favorite) {
         this.favorite = favorite;
+    }
+
+    public void initializeCapturedAt(LocalDateTime capturedAt) {
+
+        this.originalCapturedAt = capturedAt;
+        this.capturedAt = capturedAt;
     }
 
     public void changeCapturedAt(LocalDateTime capturedAt) {

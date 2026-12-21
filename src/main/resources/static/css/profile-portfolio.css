@@ -507,12 +507,6 @@
     overflow-wrap: anywhere;
 }
 
-#portfolio-preferred-format .portfolio-preference-tag {
-    color: var(--primary);
-    border-color: rgba(212, 246, 90, .24);
-    background: rgba(212, 246, 90, .07);
-}
-
 @media (max-width: 480px) {
 
     .portfolio-preference-row {
@@ -652,4 +646,300 @@
 
 .portfolio-video-facts {
     white-space: nowrap;
+}
+
+.portfolio-area-heading .portfolio-text-link {
+    margin-left: auto;
+}
+
+.portfolio-visibility-row {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 12px;
+}
+
+#portfolio-tennis-visibility[aria-checked="true"] {
+    color: var(--primary);
+}
+
+#portfolio-bio-section .portfolio-bio {
+    white-space: pre-wrap;
+}
+
+#portfolio-matching-section,
+#portfolio-tennis-section,
+#portfolio-bio-section {
+    scroll-margin-top: 72px;
+}
+
+#portfolio-matching-section .portfolio-area-heading {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+#portfolio-matching-section .portfolio-area-heading > span {
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+#portfolio-matching-section .portfolio-play-preferences {
+    border-bottom: none;
+    border-top: none;
+    padding-top: 0;
+    padding-bottom: 0;
+    margin-bottom: 0;
+}
+
+#portfolio-play-heading {
+    margin-top: 28px;
+}
+
+#portfolio-tennis-visibility {
+    width: auto;
+    min-height: 0;
+    padding: 6px 12px;
+    font-size: 12px;
+}
+
+.portfolio-bio-input {
+    width: 100%;
+    min-height: 100px;
+    box-sizing: border-box;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    resize: vertical;
+}
+
+.portfolio-bio-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.portfolio-tennis-heading-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+#portfolio-tennis-visibility {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 8px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 11px;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+#portfolio-tennis-visibility svg {
+    width: 14px;
+    height: 14px;
+}
+
+#portfolio-tennis-visibility[aria-checked="true"] {
+    color: var(--primary);
+}
+
+#portfolio-tennis-visibility:hover {
+    background: var(--surface);
+}
+
+#portfolio-tennis-visibility:disabled {
+    opacity: .5;
+    cursor: default;
+}
+
+button.portfolio-text-link {
+    appearance: none;
+    background: transparent;
+    border: 0;
+    padding: 0;
+    font-family: inherit;
+    cursor: pointer;
+}
+
+.portfolio-page[data-profile-mode="owner"] > .profile-page-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+#portfolio-preview {
+    flex-shrink: 0;
+}
+
+#portfolio-preview svg {
+    width: 16px;
+    height: 16px;
+}
+
+
+/* Inline profile editing */
+
+.portfolio-avatar-editor {
+    position: relative;
+    flex-shrink: 0;
+}
+
+.portfolio-page .profile-header > .profile-identity {
+    flex: 1;
+    min-width: 0;
+}
+
+.portfolio-nickname-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.portfolio-nickname-row h2 {
+    min-width: 0;
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.portfolio-pencil {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+}
+
+.portfolio-pencil svg {
+    width: 15px;
+    height: 15px;
+}
+
+.portfolio-avatar-pencil {
+    position: absolute;
+    right: -2px;
+    bottom: -2px;
+
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    background: var(--surface);
+    color: var(--text);
+}
+
+.portfolio-pencil:disabled {
+    opacity: .4;
+    cursor: default;
+}
+
+.portfolio-image-menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    z-index: 20;
+
+    display: flex;
+    flex-direction: column;
+    width: max-content;
+    min-width: 120px;
+    padding: 4px;
+
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, .15);
+}
+
+.portfolio-image-menu button {
+    padding: 10px 12px;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-size: 13px;
+    text-align: left;
+    cursor: pointer;
+}
+
+#portfolio-basic-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: stretch;
+    gap: 6px;
+
+    width: 100%;
+    max-width: 420px;
+    min-width: 0;
+    margin: 0 0 4px;
+}
+
+#portfolio-basic-form[hidden] {
+    display: none;
+}
+
+#portfolio-basic-form .profile-field {
+    grid-column: 1;
+    grid-row: 1;
+    min-width: 0;
+    margin: 0;
+}
+
+#portfolio-basic-form input {
+    min-width: 0;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+#portfolio-basic-form .portfolio-bio-actions {
+    grid-column: 2;
+    grid-row: 1;
+    align-items: stretch;
+    gap: 6px;
+    margin: 0;
+}
+
+#portfolio-basic-form .portfolio-bio-actions button {
+    min-width: 0;
+    padding: 6px 10px;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+#portfolio-basic-message {
+    grid-column: 1 / -1;
+    margin: 0;
+}
+
+#portfolio-image-message:empty {
+    display: none;
+}
+
+@media (hover: hover) {
+
+    .portfolio-pencil:hover:not(:disabled) {
+        color: var(--primary);
+    }
+
+    .portfolio-image-menu button:hover:not(:disabled) {
+        background: rgba(128, 128, 128, .12);
+    }
 }
