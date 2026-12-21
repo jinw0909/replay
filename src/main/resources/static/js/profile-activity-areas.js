@@ -472,7 +472,7 @@ function renderReorderIcon(button, path) {
             saving = false;
 
             window.location.replace(
-                '/profile/edit?restoreDraft=true'
+                '/profile#portfolio-matching-section'
             );
 
         } catch (error) {

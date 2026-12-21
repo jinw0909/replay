@@ -18,6 +18,7 @@ public record VideoSummaryResponse(
 
         boolean favorite,
         LocalDateTime capturedAt,
+        LocalDateTime originalCapturedAt,
         LocalDateTime createdAt,
         String thumbnailUrl,
         String memo,
@@ -45,6 +46,7 @@ public record VideoSummaryResponse(
 
                 ownedByMe && video.isFavorite(),
                 video.getCapturedAt(),
+                ownedByMe ? video.getOriginalCapturedAt() : null,
                 video.getCreatedAt(),
                 thumbnailUrl,
                 ownedByMe ? video.getMemo() : null,

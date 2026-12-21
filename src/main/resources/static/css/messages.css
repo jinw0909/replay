@@ -28,11 +28,6 @@
     font: inherit;
 }
 
-.user-search-form input:focus {
-    outline: 1px solid var(--primary);
-    border-color: var(--primary);
-}
-
 .user-search-form button {
     padding: 10px 18px;
 

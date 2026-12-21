@@ -12,22 +12,34 @@ const detailHeader = document.querySelector('.video-detail-header');
 const detailContent = document.querySelector('.video-detail-content');
 
 const metadataForm = document.getElementById('video-metadata-form');
-const metadataFields = document.getElementById('metadata-fields');
 
 const metadataFavorite = document.getElementById('metadata-favorite');
 const metadataCapturedAt = document.getElementById('metadata-captured-at');
 const metadataMemo = document.getElementById('metadata-memo');
 const metadataMessage = document.getElementById('metadata-message');
 
-const metadataEditButton = document.getElementById('metadata-edit-button');
-const metadataCancelButton = document.getElementById('metadata-cancel-button');
 const deleteVideoButton = document.getElementById('delete-video-button');
 
-const metadataToggleButton =
-    document.getElementById('metadata-toggle-button');
+const favoriteMessage =
+    document.getElementById('favorite-message');
 
-const metadataContent =
-    document.getElementById('metadata-content');
+const metadataEditButtons =
+    document.querySelectorAll('[data-metadata-edit]');
+
+const metadataActionGroups =
+    document.querySelectorAll('[data-metadata-actions]');
+
+const capturedAtValue =
+    document.getElementById('metadata-captured-at-value');
+
+const originalDateApply =
+    document.getElementById('metadata-original-date-apply');
+
+const originalDateValue =
+    document.getElementById('metadata-original-date-value');
+
+const memoValue =
+    document.getElementById('metadata-memo-value');
 
 const selectedCategoriesContainer =
     document.getElementById('selected-categories');
@@ -56,6 +68,14 @@ const nextVideoButton =
 const backToLibrary =
     document.getElementById('back-to-library');
 
+const profileReturnUrl =
+    window.ProfileVideoNavigation.detailReturnUrl();
+
+if (profileReturnUrl) {
+    backToLibrary.href = profileReturnUrl;
+}
+
+
 let availableCategories = [];
 const MAX_VIDEO_CATEGORIES = 3;
 let selectedCategoryIds = new Set();
@@ -63,6 +83,7 @@ let categoryById = new Map();
 let categoriesLoaded = false;
 
 let currentVideo = null;
+let restoreOriginalCapturedAt = false;
 let metadataEditing = false;
 let interactionLocked = false;
 
@@ -379,6 +400,13 @@ function renderVideoInformation(video) {
 
 function populateMetadata(video) {
 
+    restoreOriginalCapturedAt = false;
+
+    originalDateValue.textContent = video.originalCapturedAt
+        ? video.originalCapturedAt.replace('T', ' ').slice(0, 16)
+        : detailText.unset;
+
+
     selectedCategoryIds = new Set(
         (video.categories || []).map(
             category => category.id
@@ -394,7 +422,10 @@ function populateMetadata(video) {
 
     refreshCategoryUI();
 
-    metadataFavorite.checked = video.favorite;
+    metadataFavorite.setAttribute(
+        'aria-pressed',
+        String(video.favorite === true)
+    );
 
     metadataCapturedAt.value = video.capturedAt
         ? video.capturedAt.slice(0, 10)
@@ -402,44 +433,153 @@ function populateMetadata(video) {
 
     metadataMemo.value = video.memo || '';
 
+    capturedAtValue.textContent =
+        metadataCapturedAt.value || detailText.unset;
+
+    capturedAtValue.classList.toggle(
+        'empty',
+        !metadataCapturedAt.value
+    );
+
+    memoValue.textContent =
+        video.memo || detailText.unset;
+
+    memoValue.classList.toggle('empty', !video.memo);
+
+
     metadataMessage.textContent = '';
+}
+
+function setFieldMessage(field, value) {
+
+    const message = document.querySelector(
+        `[data-metadata-message="${field}"]`
+    );
+
+    if (message) {
+        message.textContent = value;
+    }
+}
+
+function getCapturedAtDraft() {
+
+    const date = metadataCapturedAt.value;
+
+    if (!date) return null;
+
+    const original = currentVideo?.originalCapturedAt;
+
+    if (restoreOriginalCapturedAt
+        && original
+        && date === original.slice(0, 10)) {
+
+        return original;
+    }
+
+    const time = currentVideo?.capturedAt
+        ? currentVideo.capturedAt.slice(10)
+        : 'T00:00:00';
+
+    return date + time;
+}
+
+function updateOriginalDateUI() {
+
+    const original = currentVideo?.originalCapturedAt;
+
+    originalDateApply.disabled =
+        interactionLocked
+        || metadataEditing !== 'captured-at'
+        || !original
+        || getCapturedAtDraft() === original;
 }
 
 function updateMetadataEditingUI() {
 
-    metadataFields.disabled =
-        !isVideoOwner() || !metadataEditing || interactionLocked;
+    const owner = isVideoOwner();
 
-    metadataEditButton.textContent =
-        metadataEditing ? detailText.save : detailText.edit;
 
-    metadataEditButton.classList.toggle(
-        'save-button',
-        metadataEditing
+    const editingCategories =
+        metadataEditing === 'categories';
+
+    const editingDate =
+        metadataEditing === 'captured-at';
+
+    const editingMemo =
+        metadataEditing === 'memo';
+
+    for (const button of metadataEditButtons) {
+
+        const field = button.dataset.metadataEdit;
+
+        button.hidden =
+            !owner || metadataEditing === field;
+
+        button.disabled =
+            interactionLocked
+            || Boolean(metadataEditing)
+            || (field === 'categories' && !categoriesLoaded);
+    }
+
+    for (const group of metadataActionGroups) {
+
+        group.hidden =
+            !owner
+            || metadataEditing !== group.dataset.metadataActions;
+
+        group.querySelectorAll('button').forEach(button => {
+            button.disabled = interactionLocked;
+        });
+    }
+
+    const dateEditor = document.querySelector(
+        '[data-metadata-input="captured-at"]'
     );
 
-    metadataToggleButton.disabled =
-        metadataEditing || interactionLocked;
+    const memoEditor = document.querySelector(
+        '[data-metadata-input="memo"]'
+    );
+
+    dateEditor.hidden = !editingDate;
+    memoEditor.hidden = !editingMemo;
+
+    capturedAtValue.hidden = editingDate;
+    memoValue.hidden = editingMemo;
+
+    metadataCapturedAt.disabled =
+        !editingDate || interactionLocked;
+
+    updateOriginalDateUI();
+
+    metadataMemo.disabled =
+        !editingMemo || interactionLocked;
+
+    categoryTree.hidden = !editingCategories;
+
+    categoryRootSelect.disabled =
+        !editingCategories || interactionLocked;
+
+    const rootId = Number(categoryRootSelect.value);
+
+    categoryChildSelect.disabled =
+        !editingCategories
+        || interactionLocked
+        || !rootId
+        || !availableCategories.some(
+            category => category.parentId === rootId
+                && category.active !== false
+        );
 
     metadataFavorite.disabled =
-        !isVideoOwner() || interactionLocked;
+        !owner || interactionLocked;
 
-    metadataCancelButton.hidden = !metadataEditing;
-
-    metadataEditButton.disabled =
-        !isVideoOwner() || interactionLocked || !categoriesLoaded;
-
-    metadataCancelButton.disabled = interactionLocked;
-
-    deleteVideoButton.disabled = interactionLocked;
-
+    deleteVideoButton.disabled =
+        interactionLocked || Boolean(metadataEditing);
 
     metadataForm.classList.toggle(
         'editing',
-        metadataEditing
+        Boolean(metadataEditing)
     );
-
-    categoryTree.hidden = !metadataEditing;
 
     refreshCategoryUI();
     updateVideoNavigationUI();
@@ -449,7 +589,7 @@ function updateMetadataEditingUI() {
 
     if (languageSelector) {
         languageSelector.disabled =
-            metadataEditing || interactionLocked;
+            Boolean(metadataEditing) || interactionLocked;
     }
 }
 
@@ -457,28 +597,29 @@ async function updateFavorite() {
 
     if (!isVideoOwner() || interactionLocked) return;
 
-    const previousFavorite = currentVideo.favorite;
+    const favorite = !currentVideo.favorite;
 
-    const favorite = metadataFavorite.checked;
+    favoriteMessage.textContent = '';
 
     setInteractionLocked(true);
 
     try {
 
         await api(`/api/videos/${videoId}/favorite`, {
-
             method: 'PATCH',
-
             body: JSON.stringify({ favorite })
         });
 
         currentVideo.favorite = favorite;
 
+        metadataFavorite.setAttribute(
+            'aria-pressed',
+            String(favorite)
+        );
+
     } catch (error) {
 
-        metadataFavorite.checked = previousFavorite;
-
-        metadataMessage.textContent = error.message;
+        favoriteMessage.textContent = error.message;
 
     } finally {
 
@@ -504,65 +645,80 @@ async function saveMetadata() {
 
     if (!isVideoOwner()
         || !metadataEditing
-        || interactionLocked) {
+        || interactionLocked) return;
 
-        return;
+    const field = metadataEditing;
+    let request;
+
+    switch (field) {
+
+        case 'categories':
+
+            request = {
+                categoryIds: Array.from(selectedCategoryIds)
+            };
+
+            break;
+
+        case 'captured-at':
+
+            request = {
+                capturedAt: getCapturedAtDraft()
+            };
+
+            break;
+
+        case 'memo':
+
+            request = {
+                memo: metadataMemo.value.trim() || null
+            };
+
+            break;
+
+        default:
+            return;
     }
 
-    const capturedDate = metadataCapturedAt.value;
-
-    const capturedTime = currentVideo.capturedAt
-        ? currentVideo.capturedAt.slice(10)
-        : 'T00:00:00';
-
-    const request = {
-
-        categoryIds: Array.from(selectedCategoryIds),
-
-        memo: metadataMemo.value.trim() || null,
-
-        capturedAt: capturedDate
-            ? capturedDate + capturedTime
-            : null
-    };
-
     setInteractionLocked(true);
-
-    metadataMessage.textContent = detailText.saving;
+    setFieldMessage(field, detailText.saving);
 
     try {
 
-        await api(`/api/videos/${videoId}/metadata`, {
+        await api(
+            `/api/videos/${videoId}/metadata/${field}`,
+            {
+                method: 'PUT',
+                body: JSON.stringify(request)
+            }
+        );
 
-            method: 'PUT',
+        if (field === 'categories') {
 
-            body: JSON.stringify(request)
-        });
+            currentVideo.categories = request.categoryIds
+                .map(id => categoryById.get(id))
+                .filter(Boolean);
 
-        Object.assign(currentVideo, request);
+        } else {
 
-        currentVideo.categories = request.categoryIds
-            .map(id => categoryById.get(id))
-            .filter(Boolean);
+            Object.assign(currentVideo, request);
+        }
 
         populateMetadata(currentVideo);
-
         renderVideoInformation(currentVideo);
 
         setMetadataEditing(false);
-
-        metadataMessage.textContent = detailText.saved;
+        setFieldMessage(field, '');
 
     } catch (error) {
 
-        metadataMessage.textContent = error.message;
+        setFieldMessage(field, error.message);
 
     } finally {
 
         setInteractionLocked(false);
     }
 }
-
 
 async function loadCategoryOptions() {
 
@@ -591,6 +747,9 @@ async function loadCategoryOptions() {
 
 function selectCategory(category, checked) {
 
+    if (metadataEditing !== 'categories'
+        || interactionLocked) return;
+
     if (checked) {
 
         if (!selectedCategoryIds.has(category.id)
@@ -613,7 +772,7 @@ function refreshCategoryUI() {
     const categoryId = getSelectedCategoryId();
 
     categoryAddButton.disabled =
-        !metadataEditing
+        metadataEditing !== 'categories'
         || interactionLocked
         || !categoryId
         || selectedCategoryIds.has(categoryId)
@@ -628,7 +787,7 @@ function renderSelectedCategories() {
         'category-selection-count'
     );
 
-    count.hidden = !metadataEditing;
+    count.hidden = metadataEditing !== 'categories';
     count.textContent =
         `${selectedCategoryIds.size} / ${MAX_VIDEO_CATEGORIES}`;
 
@@ -651,18 +810,19 @@ function renderSelectedCategories() {
         if (!category) continue;
 
         const tag = document.createElement(
-            metadataEditing ? 'button' : 'span'
+            metadataEditing === 'categories' ? 'button' : 'span'
         );
 
         tag.className = 'category-tag';
 
-        tag.textContent = metadataEditing
+        tag.textContent = metadataEditing === 'categories'
             ? `${index + 1}. ${category.name}`
             : category.name;
 
-        if (metadataEditing) {
+        if (metadataEditing === 'categories') {
 
             tag.type = 'button';
+            tag.disabled = interactionLocked;
 
             tag.textContent += ' ×';
 
@@ -797,7 +957,7 @@ async function deleteVideo() {
             method: 'DELETE'
         });
 
-        window.location.assign(getLibraryUrl());
+        window.location.assign(profileReturnUrl || getLibraryUrl());
 
     } catch (error) {
 
@@ -815,7 +975,14 @@ async function deleteVideo() {
 function renderLoadedVideo(video) {
 
     currentVideo = video;
+    favoriteMessage.textContent = '';
     metadataEditing = false;
+
+    document.querySelectorAll('[data-metadata-message]')
+        .forEach(message => {
+            message.textContent = '';
+        });
+
 
     if (video.thumbnailUrl) {
         videoPlayer.poster = video.thumbnailUrl;
@@ -877,10 +1044,13 @@ async function loadVideoDetail() {
 
         if (isVideoOwner()) {
 
-            tasks.push(
-                loadCategoryOptions(),
-                loadVideoNavigation()
-            );
+            tasks.push(loadCategoryOptions());
+
+            if (profileReturnUrl) {
+                videoNavigation.hidden = true;
+            } else {
+                tasks.push(loadVideoNavigation());
+            }
 
         } else {
 
@@ -931,10 +1101,9 @@ function updateOwnershipUI() {
 
     const ownedByMe = isVideoOwner();
 
-    metadataFavorite.closest('.favorite-check').hidden =
-        !ownedByMe;
+    metadataFavorite.hidden = !ownedByMe;
 
-    metadataMemo.closest('.metadata-field').hidden =
+    metadataMemo.closest('[data-metadata-field]').hidden =
         !ownedByMe;
 
     document.querySelector('.player-actions').hidden =
@@ -949,39 +1118,72 @@ function updateOwnershipUI() {
    Events
    ========================================================= */
 
-metadataEditButton.onclick = () => {
+for (const button of metadataEditButtons) {
 
-    if (!currentVideo || interactionLocked) return;
+    button.onclick = () => {
 
-    if (!metadataEditing) {
+        if (!isVideoOwner()
+            || interactionLocked
+            || metadataEditing) return;
 
-        metadataMessage.textContent = '';
+        const field = button.dataset.metadataEdit;
 
-        setMetadataEditing(true);
+        setFieldMessage(field, '');
 
-    } else {
+        populateMetadata(currentVideo);
+        setMetadataEditing(field);
 
-        metadataForm.requestSubmit();
-    }
-};
+        if (field === 'captured-at') {
+            metadataCapturedAt.focus({ preventScroll: true });
+        }
 
-metadataCancelButton.onclick = () => {
+        if (field === 'memo') {
+            metadataMemo.focus({ preventScroll: true });
+        }
+    };
+}
 
-    if (!currentVideo || interactionLocked) return;
+document.querySelectorAll('[data-metadata-cancel]')
+    .forEach(button => {
 
-    populateMetadata(currentVideo);
+        button.onclick = () => {
 
-    setMetadataEditing(false);
-};
+            if (interactionLocked || !metadataEditing) return;
+
+            setFieldMessage(metadataEditing, '');
+
+            populateMetadata(currentVideo);
+            setMetadataEditing(false);
+        };
+    });
 
 metadataForm.onsubmit = event => {
 
     event.preventDefault();
-
     saveMetadata();
 };
 
-metadataFavorite.onchange = updateFavorite;
+metadataCapturedAt.addEventListener('input', () => {
+
+    restoreOriginalCapturedAt = false;
+
+    updateOriginalDateUI();
+});
+
+originalDateApply.onclick = () => {
+
+    if (originalDateApply.disabled) return;
+
+    const original = currentVideo.originalCapturedAt;
+
+    restoreOriginalCapturedAt = true;
+
+    metadataCapturedAt.value = original.slice(0, 10);
+
+    updateOriginalDateUI();
+};
+
+metadataFavorite.onclick = updateFavorite;
 
 deleteVideoButton.onclick = deleteVideo;
 
@@ -1010,28 +1212,6 @@ categoryAddButton.onclick = () => {
     if (!category) return;
 
     selectCategory(category, true);
-};
-
-function setMetadataCollapsed(collapsed) {
-
-    metadataContent.hidden = collapsed;
-
-    metadataToggleButton.setAttribute(
-        'aria-expanded',
-        String(!collapsed)
-    );
-
-    sessionStorage.setItem(
-        'replay.videoDetail.metadataCollapsed',
-        String(collapsed)
-    );
-}
-
-metadataToggleButton.onclick = () => {
-
-    if (metadataEditing || interactionLocked) return;
-
-    setMetadataCollapsed(!metadataContent.hidden);
 };
 
 previousVideoButton.onclick = () => {
@@ -1077,10 +1257,4 @@ document.querySelector('.app-nav a.nav-item.active')
 /* =========================================================
    Initialize
    ========================================================= */
-setMetadataCollapsed(
-    sessionStorage.getItem(
-        'replay.videoDetail.metadataCollapsed'
-    ) === 'true'
-);
-
 loadVideoDetail();

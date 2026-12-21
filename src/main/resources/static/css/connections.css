@@ -135,11 +135,6 @@
     font-family: monospace;
 }
 
-.connection-input-row input:focus {
-    outline: 1px solid var(--primary);
-    border-color: var(--primary);
-}
-
 .connection-input-row input::placeholder {
     color: var(--muted);
 }

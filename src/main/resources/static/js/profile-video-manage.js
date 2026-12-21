@@ -58,7 +58,17 @@ function renderReorderIcon(button, path) {
         'profile-video-category-bar'
     );
 
-    let selectedCategory = ui.categoryFromUrl();
+    const requestedCategory = new URLSearchParams(
+        window.location.search
+    ).get('profileCategory');
+
+    let selectedCategory = ui.categories.includes(requestedCategory)
+        ? requestedCategory
+        : null;
+
+    const categoryTitle = document.getElementById(
+        'profile-video-category-title'
+    );
     let allVideos = [];
 
     const addLink =
@@ -92,10 +102,15 @@ function renderReorderIcon(button, path) {
         const full = videos.length >= MAX_VIDEOS_PER_CATEGORY;
 
         const disabled =
-            !initialized || busy || ordering || full;
+            !initialized || !selectedCategory || busy || ordering || full;
 
-        count.textContent =
-            `${videos.length} / ${MAX_VIDEOS_PER_CATEGORY}`;
+        categoryTitle.textContent = selectedCategory
+            ? ui.categoryLabel(selectedCategory)
+            : text.title;
+
+        count.textContent = selectedCategory
+            ? `${videos.length} / ${MAX_VIDEOS_PER_CATEGORY}`
+            : '';
 
         addLink.setAttribute(
             'aria-disabled',
@@ -116,7 +131,7 @@ function renderReorderIcon(button, path) {
             addLink.removeAttribute('tabindex');
         }
 
-        limitMessage.hidden = !initialized || !full;
+        limitMessage.hidden = !initialized || !selectedCategory || !full;
     }
 
     function selectCategory(category) {
@@ -432,6 +447,22 @@ function renderReorderIcon(button, path) {
         event.returnValue = '';
     });
 
+    const navigation = window.ProfileVideoNavigation;
+
+    function detailThumbnail(video) {
+
+        return navigation.thumbnail(
+            ui,
+            video,
+            'profile-manage',
+            () => ({
+                profileCategory: selectedCategory,
+                scrollY: navigation.scrollPosition(list)
+            }),
+            () => initialized && !busy && !ordering
+        );
+    }
+
     function createCard(video) {
 
         const card = document.createElement('div');
@@ -444,8 +475,8 @@ function renderReorderIcon(button, path) {
             const info = document.createElement('div');
 
             info.className = 'profile-video-manage-info';
+            ui.appendCategoryTags(info, video);
             info.append(ui.createDateWithMemo(video));
-        ui.appendCategoryTags(info, video);
 
             card.append(
                 createDragHandle(video),
@@ -461,8 +492,8 @@ function renderReorderIcon(button, path) {
 
         info.className = 'profile-video-manage-info';
 
-        info.append(ui.createDateWithMemo(video));
         ui.appendCategoryTags(info, video);
+        info.append(ui.createDateWithMemo(video));
 
         const actions = document.createElement('div');
 
@@ -517,6 +548,46 @@ function renderReorderIcon(button, path) {
             }
         ));
 
+        const [representativeAction, removeAction] = actions.children;
+
+        function prependActionIcon(button, paths, filled = false) {
+
+            const svg = document.createElementNS(
+                'http://www.w3.org/2000/svg', 'svg'
+            );
+
+            svg.setAttribute('viewBox', '0 0 24 24');
+            svg.setAttribute('fill', filled ? 'currentColor' : 'none');
+            svg.setAttribute('stroke', 'currentColor');
+            svg.setAttribute('stroke-width', '1.7');
+            svg.setAttribute('stroke-linecap', 'round');
+            svg.setAttribute('stroke-linejoin', 'round');
+            svg.setAttribute('aria-hidden', 'true');
+
+            for (const d of paths) {
+
+                const path = document.createElementNS(
+                    'http://www.w3.org/2000/svg', 'path'
+                );
+
+                path.setAttribute('d', d);
+                svg.append(path);
+            }
+
+            button.prepend(svg);
+        }
+
+        prependActionIcon(
+            representativeAction,
+            ['m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9Z'],
+            video.representative
+        );
+
+        prependActionIcon(
+            removeAction,
+            ['M6 12h12', 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Z']
+        );
+
         const moveCategory = document.createElement('select');
 
         moveCategory.className =
@@ -545,7 +616,7 @@ function renderReorderIcon(button, path) {
         info.append(moveCategory, actions);
 
         card.append(
-            ui.createThumbnail(video),
+            detailThumbnail(video),
             info
         );
 
@@ -602,18 +673,29 @@ function renderReorderIcon(button, path) {
         );
 
         const mainKey = main
-            ? String(main.videoId)
+            ? JSON.stringify([
+                main.videoId,
+                main.capturedAt,
+                main.createdAt,
+                main.durationMs,
+                main.memo,
+                main.categories
+            ])
             : '';
 
-        if (representative.dataset.videoId !== mainKey) {
+        if (representative.dataset.renderKey !== mainKey) {
 
-            representative.dataset.videoId = mainKey;
+            representative.dataset.renderKey = mainKey;
 
             if (main) {
 
-                representative.replaceChildren(
-                    ui.createThumbnail(main),
-                    ui.createDate(main)
+                representative.replaceChildren();
+
+                ui.appendCategoryTags(representative, main);
+
+                representative.append(
+                    ui.createDateWithMemo(main),
+                    detailThumbnail(main)
                 );
 
             } else {
@@ -626,7 +708,11 @@ function renderReorderIcon(button, path) {
 
         const cards = videos.length
             ? videos.map(createCard)
-            : [ui.emptyState(text.empty)];
+            : [ui.emptyState(
+                selectedCategory
+                    ? text.empty
+                    : text.selectCategory
+            )];
 
         list.replaceChildren(...cards);
 
@@ -647,23 +733,19 @@ function renderReorderIcon(button, path) {
 
         allVideos = await api(baseUrl);
 
-        if (!selectedCategory) {
+        videos = selectedCategory
+            ? allVideos.filter(
+                video => video.category === selectedCategory
+            )
+            : [];
 
-            selectedCategory =
-                allVideos.find(video => video.representative)?.category
-                || allVideos[0]?.category
-                || ui.categories[0];
+        if (selectedCategory) {
+            history.replaceState(
+                history.state,
+                '',
+                ui.categoryUrl(window.location.href, selectedCategory)
+            );
         }
-
-        videos = allVideos.filter(
-            video => video.category === selectedCategory
-        );
-
-        history.replaceState(
-            history.state,
-            '',
-            ui.categoryUrl(window.location.href, selectedCategory)
-        );
 
         initialized = true;
 
@@ -715,11 +797,22 @@ function renderReorderIcon(button, path) {
 
     async function initialize() {
 
+        const saved = navigation.readReturn('profile-manage');
+
+        if (saved) {
+            history.scrollRestoration = 'manual';
+        }
+
         message.textContent = text.loading;
 
         try {
 
             await loadVideos();
+
+            if (saved) {
+                navigation.clearReturn();
+                navigation.restoreScroll(list, saved);
+            }
 
             message.textContent = '';
 
