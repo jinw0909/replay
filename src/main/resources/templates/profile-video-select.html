@@ -25,10 +25,6 @@
 
     <h1 th:text="#{profile.video.select}"></h1>
 
-    <a th:href="@{/profile/videos}"
-       class="profile-primary-button"
-       th:text="#{profile.video.done}">
-    </a>
 
   </div>
 
@@ -113,6 +109,10 @@
     };
 
     window.profileVideoMessages = {
+      openDetail: /*[[#{profile.video.openDetail}]]*/ '',
+
+      unsorted: /*[[#{profile.video.unsorted}]]*/ '',
+
         memo: /*[[#{video.detail.memo}]]*/ '',
       loading: /*[[#{library.loading}]]*/ '',
       noAvailable: /*[[#{profile.video.noAvailable}]]*/ '',
@@ -123,6 +123,7 @@
 
   <script th:src="@{/js/api.js}" defer></script>
   <script th:src="@{/js/profile-video-common.js}" defer></script>
+  <script th:src="@{/js/profile-video-navigation.js}" defer></script>
   <script th:src="@{/js/profile-video-select.js}" defer></script>
 
 </section>

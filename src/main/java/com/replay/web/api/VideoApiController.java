@@ -165,6 +165,51 @@ public class VideoApiController {
         );
     }
 
+    @PutMapping("/{videoId}/metadata/categories")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void updateCategories(
+            Principal principal,
+            @PathVariable Long videoId,
+            @Valid @RequestBody VideoCategoryUpdateRequest request
+    ) {
+
+        videoService.updateCategories(
+                principal.getName(),
+                videoId,
+                request
+        );
+    }
+
+    @PutMapping("/{videoId}/metadata/captured-at")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void updateCapturedAt(
+            Principal principal,
+            @PathVariable Long videoId,
+            @Valid @RequestBody VideoCapturedAtUpdateRequest request
+    ) {
+
+        videoService.updateCapturedAt(
+                principal.getName(),
+                videoId,
+                request
+        );
+    }
+
+    @PutMapping("/{videoId}/metadata/memo")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void updateMemo(
+            Principal principal,
+            @PathVariable Long videoId,
+            @Valid @RequestBody VideoMemoUpdateRequest request
+    ) {
+
+        videoService.updateMemo(
+                principal.getName(),
+                videoId,
+                request
+        );
+    }
+
     @PatchMapping("/{videoId}/favorite")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void updateFavorite(

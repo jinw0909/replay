@@ -25,13 +25,7 @@
 
     <h1 th:text="#{profile.video.manage}"></h1>
 
-    <a id="profile-video-add"
-       th:href="@{/profile/videos/select}"
-       aria-disabled="true"
-       tabindex="-1"
-       class="profile-primary-button"
-       th:text="#{profile.video.add}">
-    </a>
+
 
   </div>
 
@@ -39,11 +33,7 @@
      th:text="#{profile.video.notice}">
   </p>
 
-  <p id="profile-video-limit-message"
-     class="profile-message profile-video-limit-message"
-     th:text="#{error.profileVideo.limitExceeded}"
-     role="status"
-     hidden></p>
+
 
   <p id="profile-videos-message"
      class="profile-message"
@@ -61,7 +51,8 @@
 
     <div class="profile-videos-heading">
 
-      <h2 th:text="#{profile.video.title}"></h2>
+      <h2 id="profile-video-category-title"
+          th:text="#{profile.video.title}"></h2>
 
       <div class="profile-order-controls">
 
@@ -104,9 +95,23 @@
                 hidden>
         </button>
 
+        <a id="profile-video-add"
+           th:href="@{/profile/videos/select}"
+           aria-disabled="true"
+           tabindex="-1"
+           class="profile-primary-button"
+           th:text="#{profile.video.add}">
+        </a>
+
       </div>
 
     </div>
+
+    <p id="profile-video-limit-message"
+       class="profile-message profile-video-limit-message"
+       th:text="#{error.profileVideo.limitExceeded}"
+       role="status"
+       hidden></p>
 
     <p id="profile-order-hint"
        class="profile-message"
@@ -134,6 +139,8 @@
     };
 
     window.profileVideoMessages = {
+      openDetail: /*[[#{profile.video.openDetail}]]*/ '',
+
         unsetRepresentative: /*[[#{profile.video.unsetRepresentative}]]*/ '',
         memo: /*[[#{video.detail.memo}]]*/ '',
       loading: /*[[#{library.loading}]]*/ '',
@@ -142,6 +149,8 @@
       orderSaved: /*[[#{profile.video.order.saved}]]*/ '',
       saving: /*[[#{profile.saving}]]*/ '',
 
+      title: /*[[#{profile.video.title}]]*/ '',
+      selectCategory: /*[[#{profile.video.manage.selectCategory}]]*/ '',
       empty: /*[[#{profile.video.empty}]]*/ '',
       noRepresentative: /*[[#{profile.video.noRepresentative}]]*/ '',
       representative: /*[[#{profile.video.representative}]]*/ '',
@@ -154,6 +163,7 @@
 
   <script th:src="@{/js/api.js}" defer></script>
   <script th:src="@{/js/profile-video-common.js}" defer></script>
+  <script th:src="@{/js/profile-video-navigation.js}" defer></script>
   <script th:src="@{/js/profile-video-manage.js}" defer></script>
 
 </section>

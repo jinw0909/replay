@@ -201,7 +201,7 @@ public class VideoService {
             );
         }
 
-        video.changeCapturedAt(request.capturedAt());
+        video.initializeCapturedAt(request.capturedAt());
 
         video.markReady(request.durationMs(), null);
     }
@@ -505,11 +505,9 @@ public class VideoService {
         }
     }
 
-    @Transactional
-    public void updateMetadata(
+    private Video findEditableVideo(
             String username,
-            Long videoId,
-            VideoMetadataUpdateRequest request
+            Long videoId
     ) {
 
         Video video = findOwnedVideoForUpdate(username, videoId);
@@ -521,24 +519,73 @@ public class VideoService {
             );
         }
 
-        String memo = request.memo();
+        return video;
+    }
 
-        if (memo != null) {
-            memo = memo.strip();
+    private String normalizeMetadataMemo(String memo) {
 
-            if (memo.isEmpty()) {
-                memo = null;
-            }
+        if (memo == null) {
+            return null;
         }
 
-        List<Category> categories = resolveCategories(
-                video,
-                request.categoryIds()
+        String normalized = memo.strip();
+
+        return normalized.isEmpty() ? null : normalized;
+    }
+
+    @Transactional
+    public void updateMetadata(
+            String username,
+            Long videoId,
+            VideoMetadataUpdateRequest request
+    ) {
+
+        Video video = findEditableVideo(username, videoId);
+
+        video.changeCategories(
+                resolveCategories(video, request.categoryIds())
         );
 
-        video.changeCategories(categories);
-        video.changeMemo(memo);
+        video.changeMemo(normalizeMetadataMemo(request.memo()));
         video.changeCapturedAt(request.capturedAt());
+    }
+
+    @Transactional
+    public void updateCategories(
+            String username,
+            Long videoId,
+            VideoCategoryUpdateRequest request
+    ) {
+
+        Video video = findEditableVideo(username, videoId);
+
+        video.changeCategories(
+                resolveCategories(video, request.categoryIds())
+        );
+    }
+
+    @Transactional
+    public void updateCapturedAt(
+            String username,
+            Long videoId,
+            VideoCapturedAtUpdateRequest request
+    ) {
+
+        Video video = findEditableVideo(username, videoId);
+
+        video.changeCapturedAt(request.capturedAt());
+    }
+
+    @Transactional
+    public void updateMemo(
+            String username,
+            Long videoId,
+            VideoMemoUpdateRequest request
+    ) {
+
+        Video video = findEditableVideo(username, videoId);
+
+        video.changeMemo(normalizeMetadataMemo(request.memo()));
     }
 
     @Transactional

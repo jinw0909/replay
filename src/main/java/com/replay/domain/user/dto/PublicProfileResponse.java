@@ -14,6 +14,7 @@ public record PublicProfileResponse(
         String username,
         String nickname,
 
+        boolean tennisDetailsPublic,
         LocalDate tennisStartedAt,
         DominantHand dominantHand,
         ForehandGrip forehandGrip,
@@ -32,17 +33,21 @@ public record PublicProfileResponse(
             String profileImageUrl
     ) {
 
+        boolean detailsPublic =
+                profile != null && profile.isTennisDetailsPublic();
+
         return new PublicProfileResponse(
                 user.getId(),
                 user.getUsername(),
                 user.getNickname(),
 
-                profile == null ? null : profile.getTennisStartedAt(),
-                profile == null ? null : profile.getDominantHand(),
-                profile == null ? null : profile.getForehandGrip(),
-                profile == null ? null : profile.getBackhandType(),
+                detailsPublic,
+                detailsPublic ? profile.getTennisStartedAt() : null,
+                detailsPublic ? profile.getDominantHand() : null,
+                detailsPublic ? profile.getForehandGrip() : null,
+                detailsPublic ? profile.getBackhandType() : null,
 
-                profile == null ? null : profile.getPlayStyle(),
+                detailsPublic ? profile.getPlayStyle() : null,
                 profile == null ? null : profile.getBio(),
 
                 profileImageUrl,

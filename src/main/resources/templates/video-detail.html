@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko"
       xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{fragments/layout :: layout(#{video.detail.title}, 'video-detail', ~{::section}, '/css/video-detail.css')}">
+      th:replace="~{fragments/layout :: layout(#{video.detail.title}, ${videoDetailNav}, ~{::section}, '/css/video-detail.css')}">
 
 <section class="video-detail"
          id="video-detail"
@@ -26,6 +26,33 @@
 
     </a>
 
+    <button id="metadata-favorite"
+            class="video-favorite-button"
+            type="button"
+            aria-pressed="false"
+            th:attr="aria-label=#{library.favorite},title=#{library.favorite}"
+            hidden>
+
+      <svg viewBox="0 0 24 24"
+           fill="none"
+           stroke="currentColor"
+           stroke-width="1.7"
+           stroke-linejoin="round"
+           aria-hidden="true">
+        <path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9Z"/>
+      </svg>
+
+    </button>
+
+  </div>
+
+  <p id="favorite-message" role="status"></p>
+
+  <p id="detail-message" role="status" th:text="#{library.loading}"></p>
+
+  <div class="video-detail-header" hidden>
+    <p id="video-subtitle"></p>
+
     <div class="video-navigation" id="video-navigation" hidden>
 
       <button id="previous-video-button"
@@ -41,13 +68,6 @@
       </button>
 
     </div>
-
-  </div>
-
-  <p id="detail-message" role="status" th:text="#{library.loading}"></p>
-
-  <div class="video-detail-header" hidden>
-    <p id="video-subtitle"></p>
   </div>
 
   <div class="video-detail-content" hidden>
@@ -67,26 +87,7 @@
     <div class="video-information">
 
       <div class="metadata-heading">
-        <h2>
-          <button id="metadata-toggle-button"
-                  class="metadata-toggle-button"
-                  type="button"
-                  aria-expanded="true"
-                  aria-controls="metadata-content">
-
-            <span th:text="#{video.detail.metadata}"></span>
-
-            <span class="metadata-chevron"
-                  aria-hidden="true"></span>
-
-          </button>
-        </h2>
-
-        <label class="favorite-check">
-          <input id="metadata-favorite"
-                 type="checkbox">
-          <span th:text="#{library.favorite}"></span>
-        </label>
+        <h2 th:text="#{video.detail.metadata}"></h2>
       </div>
 
       <div id="metadata-content">
@@ -94,70 +95,191 @@
         <form id="video-metadata-form"
               class="video-metadata-form">
 
-          <fieldset id="metadata-fields" disabled>
+          <div class="metadata-item metadata-categories"
+               data-metadata-field="categories">
 
-<div class="metadata-categories">
 
-              <div class="metadata-category-heading">
-                <span class="metadata-label"
-                      th:text="#{video.detail.categories}"></span>
+            <div class="metadata-item-heading">
+              <span class="metadata-label"
+                    th:text="#{video.detail.categories}"></span>
 
-                <span id="category-selection-count"
-                      aria-live="polite"
-                      hidden></span>
-              </div>
+              <span id="category-selection-count"
+                    aria-live="polite"
+                    hidden></span>
 
-              <div id="selected-categories"
-                   class="selected-categories">
-              </div>
-
-              <div id="category-tree"
-                   class="category-picker"
-                   hidden>
-
-                <select id="category-root"
-                        class="category-dropdown"
-                        th:attr="aria-label=#{video.detail.category}">
-                  <option value="" th:text="#{video.detail.selectCategory}"></option>
-                </select>
-
-                <select id="category-child"
-                        class="category-dropdown"
-                        th:attr="aria-label=#{video.detail.subcategory}"
-                        disabled>
-                  <option value="" th:text="#{library.subcategory.select}"></option>
-                </select>
-
-                <button id="category-add-button"
-                        class="category-add-button"
-                        type="button"
-                        disabled>
-                  <span th:text="#{video.detail.add}"></span>
-                </button>
-
-              </div>
-
+              <button type="button"
+                      class="metadata-inline-edit"
+                      data-metadata-edit="categories"
+                      th:text="#{video.detail.edit}"
+                      hidden></button>
             </div>
-            <div class="metadata-grid">
-              <label class="metadata-field">
-                <span th:text="#{video.detail.capturedDate}"></span>
 
+
+            <div id="selected-categories"
+                 class="selected-categories"></div>
+
+            <div id="category-tree"
+                     class="category-picker"
+                     hidden>
+
+                  <select id="category-root"
+                          class="category-dropdown"
+                          th:attr="aria-label=#{video.detail.category}">
+                    <option value="" th:text="#{video.detail.selectCategory}"></option>
+                  </select>
+
+                  <select id="category-child"
+                          class="category-dropdown"
+                          th:attr="aria-label=#{video.detail.subcategory}"
+                          disabled>
+                    <option value="" th:text="#{library.subcategory.select}"></option>
+                  </select>
+
+                  <button id="category-add-button"
+                          class="category-add-button"
+                          type="button"
+                          disabled>
+                    <span th:text="#{video.detail.add}"></span>
+                  </button>
+
+                </div>
+
+
+            <div class="edit-actions"
+                 data-metadata-actions="categories"
+                 hidden>
+              <button type="button"
+                      class="cancel-button"
+                      data-metadata-cancel
+                      th:text="#{video.detail.cancel}"></button>
+              <button type="submit"
+                      class="edit-button save-button"
+                      th:text="#{video.detail.save}"></button>
+            </div>
+
+            <p class="metadata-field-message"
+               data-metadata-message="categories"
+               role="status"></p>
+
+
+          </div>
+
+          <div class="metadata-item"
+               data-metadata-field="captured-at">
+
+
+            <div class="metadata-item-heading">
+              <span class="metadata-label"
+                    th:text="#{video.detail.capturedDate}"></span>
+
+
+
+              <button type="button"
+                      class="metadata-inline-edit"
+                      data-metadata-edit="captured-at"
+                      th:text="#{video.detail.edit}"
+                      hidden></button>
+            </div>
+
+
+            <p id="metadata-captured-at-value"
+               class="metadata-value"></p>
+
+            <div data-metadata-input="captured-at" hidden>
+
+            <div class="metadata-date-controls">
+
+              <label class="metadata-field">
                 <input id="metadata-captured-at"
-                       type="date">
+                       type="date"
+                       th:attr="aria-label=#{video.detail.capturedDate}">
               </label>
 
+              <button id="metadata-original-date-apply"
+                      class="cancel-button"
+                      type="button"
+                      th:text="#{video.detail.originalDate.apply}"
+                      disabled></button>
+
             </div>
 
-            <label class="metadata-field">
-              <span th:text="#{video.detail.memo}"></span>
+            <p class="metadata-original-date">
+              <span th:text="#{video.detail.originalDate}"></span>:
+              <span id="metadata-original-date-value"></span>
+            </p>
 
+          </div>
+
+
+            <div class="edit-actions"
+                 data-metadata-actions="captured-at"
+                 hidden>
+              <button type="button"
+                      class="cancel-button"
+                      data-metadata-cancel
+                      th:text="#{video.detail.cancel}"></button>
+              <button type="submit"
+                      class="edit-button save-button"
+                      th:text="#{video.detail.save}"></button>
+            </div>
+
+            <p class="metadata-field-message"
+               data-metadata-message="captured-at"
+               role="status"></p>
+
+
+          </div>
+
+          <div class="metadata-item"
+               data-metadata-field="memo">
+
+
+            <div class="metadata-item-heading">
+              <span class="metadata-label"
+                    th:text="#{video.detail.memo}"></span>
+
+
+
+              <button type="button"
+                      class="metadata-inline-edit"
+                      data-metadata-edit="memo"
+                      th:text="#{video.detail.edit}"
+                      hidden></button>
+            </div>
+
+
+            <p id="metadata-memo-value"
+               class="metadata-value metadata-memo-value"></p>
+
+            <label class="metadata-field"
+                   data-metadata-input="memo"
+                   hidden>
               <textarea id="metadata-memo"
                         rows="4"
                         maxlength="2000"
+                        th:attr="aria-label=#{video.detail.memo}"
                         th:placeholder="#{video.detail.memoPlaceholder}"></textarea>
             </label>
 
-          </fieldset>
+
+            <div class="edit-actions"
+                 data-metadata-actions="memo"
+                 hidden>
+              <button type="button"
+                      class="cancel-button"
+                      data-metadata-cancel
+                      th:text="#{video.detail.cancel}"></button>
+              <button type="submit"
+                      class="edit-button save-button"
+                      th:text="#{video.detail.save}"></button>
+            </div>
+
+            <p class="metadata-field-message"
+               data-metadata-message="memo"
+               role="status"></p>
+
+
+          </div>
 
         </form>
 
@@ -165,40 +287,25 @@
 
         <div class="player-actions">
 
-        <div class="edit-actions">
-
-          <button id="metadata-edit-button"
-                  class="edit-button"
-                  type="button">
-            <span th:text="#{video.detail.edit}"></span>
-          </button>
-
-          <button id="metadata-cancel-button"
-                  class="cancel-button"
+          <button id="delete-video-button"
+                  class="delete-video-button"
                   type="button"
-                  hidden>
-            <span th:text="#{video.detail.cancel}"></span>
-          </button>
+                  th:text="#{video.detail.delete}"></button>
 
         </div>
 
-        <button id="delete-video-button"
-                  class="delete-video-button"
-                  type="button">
-            <span th:text="#{video.detail.delete}"></span>
-          </button>
+      </div>
 
-      </div>
-      </div>
     </div>
-  </div>
 
+  </div>
 
   <script th:inline="javascript">
 
     window.videoDetailMessages = {
         loading: /*[[#{library.loading}]]*/ '',
         unsorted: /*[[#{library.unsorted}]]*/ '',
+        unset: /*[[#{video.detail.unset}]]*/ '',
         edit: /*[[#{video.detail.edit}]]*/ '',
         save: /*[[#{video.detail.save}]]*/ '',
         saving: /*[[#{video.detail.saving}]]*/ '',
@@ -220,6 +327,7 @@
   </script>
 
   <script th:src="@{/js/api.js}" defer></script>
+  <script th:src="@{/js/profile-video-navigation.js}" defer></script>
   <script th:src="@{/js/video-detail.js}" defer></script>
   <script th:src="@{/js/video-format.js}" defer></script>
 

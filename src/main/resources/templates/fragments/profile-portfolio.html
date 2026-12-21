@@ -17,7 +17,9 @@
 
     <div class="profile-header">
 
-      <div class="profile-avatar">
+      <div class="portfolio-avatar-editor">
+
+        <div class="profile-avatar">
 
         <img id="portfolio-image"
              alt=""
@@ -35,9 +37,113 @@
 
       </div>
 
+        <button th:if="${ownProfile}"
+                id="portfolio-image-edit"
+                class="portfolio-pencil portfolio-avatar-pencil"
+                type="button"
+                aria-expanded="false"
+                aria-controls="portfolio-image-menu"
+                th:attr="aria-label=#{profile.image.edit},title=#{profile.image.edit}">
+
+          <svg viewBox="0 0 24 24"
+             fill="none"
+             stroke="currentColor"
+             stroke-width="1.7"
+             stroke-linecap="round"
+             stroke-linejoin="round"
+             aria-hidden="true">
+          <path d="m16 3 5 5L8 21H3v-5L16 3Z"/>
+          <path d="m13 6 5 5"/>
+        </svg>
+
+        </button>
+
+        <div th:if="${ownProfile}"
+             id="portfolio-image-menu"
+             class="portfolio-image-menu"
+             hidden>
+
+          <input id="portfolio-image-input"
+                 type="file"
+                 accept="image/*"
+                 hidden>
+
+          <button type="button"
+                  id="portfolio-image-change"
+                  th:text="#{profile.image.add}"></button>
+
+          <button type="button"
+                  id="portfolio-image-delete"
+                  th:text="#{profile.image.delete}"
+                  hidden></button>
+
+        </div>
+
+      </div>
+
       <div class="profile-identity">
 
-        <h2 id="portfolio-nickname"></h2>
+        <div id="portfolio-nickname-row"
+             class="portfolio-nickname-row">
+
+          <h2 id="portfolio-nickname"></h2>
+
+          <button th:if="${ownProfile}"
+                  id="portfolio-basic-edit"
+                  class="portfolio-pencil"
+                  type="button"
+                  aria-controls="portfolio-basic-form"
+                  th:attr="aria-label=#{profile.nickname.edit},title=#{profile.nickname.edit}">
+
+            <svg viewBox="0 0 24 24"
+             fill="none"
+             stroke="currentColor"
+             stroke-width="1.7"
+             stroke-linecap="round"
+             stroke-linejoin="round"
+             aria-hidden="true">
+          <path d="m16 3 5 5L8 21H3v-5L16 3Z"/>
+          <path d="m13 6 5 5"/>
+        </svg>
+
+          </button>
+
+        </div>
+
+        <form th:if="${ownProfile}"
+              id="portfolio-basic-form"
+              hidden>
+
+          <label class="profile-field">
+
+            <input type="text"
+                   id="portfolio-nickname-input"
+                   th:attr="aria-label=#{profile.nickname}"
+                   required
+                   maxlength="50">
+
+          </label>
+
+          <p id="portfolio-basic-message"
+             class="profile-message"
+             role="status"
+             hidden></p>
+
+          <div class="portfolio-bio-actions">
+
+            <button type="button"
+                    id="portfolio-basic-cancel"
+                    class="profile-secondary-button"
+                    th:text="#{profile.cancel}"></button>
+
+            <button type="submit"
+                    id="portfolio-basic-save"
+                    class="profile-primary-button"
+                    th:text="#{profile.save}"></button>
+
+          </div>
+
+        </form>
 
         <p id="portfolio-username"></p>
 
@@ -49,11 +155,56 @@
 
     </div>
 
-    <div id="portfolio-activity-areas"
-         class="portfolio-activity-areas"
-         hidden>
+    <p th:if="${ownProfile}"
+       id="portfolio-image-message"
+       class="profile-image-message"
+       role="status"></p>
 
-      <div class="portfolio-area-heading">
+    <div id="portfolio-matching-section"
+         class="portfolio-section" hidden>
+
+      <div class="portfolio-section-heading">
+
+        <h2 th:text="#{profile.section.matching}"></h2>
+
+
+
+      </div>
+
+      <div id="portfolio-activity-areas"
+           class="portfolio-activity-areas"
+           hidden>
+
+        <div class="portfolio-area-heading">
+
+          <svg viewBox="0 0 24 24"
+               fill="none"
+               stroke="currentColor"
+               stroke-width="1.7"
+               stroke-linecap="round"
+               stroke-linejoin="round"
+               aria-hidden="true">
+            <path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/>
+            <circle cx="12" cy="10" r="3"/>
+          </svg>
+
+          <span th:text="#{profile.area.title}"></span>
+
+          <a th:if="${ownProfile}"
+             th:href="@{/profile/activity-areas}"
+             class="portfolio-text-link"
+             th:text="#{profile.section.edit}"></a>
+
+        </div>
+
+        <div id="portfolio-area-list"
+             class="portfolio-area-list"></div>
+
+      </div>
+
+      <div id="portfolio-play-heading"
+           class="portfolio-area-heading"
+           hidden>
 
         <svg viewBox="0 0 24 24"
              fill="none"
@@ -62,98 +213,60 @@
              stroke-linecap="round"
              stroke-linejoin="round"
              aria-hidden="true">
-          <path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/>
-          <circle cx="12" cy="10" r="3"/>
+          <path d="M3 6h7m4 0h7M3 12h11m4 0h3M3 18h3m4 0h11"/>
+          <path d="M10 4v4M14 10v4M6 16v4"/>
         </svg>
 
-        <span th:text="#{profile.area.title}"></span>
+        <span th:text="#{profile.section.playPreferences}"></span>
+
+        <a th:if="${ownProfile}"
+           th:href="@{/profile/edit/matching}"
+           class="portfolio-text-link"
+           th:text="#{profile.section.edit}"></a>
 
       </div>
 
-      <div id="portfolio-area-list"
-           class="portfolio-area-list"></div>
+      <dl id="portfolio-play-preferences"
+          class="portfolio-play-preferences"
+          hidden>
+
+        <div class="portfolio-preference-row"
+             hidden>
+
+          <dt th:text="#{profile.preference.format}"></dt>
+
+          <dd id="portfolio-preferred-format"
+              class="portfolio-preference-list"></dd>
+
+        </div>
+
+        <div class="portfolio-preference-row"
+             hidden>
+
+          <dt th:text="#{profile.preference.time}"></dt>
+
+          <dd id="portfolio-preferred-times"
+              class="portfolio-preference-list"></dd>
+
+        </div>
+
+        <div class="portfolio-preference-row"
+             hidden>
+
+          <dt th:text="#{profile.preference.purpose}"></dt>
+
+          <dd id="portfolio-play-purposes"
+              class="portfolio-preference-list"></dd>
+
+        </div>
+
+      </dl>
 
     </div>
 
-    <dl id="portfolio-play-preferences"
-        class="portfolio-play-preferences"
-        hidden>
 
-      <div class="portfolio-preference-row"
-           hidden>
 
-        <dt th:text="#{profile.preference.format}"></dt>
 
-        <dd id="portfolio-preferred-format"
-            class="portfolio-preference-list"></dd>
-
-      </div>
-
-      <div class="portfolio-preference-row"
-           hidden>
-
-        <dt th:text="#{profile.preference.time}"></dt>
-
-        <dd id="portfolio-preferred-times"
-            class="portfolio-preference-list"></dd>
-
-      </div>
-
-      <div class="portfolio-preference-row"
-           hidden>
-
-        <dt th:text="#{profile.preference.purpose}"></dt>
-
-        <dd id="portfolio-play-purposes"
-            class="portfolio-preference-list"></dd>
-
-      </div>
-
-    </dl>
-
-    <p id="portfolio-bio"
-       class="portfolio-bio"
-       hidden></p>
-
-    <div class="portfolio-owner-actions"
-         th:if="${ownProfile}">
-
-      <a th:href="@{/profile/edit}"
-         class="profile-secondary-button">
-
-        <svg viewBox="0 0 24 24"
-             fill="none"
-             stroke="currentColor"
-             stroke-width="1.7"
-             stroke-linecap="round"
-             stroke-linejoin="round"
-             aria-hidden="true">
-          <path d="m16 3 5 5L8 21H3v-5Z"/>
-          <path d="m13 6 5 5"/>
-        </svg>
-
-        <span th:text="#{profile.portfolio.edit}"></span>
-
-      </a>
-
-      <a id="portfolio-preview"
-         class="profile-secondary-button"
-         hidden>
-
-        <svg viewBox="0 0 24 24"
-             fill="none"
-             stroke="currentColor"
-             stroke-width="1.7"
-             aria-hidden="true">
-          <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/>
-          <circle cx="12" cy="12" r="3"/>
-        </svg>
-
-        <span th:text="#{profile.portfolio.preview}"></span>
-
-      </a>
-
-    </div>
 
     <div class="portfolio-section">
 
@@ -290,26 +403,55 @@
 
     </div>
 
-    <div class="portfolio-section">
+    <div id="portfolio-tennis-section"
+         class="portfolio-section" hidden>
 
-      <details id="portfolio-tennis-details"
-               class="portfolio-details">
+      <div class="portfolio-section-heading">
 
-        <summary>
+        <div class="portfolio-tennis-heading-title">
 
-          <span th:text="#{profile.portfolio.details}"></span>
+          <h2 th:text="#{profile.portfolio.details}"></h2>
 
-          <svg viewBox="0 0 24 24"
-               fill="none"
-               stroke="currentColor"
-               stroke-width="1.7"
-               stroke-linecap="round"
-               stroke-linejoin="round"
-               aria-hidden="true">
-            <path d="m6 9 6 6 6-6"/>
-          </svg>
+          <button th:if="${ownProfile}"
+                  type="button"
+                  id="portfolio-tennis-visibility"
+                  role="switch"
+                  aria-checked="false"
+                  th:attr="aria-label=#{profile.details.visibility}"
+                  disabled>
 
-        </summary>
+            <svg viewBox="0 0 24 24"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="1.7"
+                 stroke-linecap="round"
+                 stroke-linejoin="round"
+                 aria-hidden="true">
+              <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/>
+              <circle cx="12" cy="12" r="3"/>
+              <path id="portfolio-visibility-slash" d="m3 3 18 18"/>
+            </svg>
+
+            <span id="portfolio-visibility-label"></span>
+
+          </button>
+
+        </div>
+
+        <a th:if="${ownProfile}"
+           th:href="@{/profile/edit/tennis-details}"
+           class="portfolio-text-link"
+           th:text="#{profile.section.edit}"></a>
+
+      </div>
+
+
+
+      <p th:if="${ownProfile}"
+         id="portfolio-visibility-message"
+         class="profile-message"
+         role="status"
+         hidden></p>
 
         <dl class="public-profile-details">
 
@@ -338,9 +480,62 @@
             <dd id="portfolio-play-style"></dd>
           </div>
 
+
+
+
         </dl>
 
-      </details>
+    </div>
+
+    <div id="portfolio-bio-section"
+         class="portfolio-section" hidden>
+
+      <div class="portfolio-section-heading">
+
+        <h2 th:text="#{profile.bio}"></h2>
+
+        <button th:if="${ownProfile}"
+                type="button"
+                id="portfolio-bio-edit"
+                class="portfolio-text-link"
+                th:text="#{profile.section.edit}"></button>
+
+      </div>
+
+      <p id="portfolio-bio"
+         class="portfolio-bio"></p>
+
+      <form th:if="${ownProfile}"
+            id="portfolio-bio-form"
+            hidden>
+
+        <textarea id="portfolio-bio-input"
+                  class="portfolio-bio-input"
+                  rows="4"
+                  maxlength="500"
+                  th:placeholder="#{profile.bio.placeholder}"
+                  th:attr="aria-label=#{profile.bio}"></textarea>
+
+        <p id="portfolio-bio-message"
+           class="profile-message"
+           role="status"
+           hidden></p>
+
+        <div class="portfolio-bio-actions">
+
+          <button type="button"
+                  id="portfolio-bio-cancel"
+                  class="profile-secondary-button"
+                  th:text="#{profile.cancel}"></button>
+
+          <button type="submit"
+                  id="portfolio-bio-save"
+                  class="profile-primary-button"
+                  th:text="#{profile.save}"></button>
+
+        </div>
+
+      </form>
 
     </div>
 
@@ -361,6 +556,18 @@
     };
 
     window.portfolioMessages = {
+      imageAdd: /*[[#{profile.image.add}]]*/ '',
+      imageChange: /*[[#{profile.image.change}]]*/ '',
+      imageUploading: /*[[#{profile.image.uploading}]]*/ '',
+      imageDeleting: /*[[#{profile.image.deleting}]]*/ '',
+      imageSaved: /*[[#{profile.image.saved}]]*/ '',
+      imageDeleted: /*[[#{profile.image.deleted}]]*/ '',
+      imageDeleteConfirm: /*[[#{profile.image.delete.confirm}]]*/ '',
+      imageProcessError: /*[[#{profile.image.process.error}]]*/ '',
+      imageSizeError: /*[[#{profile.image.size.error}]]*/ '',
+
+      visibilityPublic: /*[[#{profile.details.public}]]*/ '',
+      visibilityPrivate: /*[[#{profile.details.private}]]*/ '',
       language: /*[[${#locale.language}]]*/ 'ko',
       areaPrimary: /*[[#{profile.area.primary}]]*/ '',
 
@@ -426,6 +633,8 @@
   <script th:src="@{/js/profile-video-common.js}" defer></script>
   <script th:src="@{/js/vendor/swiper/swiper-bundle.min.js}" defer></script>
   <script th:src="@{/js/profile-video-player.js}" defer></script>
+  <script th:src="@{/js/profile-image-editor.js}" defer></script>
+  <script th:src="@{/js/profile-basic-editor.js}" defer></script>
   <script th:src="@{/js/profile-portfolio.js}" defer></script>
 
 </div>

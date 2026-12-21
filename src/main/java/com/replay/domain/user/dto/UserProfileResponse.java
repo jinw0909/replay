@@ -11,6 +11,7 @@ public record UserProfileResponse(
         String nickname,
         UserRole role,
 
+        boolean tennisDetailsPublic,
         LocalDate tennisStartedAt,
         DominantHand dominantHand,
         ForehandGrip forehandGrip,
@@ -34,6 +35,7 @@ public record UserProfileResponse(
                 user.getNickname(),
                 user.getRole(),
 
+                profile != null && profile.isTennisDetailsPublic(),
                 profile == null ? null : profile.getTennisStartedAt(),
                 profile == null ? null : profile.getDominantHand(),
                 profile == null ? null : profile.getForehandGrip(),
