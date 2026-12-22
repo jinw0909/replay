@@ -107,7 +107,7 @@
 
     <!-- Messages -->
     <a th:href="@{/messages}"
-       class="nav-item"
+       class="nav-item messages-nav-item"
        th:classappend="${activeMenu == 'messages' ? 'active' : ''}">
 
       <svg class="nav-icon" viewBox="0 0 24 24"
@@ -119,13 +119,17 @@
       </svg>
 
       <span th:text="#{nav.messages}"></span>
+      <span id="messages-nav-badge"
+            class="messages-nav-badge"
+            aria-live="polite"
+            hidden></span>
 
     </a>
 
-    <!-- Lessons -->
-    <a th:href="@{/lessons}"
-       class="nav-item"
-       th:classappend="${activeMenu == 'lessons' ? 'active' : ''}">
+    <!-- Circle -->
+    <a th:href="@{/players}"
+       class="nav-item players-nav-item"
+       th:classappend="${activeMenu == 'players' ? 'active' : ''}">
 
       <svg class="nav-icon" viewBox="0 0 24 24"
            fill="none" stroke="currentColor"
@@ -137,7 +141,11 @@
         <path d="M17 13a5 5 0 0 1 4 5v2"/>
       </svg>
 
-      <span th:text="#{nav.lessons}"></span>
+      <span th:text="#{nav.players}"></span>
+      <span id="players-nav-badge"
+            class="players-nav-badge"
+            aria-live="polite"
+            hidden></span>
 
     </a>
 
@@ -183,6 +191,8 @@
 
 </div>
 
+<script th:src="@{/js/players-nav.js}" defer></script>
+<script th:src="@{/js/messages-nav.js}" defer></script>
 <script th:src="@{/js/locale.js}" defer></script>
 <script th:src="@{/js/settings-navigation.js}" defer></script>
 

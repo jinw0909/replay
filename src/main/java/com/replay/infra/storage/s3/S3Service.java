@@ -1,6 +1,8 @@
 package com.replay.infra.storage.s3;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import software.amazon.awssdk.core.exception.SdkException;
 import org.springframework.stereotype.Service;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
@@ -14,6 +16,7 @@ import java.time.Duration;
 import java.util.Base64;
 import java.util.HexFormat;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class S3Service {
@@ -62,6 +65,27 @@ public class S3Service {
                         .getObjectRequest(request)
                         .build()
         ).url().toString();
+    }
+
+    public String presignOptionalImage(String key) {
+
+        if (key == null || key.isBlank()) {
+            return null;
+        }
+
+        try {
+
+            return presignPlayback(key);
+
+        } catch (SdkException error) {
+
+            log.warn(
+                    "Optional image signing failed: {}",
+                    error.getClass().getSimpleName()
+            );
+
+            return null;
+        }
     }
 
     public HeadObjectResponse getObjectMetadata(String key) {

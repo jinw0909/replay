@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko"
       xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{fragments/layout :: layout(#{nav.profile}, 'messages', ~{::section}, '/css/profile.css')}">
+      th:replace="~{fragments/layout :: layout(#{nav.profile}, ${preview == true ? 'profile' : (fromPlayers == true ? 'players' : 'messages')}, ~{::section}, '/css/profile.css')}">
 
 <section class="profile-page portfolio-page public-profile-page"
          data-profile-mode="visitor"
@@ -9,9 +9,9 @@
 
   <div class="public-profile-heading">
 
-    <a th:href="${preview == true} ? @{/profile} : @{/messages}"
+    <a th:href="@{${preview == true ? '/profile' : (fromPlayers == true ? '/players' : '/messages')}}"
        class="public-profile-back"
-       th:attr="aria-label=${preview == true} ? #{nav.profile} : #{nav.messages}">
+       th:attr="aria-label=${#messages.msg(preview == true ? 'nav.profile' : (fromPlayers == true ? 'nav.players' : 'nav.messages'))}">
 
       <svg viewBox="0 0 24 24"
            fill="none"
@@ -36,6 +36,23 @@
 
   <div th:replace="~{fragments/profile-portfolio :: portfolio(false)}">
   </div>
+
+
+  <th:block th:unless="${preview == true}">
+
+    <script th:inline="javascript">
+      window.playerProfileMessages = {
+        pending: /*[[#{player.profile.pending}]]*/ '',
+        received: /*[[#{player.profile.received}]]*/ '',
+        connected: /*[[#{player.profile.connected}]]*/ '',
+        coach: /*[[#{player.profile.coach}]]*/ '',
+        student: /*[[#{player.profile.student}]]*/ ''
+      };
+    </script>
+
+    <script th:src="@{/js/public-profile-relationship.js}" defer></script>
+
+  </th:block>
 
 </section>
 

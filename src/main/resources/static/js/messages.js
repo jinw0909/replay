@@ -1,155 +1,207 @@
-const searchText = window.userSearchMessages;
+(() => {
 
-const searchForm =
-    document.getElementById('user-search-form');
+    const text = window.messageListText;
+    const list = document.getElementById('conversation-list');
+    const status = document.getElementById('messages-status');
+    const empty = document.getElementById('conversation-empty');
 
-const searchInput =
-    document.getElementById('user-search-input');
+    let loading = false;
 
-const searchButton =
-    document.getElementById('user-search-button');
+    function element(tag, className = '', content = '') {
 
-const searchMessage =
-    document.getElementById('user-search-message');
+        const node = document.createElement(tag);
 
-const searchResults =
-    document.getElementById('user-search-results');
+        node.className = className;
+        node.textContent = content;
 
-const conversationEmpty =
-    document.getElementById('conversation-empty');
-
-let searching = false;
-
-function createUserItem(user) {
-
-    const link = document.createElement('a');
-
-    link.className = 'user-search-item';
-    link.href = '/users/' + encodeURIComponent(user.username);
-
-    const avatar = document.createElement('div');
-    avatar.className = 'user-search-avatar';
-
-    const placeholder = document.createElement('span');
-
-    placeholder.textContent = Array.from(
-        user.nickname || user.username
-    )[0].toUpperCase();
-
-    avatar.append(placeholder);
-
-    if (user.profileImageUrl) {
-
-        const image = document.createElement('img');
-
-        image.alt = '';
-
-        image.onload = () => {
-            placeholder.hidden = true;
-        };
-
-        image.onerror = () => {
-            image.remove();
-            placeholder.hidden = false;
-        };
-
-        avatar.append(image);
-
-        image.src = user.profileImageUrl;
+        return node;
     }
 
-    const identity = document.createElement('div');
-    identity.className = 'user-search-identity';
+    function formatTime(value) {
 
-    const nickname = document.createElement('strong');
+        if (!value) return '';
 
-    nickname.textContent = user.nickname;
+        const date = new Date(value);
 
-    const username = document.createElement('span');
+        if (Number.isNaN(date.getTime())) return '';
 
-    username.textContent = '@' + user.username;
+        const now = new Date();
 
-    identity.append(nickname, username);
+        if (date.toDateString() === now.toDateString()) {
 
-    const chevron = document.createElement('span');
+            return date.toLocaleTimeString(text.language, {
+                hour: 'numeric',
+                minute: '2-digit'
+            });
+        }
 
-    chevron.className = 'user-search-chevron';
-    chevron.textContent = '›';
-    chevron.setAttribute('aria-hidden', 'true');
-
-    link.append(avatar, identity, chevron);
-
-    return link;
-}
-
-function renderSearchResults(users) {
-
-    searchResults.replaceChildren();
-
-    searchResults.hidden = users.length === 0;
-
-    for (const user of users) {
-
-        searchResults.append(
-            createUserItem(user)
-        );
+        return date.toLocaleDateString(text.language, {
+            month: 'short',
+            day: 'numeric',
+            ...(date.getFullYear() !== now.getFullYear()
+                ? { year: 'numeric' }
+                : {})
+        });
     }
 
-    searchMessage.textContent = users.length === 0
-        ? searchText.empty
-        : '';
-}
+    function createAvatar(player) {
 
-searchForm.onsubmit = async event => {
+        const avatar = element('div', 'conversation-avatar');
 
-    event.preventDefault();
-
-    if (searching) return;
-
-    const keyword = searchInput.value.trim();
-
-    if (keyword.length < 2) return;
-
-    searching = true;
-
-    searchButton.disabled = true;
-    searchInput.disabled = true;
-
-    searchResults.hidden = true;
-    conversationEmpty.hidden = true;
-
-    searchMessage.textContent = searchText.loading;
-
-    try {
-
-        const users = await api(
-            '/api/users/search?username='
-            + encodeURIComponent(keyword)
+        const placeholder = element(
+            'span',
+            '',
+            Array.from(
+                player.nickname || player.username || '?'
+            )[0].toUpperCase()
         );
 
-        renderSearchResults(users);
+        avatar.append(placeholder);
 
-    } catch (error) {
+        if (player.profileImageUrl) {
 
-        searchMessage.textContent = error.message;
+            const image = document.createElement('img');
 
-    } finally {
+            image.alt = '';
+            image.hidden = true;
 
-        searching = false;
+            image.onload = () => {
+                placeholder.hidden = true;
+                image.hidden = false;
+            };
 
-        searchInput.disabled = false;
-        searchButton.disabled = false;
+            image.onerror = () => {
+                image.remove();
+                placeholder.hidden = false;
+            };
+
+            avatar.append(image);
+            image.src = player.profileImageUrl;
+        }
+
+        return avatar;
     }
-};
 
-searchInput.addEventListener('input', () => {
+    function createConversation(item) {
 
-    if (searchInput.value.trim()) return;
+        const player = item.player;
 
-    searchResults.replaceChildren();
-    searchResults.hidden = true;
+        const link = element('a', 'conversation-row');
 
-    searchMessage.textContent = '';
+        link.href = '/messages/connections/'
+            + encodeURIComponent(item.connectionId);
 
-    conversationEmpty.hidden = false;
-});
+        const identity = element('div', 'conversation-identity');
+
+        const title = element(
+            'strong',
+            'conversation-name',
+            player.nickname || player.username
+        );
+
+        const preview = element(
+            'span',
+            'conversation-preview',
+            item.lastMessage?.content || ''
+        );
+
+        const time = element(
+            'time',
+            'conversation-time',
+            formatTime(item.lastMessageAt)
+        );
+
+        if (item.lastMessageAt) {
+            time.dateTime = item.lastMessageAt;
+        }
+
+        identity.append(title, preview);
+
+        const meta = element('div', 'conversation-meta');
+        meta.append(time);
+
+        if (item.unreadCount > 0) {
+
+            const badge = element(
+                'span',
+                'conversation-unread',
+                item.unreadCount > 99
+                    ? '99+'
+                    : String(item.unreadCount)
+            );
+
+            meta.append(badge);
+
+            link.classList.add('unread');
+        }
+
+        link.append(
+            createAvatar(player),
+            identity,
+            meta
+        );
+
+        return link;
+    }
+
+    function render(conversations) {
+
+        list.replaceChildren();
+
+        conversations.forEach(item => {
+            list.append(createConversation(item));
+        });
+
+        empty.hidden = conversations.length !== 0;
+    }
+
+    async function refresh(initial = false) {
+
+        if (loading) return;
+
+        loading = true;
+
+        if (initial) {
+            status.textContent = text.loading;
+        }
+
+        try {
+
+            const conversations = await api(
+                '/api/me/conversations'
+            );
+
+            render(conversations);
+            status.textContent = '';
+
+        } catch (error) {
+
+            status.textContent = error.message;
+
+        } finally {
+
+            loading = false;
+        }
+    }
+
+    document.addEventListener('visibilitychange', () => {
+
+        if (!document.hidden) {
+            refresh();
+        }
+    });
+
+    window.addEventListener('pageshow', event => {
+
+        if (event.persisted) {
+            refresh();
+        }
+    });
+
+    document.addEventListener('messages:unread-count', () => {
+        refresh();
+    });
+
+    refresh(true);
+
+})();

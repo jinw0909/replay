@@ -615,7 +615,7 @@ public class VideoService {
 
         String thumbnailUrl = video.getThumbnailKey() == null
                 ? null
-                : s3Service.presignPlayback(
+                : s3Service.presignOptionalImage(
                 video.getThumbnailKey()
         );
 

@@ -314,7 +314,7 @@ public class ProfileVideoService {
 
         String thumbnailUrl = key == null
                 ? null
-                : s3Service.presignPlayback(key);
+                : s3Service.presignOptionalImage(key);
 
         return ProfileVideoResponse.from(
                 profileVideo,
