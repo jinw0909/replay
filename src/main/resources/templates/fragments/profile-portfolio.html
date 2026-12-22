@@ -88,6 +88,11 @@
 
           <h2 id="portfolio-nickname"></h2>
 
+          <span th:if="${!ownProfile and preview != true}"
+                id="profile-relationship-badge"
+                class="profile-relationship-badge"
+                hidden></span>
+
           <button th:if="${ownProfile}"
                   id="portfolio-basic-edit"
                   class="portfolio-pencil"
@@ -152,6 +157,59 @@
            hidden></p>
 
       </div>
+
+    </div>
+
+    <div th:if="${!ownProfile and preview != true}"
+         id="profile-relationship"
+         class="profile-relationship"
+         hidden>
+
+      <p id="profile-relationship-status"
+         class="profile-relationship-status"
+         role="status"
+         hidden></p>
+
+      <button id="profile-player-add"
+              type="button"
+              class="profile-primary-button"
+              th:text="#{player.profile.add}"
+              hidden></button>
+
+      <button id="profile-player-cancel"
+              type="button"
+              class="profile-secondary-button"
+              th:text="#{player.profile.cancel}"
+              hidden></button>
+
+      <a id="profile-message-link"
+         class="profile-secondary-button profile-message-link"
+         hidden>
+
+        <svg viewBox="0 0 24 24"
+             fill="none"
+             stroke="currentColor"
+             stroke-width="1.7"
+             stroke-linecap="round"
+             stroke-linejoin="round"
+             aria-hidden="true">
+          <path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l1.8-4A8.5 8.5 0 1 1 21 11.5z"/>
+        </svg>
+
+        <span th:text="#{nav.messages}"></span>
+
+      </a>
+
+      <a id="profile-player-request"
+         class="profile-secondary-button"
+         th:href="@{/players}"
+         th:text="#{player.profile.viewRequest}"
+         hidden></a>
+
+      <p id="profile-relationship-error"
+         class="profile-message"
+         role="alert"
+         hidden></p>
 
     </div>
 

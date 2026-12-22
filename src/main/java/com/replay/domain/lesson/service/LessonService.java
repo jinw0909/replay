@@ -105,7 +105,7 @@ public class LessonService {
                         if (imageKey != null) {
                             profileImageUrls.put(
                                     profile.getUserId(),
-                                    s3Service.presignPlayback(imageKey)
+                                    s3Service.presignOptionalImage(imageKey)
                             );
                         }
                     });

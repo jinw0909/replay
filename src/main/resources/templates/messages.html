@@ -7,36 +7,17 @@
 
   <h1 th:text="#{nav.messages}"></h1>
 
-  <form id="user-search-form" class="user-search-form">
+  <p id="messages-status"
+     class="messages-status"
+     role="status"></p>
 
-    <input id="user-search-input"
-           type="search"
-           maxlength="50"
-           minlength="2"
-           autocomplete="off"
-           required
-           th:placeholder="#{user.search.placeholder}"
-           th:attr="aria-label=#{user.search.placeholder}">
-
-    <button id="user-search-button"
-            type="submit"
-            th:text="#{user.search.button}">
-    </button>
-
-  </form>
-
-  <p id="user-search-message"
-     class="user-search-message"
-     role="status">
-  </p>
-
-  <div id="user-search-results"
-       class="user-search-results"
-       hidden>
+  <div id="conversation-list"
+       class="conversation-list">
   </div>
 
   <div id="conversation-empty"
-       class="conversation-empty">
+       class="conversation-empty"
+       hidden>
 
     <svg viewBox="0 0 24 24"
          fill="none"
@@ -48,14 +29,18 @@
       <path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l1.8-4A8.5 8.5 0 1 1 21 11.5z"/>
     </svg>
 
-    <p th:text="#{messages.conversation.empty}"></p>
+    <p th:text="#{messages.list.empty}"></p>
+
+    <a th:href="@{/players}"
+       class="messages-empty-link"
+       th:text="#{messages.list.viewPlayers}"></a>
 
   </div>
 
   <script th:inline="javascript">
-    window.userSearchMessages = {
+    window.messageListText = {
       loading: /*[[#{library.loading}]]*/ '',
-      empty: /*[[#{user.search.empty}]]*/ ''
+      language: /*[[${#locale.language}]]*/ 'ko'
     };
   </script>
 

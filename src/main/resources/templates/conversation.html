@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ko"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(#{nav.messages}, 'messages', ~{::section}, '/css/messages.css')}">
+
+<section class="chat-page"
+         th:attr="data-connection-id=${connectionId}">
+
+  <header class="chat-header">
+
+    <a th:href="@{/messages}"
+       class="chat-back"
+       th:attr="aria-label=#{nav.messages}">
+
+      <svg viewBox="0 0 24 24"
+           fill="none"
+           stroke="currentColor"
+           stroke-width="1.7"
+           stroke-linecap="round"
+           stroke-linejoin="round">
+        <path d="m12 19-7-7 7-7M5 12h14"/>
+      </svg>
+
+    </a>
+
+    <div id="chat-avatar"
+         class="conversation-avatar"
+         hidden></div>
+
+    <h1 id="chat-name"></h1>
+
+  </header>
+
+  <p id="chat-status"
+     class="messages-status"
+     role="status"></p>
+
+  <div class="chat-scroll-shell">
+
+    <div id="chat-scroll"
+         class="chat-scroll">
+
+    <button id="chat-load-older"
+            class="chat-load-older"
+            type="button"
+            th:text="#{messages.chat.loadOlder}"
+            hidden></button>
+
+    <div id="chat-messages"
+         class="chat-messages"></div>
+
+    </div>
+
+    <div id="chat-scroll-thumb"
+         class="chat-scroll-thumb"
+         aria-hidden="true"></div>
+
+  </div>
+
+  <p id="chat-readonly"
+     class="chat-readonly"
+     th:text="#{messages.chat.readonly}"
+     hidden></p>
+
+  <form id="chat-form"
+        class="chat-form">
+
+    <textarea id="chat-input"
+              rows="1"
+              maxlength="2000"
+              th:placeholder="#{messages.chat.placeholder}"
+              th:attr="aria-label=#{messages.chat.placeholder}"
+              disabled></textarea>
+
+    <button id="chat-send"
+            type="submit"
+            class="chat-send"
+            th:attr="aria-label=#{messages.chat.send}"
+            disabled>
+
+      <svg viewBox="0 0 24 24"
+           fill="none"
+           stroke="currentColor"
+           stroke-width="1.8"
+           stroke-linecap="round"
+           stroke-linejoin="round">
+        <path d="m22 2-7 20-4-9-9-4zM22 2 11 13"/>
+      </svg>
+
+    </button>
+
+  </form>
+
+  <script th:inline="javascript">
+    window.chatText = {
+      loading: /*[[#{library.loading}]]*/ '',
+      language: /*[[${#locale.language}]]*/ 'ko'
+    };
+  </script>
+
+  <script th:src="@{/js/api.js}" defer></script>
+  <script th:src="@{/js/conversation.js}" defer></script>
+
+</section>
+
+</html>
