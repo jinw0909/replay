@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ko"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(#{nav.players}, 'players', ~{::section}, '/css/players.css')}">
+
+<section class="connections-page">
+
+  <h1 th:text="#{nav.players}"></h1>
+
+  <p id="players-message"
+     class="connection-message"
+     role="status"
+     aria-live="polite"></p>
+
+  <fieldset id="connection-controls" disabled>
+
+    <div class="players-search-section">
+
+      <form id="players-search-form"
+            class="connection-input-row">
+
+        <input id="players-search-input"
+               type="search"
+               minlength="2"
+               maxlength="50"
+               autocomplete="off"
+               th:placeholder="#{user.search.placeholder}"
+               th:attr="aria-label=#{user.search.placeholder}"
+               required>
+
+        <button type="submit"
+                class="connection-primary-button"
+                th:text="#{user.search.button}">
+        </button>
+
+      </form>
+
+      <div id="players-search-results"
+           class="connection-list"
+           hidden></div>
+
+    </div>
+
+    <div id="players-received-panel"
+         class="connection-panel"
+         hidden>
+
+      <h2 th:text="#{players.received}"></h2>
+
+      <div id="players-received-list"
+           class="connection-list"></div>
+
+    </div>
+
+    <div id="players-sent-panel"
+         class="connection-panel"
+         hidden>
+
+      <details class="invitation-history">
+
+        <summary th:text="#{players.sent}"></summary>
+
+        <div id="players-sent-list"
+             class="connection-list"></div>
+
+      </details>
+
+    </div>
+
+    <div class="connection-panel">
+
+      <h2 th:text="#{players.connected}"></h2>
+
+      <div id="players-connection-list"
+           class="connection-list"></div>
+
+    </div>
+
+  </fieldset>
+
+  <script th:inline="javascript">
+
+    window.playersMessages = {
+      manage: {
+        title: /*[[#{players.manage}]]*/ '',
+        inviteCoach: /*[[#{players.manage.inviteCoach}]]*/ '',
+        coach: /*[[#{players.manage.coach}]]*/ '',
+        student: /*[[#{players.manage.student}]]*/ '',
+        pending: /*[[#{players.manage.pending}]]*/ '',
+        received: /*[[#{players.manage.received}]]*/ '',
+        cancel: /*[[#{players.manage.cancel}]]*/ '',
+        end: /*[[#{players.manage.end}]]*/ '',
+        remove: /*[[#{players.manage.remove}]]*/ '',
+        endConfirm: /*[[#{players.manage.endConfirm}]]*/ '',
+        removeConfirm: /*[[#{players.manage.removeConfirm}]]*/ '',
+        confirm: /*[[#{players.manage.confirm}]]*/ '',
+        back: /*[[#{players.manage.back}]]*/ ''
+      },
+      playerRequest: /*[[#{players.requestType.player}]]*/ '',
+      coachRequest: /*[[#{players.requestType.coach}]]*/ '',
+      coachingAccepted: /*[[#{players.coaching.accepted}]]*/ '',
+      loading: /*[[#{library.loading}]]*/ '',
+      searchEmpty: /*[[#{user.search.empty}]]*/ '',
+      empty: /*[[#{connection.empty}]]*/ '',
+      connect: /*[[#{players.connect}]]*/ '',
+      connected: /*[[#{players.alreadyConnected}]]*/ '',
+      pendingSent: /*[[#{players.pendingSent}]]*/ '',
+      pendingReceived: /*[[#{players.pendingReceived}]]*/ '',
+      accept: /*[[#{connection.accept}]]*/ '',
+      reject: /*[[#{circle.reject}]]*/ '',
+      cancel: /*[[#{profile.cancel}]]*/ '',
+      requestSent: /*[[#{players.requestSent}]]*/ '',
+      accepted: /*[[#{players.accepted}]]*/ '',
+      rejected: /*[[#{players.rejected}]]*/ '',
+      canceled: /*[[#{players.canceled}]]*/ ''
+    };
+
+  </script>
+
+  <script th:src="@{/js/api.js}" defer></script>
+  <script th:src="@{/js/players.js}" defer></script>
+
+</section>
+</html>

@@ -1419,3 +1419,101 @@ a.profile-video-detail-link:focus-visible {
 #profile-representative-video .profile-video-category-tags {
     margin: 0;
 }
+
+/* Public profile relationship */
+
+.profile-relationship {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin: 20px 0 24px;
+}
+
+.profile-relationship[hidden],
+.profile-relationship [hidden] {
+    display: none !important;
+}
+
+.profile-relationship-status {
+    margin: 0;
+    color: var(--primary);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.profile-relationship .profile-primary-button {
+    width: 100%;
+    min-height: 42px;
+}
+
+.profile-relationship .profile-message {
+    width: 100%;
+    margin: 0;
+    color: #f08080;
+}
+
+#profile-player-cancel {
+    margin-left: auto;
+    min-height: 40px;
+}
+
+/* Public profile relationship badge */
+
+.public-profile-page .portfolio-nickname-row {
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.profile-relationship-badge {
+    display: inline-flex;
+    align-items: center;
+
+    padding: 4px 8px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+
+    background: var(--surface);
+    color: var(--muted);
+
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.4;
+    white-space: nowrap;
+}
+
+.profile-relationship-badge.coaching {
+    color: var(--primary);
+    background: color-mix(in srgb, var(--primary) 12%, var(--background));
+    border-color: color-mix(in srgb, var(--primary) 25%, var(--border));
+}
+
+.profile-relationship-badge[hidden] {
+    display: none !important;
+}
+
+.public-profile-page .portfolio-nickname-row > h2 {
+    margin: 0;
+    line-height: 1.2;
+}
+
+.public-profile-page .profile-relationship-badge {
+    padding: 3px 8px;
+    align-self: center;
+}
+
+.profile-message-link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+
+    width: 100%;
+    min-height: 42px;
+}
+
+.profile-message-link svg {
+    width: 18px;
+    height: 18px;
+}

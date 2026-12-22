@@ -583,3 +583,35 @@ span.nav-item.active {
     outline: none;
     border-color: var(--primary);
 }
+
+/* Circle invitation badge */
+
+.players-nav-item,
+.messages-nav-item {
+    position: relative;
+}
+
+.players-nav-badge,
+.messages-nav-badge {
+    position: absolute;
+    top: 4px;
+    right: 8px;
+    min-width: 17px;
+    height: 17px;
+    padding: 0 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    background: #dc4848;
+    color: #fff;
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1;
+    pointer-events: none;
+}
+
+.players-nav-badge[hidden],
+.messages-nav-badge[hidden] {
+    display: none;
+}

@@ -228,7 +228,7 @@ public class UserProfileService {
         if (profile != null
                 && profile.getProfileImageKey() != null) {
 
-            imageUrl = s3Service.presignPlayback(
+            imageUrl = s3Service.presignOptionalImage(
                     profile.getProfileImageKey()
             );
         }

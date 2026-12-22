@@ -107,7 +107,7 @@ public class PublicProfileService {
             return null;
         }
 
-        return s3Service.presignPlayback(
+        return s3Service.presignOptionalImage(
                 profile.getProfileImageKey()
         );
     }
