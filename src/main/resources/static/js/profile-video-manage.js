@@ -470,20 +470,27 @@ function renderReorderIcon(button, path) {
         card.className = 'profile-video-manage-card';
         card.dataset.videoId = String(video.videoId);
 
+        const media = ui.createVideoMediaCard(
+            video,
+            ordering
+                ? ui.createThumbnail(video)
+                : detailThumbnail(video)
+        );
+
+        media.classList.add('profile-video-manage-media');
+
         if (ordering) {
 
-            const info = document.createElement('div');
+            const controls = document.createElement('div');
 
-            info.className = 'profile-video-manage-info';
-            ui.appendCategoryTags(info, video);
-            info.append(ui.createDateWithMemo(video));
+            controls.className = 'profile-video-manage-order';
 
-            card.append(
+            controls.append(
                 createDragHandle(video),
-                ui.createThumbnail(video),
-                info,
                 createOrderActions(video)
             );
+
+            card.append(media, controls);
 
             return card;
         }
@@ -491,9 +498,6 @@ function renderReorderIcon(button, path) {
         const info = document.createElement('div');
 
         info.className = 'profile-video-manage-info';
-
-        ui.appendCategoryTags(info, video);
-        info.append(ui.createDateWithMemo(video));
 
         const actions = document.createElement('div');
 
@@ -615,10 +619,7 @@ function renderReorderIcon(button, path) {
 
         info.append(moveCategory, actions);
 
-        card.append(
-            detailThumbnail(video),
-            info
-        );
+        card.append(media, info);
 
         return card;
     }

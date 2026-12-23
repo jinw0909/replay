@@ -304,3 +304,17 @@
         bottom: 9px;
     }
 }
+
+.calendar-day {
+    align-items: center;
+}
+
+.calendar-day-number {
+    height: 40px;
+}
+
+@media (max-width: 768px) {
+    .calendar-day-number {
+        height: 36px;
+    }
+}

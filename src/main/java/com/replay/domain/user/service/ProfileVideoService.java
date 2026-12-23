@@ -20,6 +20,8 @@ import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.HashSet;
 import java.util.Comparator;
@@ -123,6 +125,107 @@ public class ProfileVideoService {
                         displayOrder
                 )
         );
+    }
+
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public void addVideos(
+            String username,
+            List<Long> videoIds,
+            ProfileVideoCategory category
+    ) {
+
+        if (category == null
+                || videoIds == null
+                || videoIds.isEmpty()
+                || videoIds.size() > MAX_VIDEOS_PER_CATEGORY
+                || videoIds.stream().anyMatch(id -> id == null || id <= 0)
+                || new HashSet<>(videoIds).size() != videoIds.size()) {
+
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    "error.profileVideo.invalidRegistration"
+            );
+        }
+
+        User user = lockUser(username);
+
+        Map<Long, Video> lockedVideos = new HashMap<>();
+
+        for (Long videoId : videoIds.stream().sorted().toList()) {
+
+            Video video = lockOwnedVideo(user, videoId);
+
+            requireReady(video);
+
+            lockedVideos.put(videoId, video);
+        }
+
+        List<Video> additions = new ArrayList<>();
+
+        for (Long videoId : videoIds) {
+
+            ProfileVideo existing = profileVideoRepository
+                    .findByUser_IdAndVideo_Id(user.getId(), videoId)
+                    .orElse(null);
+
+            if (existing != null) {
+
+                if (existing.getCategory() == category) {
+                    continue;
+                }
+
+                throw new ApiException(
+                        HttpStatus.CONFLICT,
+                        "error.profileVideo.alreadyRegistered"
+                );
+            }
+
+            additions.add(lockedVideos.get(videoId));
+        }
+
+        if (additions.isEmpty()) return;
+
+        long categoryCount = profileVideoRepository
+                .countByUser_IdAndCategory(
+                        user.getId(),
+                        category
+                );
+
+        if (categoryCount + additions.size() > MAX_VIDEOS_PER_CATEGORY) {
+
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    "error.profileVideo.limitExceeded"
+            );
+        }
+
+        int displayOrder = profileVideoRepository
+                .findMaxDisplayOrder(
+                        user.getId(),
+                        category
+                ) + 1;
+
+        boolean firstVideo = profileVideoRepository
+                .countByUser_Id(user.getId()) == 0;
+
+        List<ProfileVideo> registrations = new ArrayList<>();
+
+        for (Video video : additions) {
+
+            registrations.add(
+                    new ProfileVideo(
+                            user,
+                            video,
+                            category,
+                            firstVideo,
+                            displayOrder++
+                    )
+            );
+
+            firstVideo = false;
+        }
+
+        profileVideoRepository.saveAll(registrations);
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)

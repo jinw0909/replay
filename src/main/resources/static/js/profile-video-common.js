@@ -151,6 +151,54 @@ window.ProfileVideoUI = (() => {
         return container;
     }
 
+    function enableCategoryDrag(tags) {
+
+        let drag = null;
+
+        tags.addEventListener('pointerdown', event => {
+
+            if (event.pointerType !== 'mouse'
+                || event.button !== 0
+                || !event.isPrimary
+                || tags.scrollWidth <= tags.clientWidth) return;
+
+            drag = {
+                id: event.pointerId,
+                x: event.clientX,
+                left: tags.scrollLeft
+            };
+
+            tags.setPointerCapture(event.pointerId);
+            tags.classList.add('is-dragging');
+
+            event.preventDefault();
+        });
+
+        tags.addEventListener('pointermove', event => {
+
+            if (!drag || event.pointerId !== drag.id) return;
+
+            tags.scrollLeft = drag.left
+                - (event.clientX - drag.x);
+        });
+
+        function stop(event) {
+
+            if (!drag || event.pointerId !== drag.id) return;
+
+            drag = null;
+            tags.classList.remove('is-dragging');
+
+            if (tags.hasPointerCapture(event.pointerId)) {
+                tags.releasePointerCapture(event.pointerId);
+            }
+        }
+
+        tags.addEventListener('pointerup', stop);
+        tags.addEventListener('pointercancel', stop);
+        tags.addEventListener('lostpointercapture', stop);
+    }
+
     function appendCategoryTags(container, video) {
 
         const items = video.categories || [];
@@ -170,6 +218,10 @@ window.ProfileVideoUI = (() => {
             tag.title = category.name;
 
             tags.append(tag);
+        }
+
+        if (container.classList.contains('profile-picker-category-slot')) {
+            enableCategoryDrag(tags);
         }
 
         container.append(tags);
@@ -228,6 +280,84 @@ window.ProfileVideoUI = (() => {
         return button;
     }
 
+
+    function createVideoMediaCard(
+        video,
+        thumbnail = createThumbnail(video)
+    ) {
+
+        const card = document.createElement('div');
+
+        card.className =
+            'profile-video-card profile-video-media-card';
+
+        const tags = document.createElement('div');
+
+        tags.className = 'profile-picker-category-slot';
+
+        appendCategoryTags(tags, video);
+
+        card.append(
+            createDateWithMemo(video),
+            thumbnail,
+            tags
+        );
+
+        return card;
+    }
+
+    function createPickerCard(video, options) {
+
+        const thumbnail = createThumbnail(video);
+
+        const choice = document.createElement('button');
+
+        choice.type = 'button';
+        choice.className = 'video-picker-choice';
+        choice.dataset.videoId = String(video.id);
+
+        choice.setAttribute(
+            'aria-label',
+            options.label + ' ' + (
+                video.capturedAt || video.createdAt || ''
+            ).slice(0, 10)
+        );
+
+        choice.setAttribute('aria-pressed', 'false');
+
+        const check = document.createElement('span');
+
+        check.className = 'video-picker-check';
+        check.textContent = '✓';
+        check.setAttribute('aria-hidden', 'true');
+
+        const status = document.createElement('span');
+        status.className = 'video-picker-status';
+        status.hidden = true;
+
+        choice.append(check, status);
+
+        choice.onclick = options.onSelect;
+
+        thumbnail.append(choice);
+
+        if (options.preview) {
+
+            const preview = options.preview;
+
+            preview.className = 'video-picker-preview';
+            preview.textContent = '▶';
+
+            thumbnail.append(preview);
+        }
+
+        const card = createVideoMediaCard(video, thumbnail);
+
+        card.classList.add('video-picker-card');
+
+        return card;
+    }
+
     function emptyState(label) {
 
         const element = document.createElement('div');
@@ -246,6 +376,8 @@ window.ProfileVideoUI = (() => {
         categoryFromUrl,
         categoryUrl,
         createThumbnail,
+        createPickerCard,
+        createVideoMediaCard,
         createDate,
         createDateWithMemo,
         appendCategoryTags,

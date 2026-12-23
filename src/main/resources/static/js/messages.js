@@ -103,7 +103,9 @@
         const preview = element(
             'span',
             'conversation-preview',
-            item.lastMessage?.content || ''
+            item.lastMessage?.type === 'VIDEO'
+                ? text.video
+                : item.lastMessage?.content || ''
         );
 
         const time = element(
@@ -169,7 +171,8 @@
             item.player.nickname,
             item.player.username,
             imageKey(item.player.profileImageUrl),
-            item.lastMessage,
+            item.lastMessage?.type,
+            item.lastMessage?.content,
             item.lastMessageAt,
             formatTime(item.lastMessageAt),
             item.unreadCount
