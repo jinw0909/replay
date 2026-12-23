@@ -24,8 +24,7 @@
     </a>
 
     <div id="chat-avatar"
-         class="conversation-avatar"
-         hidden></div>
+         class="conversation-avatar"></div>
 
     <h1 id="chat-name"></h1>
 
@@ -65,6 +64,23 @@
   <form id="chat-form"
         class="chat-form">
 
+    <button id="chat-attach"
+            type="button"
+            class="chat-attach"
+            th:attr="aria-label=#{profile.video.select}"
+            disabled>
+
+      <svg viewBox="0 0 24 24"
+           fill="none"
+           stroke="currentColor"
+           stroke-width="1.8"
+           stroke-linecap="round"
+           aria-hidden="true">
+        <path d="M12 5v14M5 12h14"/>
+      </svg>
+
+    </button>
+
     <textarea id="chat-input"
               rows="1"
               maxlength="2000"
@@ -94,6 +110,9 @@
   <script th:inline="javascript">
     window.chatText = {
       loading: /*[[#{library.loading}]]*/ '',
+      videoPlay: /*[[#{messages.attachment.play}]]*/ '',
+      videoDetail: /*[[#{messages.attachment.details}]]*/ '',
+      videoUnavailable: /*[[#{messages.attachment.unavailable}]]*/ '',
       language: /*[[${#locale.language}]]*/ 'ko'
     };
   </script>

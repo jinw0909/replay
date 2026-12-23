@@ -95,6 +95,21 @@
           hidden>
   </button>
 
+  <p id="profile-video-submit-message"
+     class="profile-message profile-video-submit-message"
+     role="status"></p>
+
+  <div class="message-picker-actions">
+
+    <button id="profile-video-picker-submit"
+            class="profile-primary-button"
+            type="button"
+            th:text="#{profile.video.add}"
+            disabled>
+    </button>
+
+  </div>
+
   <script th:inline="javascript">
     window.profileVideoCategoryLabels = {
       MATCH_PLAY: /*[[#{profile.video.category.MATCH_PLAY}]]*/ '',

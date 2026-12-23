@@ -21,6 +21,7 @@
 
 html {
     scrollbar-gutter: stable;
+    overscroll-behavior-x: none;
 }
 
 body {
@@ -614,4 +615,17 @@ span.nav-item.active {
 .players-nav-badge[hidden],
 .messages-nav-badge[hidden] {
     display: none;
+}
+
+/* Interactive row spacing */
+:root {
+    --interactive-row-padding: 16px;
+}
+@media (min-width: 769px) {
+    .players-nav-badge,
+    .messages-nav-badge {
+        top: 50%;
+        right: 16px;
+        transform: translateY(-50%);
+    }
 }

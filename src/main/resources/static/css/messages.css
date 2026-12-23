@@ -548,3 +548,253 @@
 .conversation-row.unread .conversation-preview {
     color: var(--text);
 }
+
+
+/* Conversation list loading */
+
+.conversation-loading-row:hover {
+    background: transparent;
+}
+
+.conversation-loading-name,
+.conversation-loading-preview {
+    background: var(--surface);
+    border-radius: 4px;
+}
+
+.conversation-loading-name {
+    width: 110px;
+    height: 16px;
+}
+
+.conversation-loading-preview {
+    width: 160px;
+    max-width: 100%;
+    height: 13px;
+}
+
+
+/* Stable conversation header */
+
+.chat-header {
+    flex-shrink: 0;
+}
+
+.chat-header h1 {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.chat-form {
+    flex-shrink: 0;
+}
+
+
+/* Desktop drag scrolling */
+
+.chat-scroll.is-mouse-dragging {
+    cursor: grabbing;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .conversation-row {
+        padding-inline: var(--interactive-row-padding);
+    }
+}
+
+
+/* Video messages */
+
+.chat-message .chat-bubble.chat-video-card {
+    position: relative;
+    display: block;
+    width: 280px;
+    max-width: 80%;
+    aspect-ratio: 16 / 9;
+
+    padding: 0;
+    overflow: hidden;
+
+    background: #0b0d0b;
+    border: 0;
+    border-radius: 12px;
+
+    color: white;
+    text-decoration: none;
+}
+
+.chat-video-card img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.chat-video-play {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+
+    display: grid;
+    place-items: center;
+
+    width: 44px;
+    height: 44px;
+
+    border-radius: 50%;
+    background: #000a;
+    color: white;
+    font-size: 18px;
+}
+
+.chat-video-duration {
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    padding: 3px 6px;
+
+    background: #000b;
+    color: white;
+    border-radius: 4px;
+    font-size: 12px;
+}
+
+.chat-video-unavailable {
+    font-size: 13px;
+}
+
+.message-video-page {
+    max-width: 960px;
+    margin: 0 auto;
+}
+
+#message-video-player {
+    display: block;
+    width: min(
+        100%,
+        calc(var(--message-video-ratio, 1.7777778) * min(65dvh, 600px))
+    );
+
+    height: auto;
+    aspect-ratio: var(--message-video-ratio, 1.7777778);
+    max-height: min(65dvh, 600px);
+
+    margin: 12px auto;
+
+    background: #0b0d0b;
+    border-radius: 12px;
+    object-fit: contain;
+}
+
+
+.app-content:has(.message-video-page) {
+    padding-top: 0;
+}
+
+
+/* Inline video playback */
+
+.chat-video-poster,
+.chat-inline-player {
+    position: absolute;
+    inset: 0;
+
+    display: block;
+    width: 100%;
+    height: 100%;
+
+    padding: 0;
+    border: 0;
+    background: #0b0d0b;
+    color: white;
+}
+
+.chat-inline-player {
+    object-fit: contain;
+}
+
+.chat-video-poster:disabled {
+    opacity: 1;
+    cursor: wait;
+}
+
+.chat-video-detail-link {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 3;
+
+    padding: 6px 9px;
+
+    background: #000b;
+    color: white;
+    border-radius: 6px;
+
+    font-size: 12px;
+    text-decoration: none;
+}
+
+.chat-video-status {
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    bottom: 36px;
+
+    padding: 6px;
+    border-radius: 6px;
+
+    background: #000b;
+    color: white;
+    font-size: 12px;
+    text-align: center;
+    pointer-events: none;
+}
+
+
+/* Restore chat position without intermediate layout changes */
+
+.chat-page.is-restoring-chat .chat-scroll,
+.chat-page.is-restoring-chat .chat-scroll-thumb {
+    visibility: hidden;
+}
+
+
+/* Chat attachment button */
+
+.chat-attach {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+    color: var(--muted);
+}
+
+.chat-attach svg {
+    width: 24px;
+    height: 24px;
+}
+
+@media (hover: hover) {
+
+    .chat-attach:not(:disabled):hover {
+        background: var(--surface-hover);
+        color: var(--text);
+    }
+}
+
+.chat-attach:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}

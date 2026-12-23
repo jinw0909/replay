@@ -28,7 +28,7 @@
 
     <h2 th:text="#{auth.login}"></h2>
 
-    <form th:action="@{/login}" method="post">
+    <form id="login-form" th:action="@{/login}" method="post">
 
       <div th:if="${param.error}"
            class="message error"
@@ -100,17 +100,6 @@
                required>
       </div>
 
-      <label class="remember-me">
-
-        <input id="remember-me"
-               type="checkbox"
-               name="remember-me"
-               value="true">
-
-        <span th:text="#{auth.rememberMe}"></span>
-
-      </label>
-
       <button type="submit"
               th:text="#{auth.login}">
       </button>
@@ -137,6 +126,18 @@
 
       </button>
     </div>
+    <label class="remember-me">
+
+      <input id="remember-me"
+             type="checkbox"
+             name="remember-me"
+             form="login-form"
+             value="true">
+
+      <span th:text="#{auth.rememberMe}"></span>
+
+    </label>
+
     <div class="auth-switch">
 
       <span th:text="#{auth.register.noAccount}"></span>

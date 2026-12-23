@@ -12,7 +12,21 @@
      role="status"></p>
 
   <div id="conversation-list"
-       class="conversation-list">
+       class="conversation-list"
+       aria-busy="true">
+
+    <div class="conversation-row conversation-loading-row"
+         aria-hidden="true">
+
+      <div class="conversation-avatar"></div>
+
+      <div class="conversation-identity">
+        <div class="conversation-loading-name"></div>
+        <div class="conversation-loading-preview"></div>
+      </div>
+
+    </div>
+
   </div>
 
   <div id="conversation-empty"
@@ -40,6 +54,7 @@
   <script th:inline="javascript">
     window.messageListText = {
       loading: /*[[#{library.loading}]]*/ '',
+      video: /*[[#{messages.attachment.video}]]*/ '',
       language: /*[[${#locale.language}]]*/ 'ko'
     };
   </script>

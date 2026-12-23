@@ -6,6 +6,7 @@
     const empty = document.getElementById('conversation-empty');
 
     let loading = false;
+    let renderedRows = new Map();
 
     function element(tag, className = '', content = '') {
 
@@ -102,7 +103,9 @@
         const preview = element(
             'span',
             'conversation-preview',
-            item.lastMessage?.content || ''
+            item.lastMessage?.type === 'VIDEO'
+                ? text.video
+                : item.lastMessage?.content || ''
         );
 
         const time = element(
@@ -144,26 +147,91 @@
         return link;
     }
 
+    function imageKey(value) {
+
+        if (!value) return '';
+
+        try {
+            const url = new URL(value, location.origin);
+
+            if (url.searchParams.has('X-Amz-Signature')) {
+                return url.origin + url.pathname;
+            }
+
+            return url.href;
+
+        } catch {
+            return value;
+        }
+    }
+
+    function rowSignature(item) {
+
+        return JSON.stringify([
+            item.player.nickname,
+            item.player.username,
+            imageKey(item.player.profileImageUrl),
+            item.lastMessage?.type,
+            item.lastMessage?.content,
+            item.lastMessageAt,
+            formatTime(item.lastMessageAt),
+            item.unreadCount
+        ]);
+    }
+
     function render(conversations) {
 
-        list.replaceChildren();
+        list.querySelector('.conversation-loading-row')?.remove();
 
-        conversations.forEach(item => {
-            list.append(createConversation(item));
+        const nextRows = new Map();
+
+        conversations.forEach((item, index) => {
+
+            const key = String(item.connectionId);
+            const signature = rowSignature(item);
+            const previous = renderedRows.get(key);
+
+            let row;
+
+            if (previous?.signature === signature) {
+
+                row = previous.node;
+
+            } else {
+
+                row = createConversation(item);
+                previous?.node.remove();
+            }
+
+            const current = list.children[index];
+
+            if (current !== row) {
+                list.insertBefore(row, current || null);
+            }
+
+            nextRows.set(key, {
+                node: row,
+                signature
+            });
         });
+
+        renderedRows.forEach((item, key) => {
+
+            if (!nextRows.has(key)) {
+                item.node.remove();
+            }
+        });
+
+        renderedRows = nextRows;
 
         empty.hidden = conversations.length !== 0;
     }
 
-    async function refresh(initial = false) {
+    async function refresh() {
 
         if (loading) return;
 
         loading = true;
-
-        if (initial) {
-            status.textContent = text.loading;
-        }
 
         try {
 
@@ -179,6 +247,9 @@
             status.textContent = error.message;
 
         } finally {
+
+            list.querySelector('.conversation-loading-row')?.remove();
+            list.setAttribute('aria-busy', 'false');
 
             loading = false;
         }
@@ -202,6 +273,6 @@
         refresh();
     });
 
-    refresh(true);
+    refresh();
 
 })();
