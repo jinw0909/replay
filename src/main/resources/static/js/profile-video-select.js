@@ -45,6 +45,10 @@
         byId('profile-video-limit-message');
 
     const registeredIds = new Map();
+    let selectedIds = new Set();
+
+    const submitButton = byId('profile-video-picker-submit');
+    const submitMessage = byId('profile-video-submit-message');
 
     function registeredCount() {
 
@@ -81,6 +85,7 @@
                 profileCategory: targetCategory,
                 categoryFilter: category.value,
                 favorite: favorite.checked,
+                selectedIds: [...selectedIds],
                 loadedPages: Math.max(page, 1),
                 scrollY: navigation.scrollPosition(list)
             }),
@@ -91,12 +96,26 @@
     let page = 0;
     let loading = false;
     let busy = false;
-    let registeringVideoId = null;
     let initialized = false;
+
+    function remainingCapacity() {
+
+        return Math.max(
+            0,
+            MAX_VIDEOS_PER_CATEGORY - registeredCount()
+        );
+    }
 
     function updateUI() {
 
-        const disabled = !initialized || loading || busy || restoring;
+        const disabled =
+            !initialized || loading || busy || restoring;
+
+        selectedIds = new Set(
+            [...selectedIds]
+                .filter(key => !registeredIds.has(key))
+                .slice(0, remainingCapacity())
+        );
 
         count.textContent = initialized
             ? `${registeredCount()} / ${MAX_VIDEOS_PER_CATEGORY}`
@@ -108,106 +127,119 @@
         favorite.disabled = disabled;
         loadMore.disabled = disabled;
 
-        list.querySelectorAll('button[data-video-id]')
+        submitButton.disabled =
+            disabled || selectedIds.size === 0;
+
+        submitButton.textContent = selectedIds.size
+            ? `${text.add} (${selectedIds.size})`
+            : text.add;
+
+        list.querySelectorAll('.video-picker-choice')
             .forEach(button => {
 
+                const key = button.dataset.videoId;
+                const registered = registeredIds.has(key);
+                const selected = selectedIds.has(key);
+
                 button.disabled =
-                    !initialized
-                    || loading
-                    || busy
-                    || restoring
-                    || isFull()
-                    || registeredIds.has(button.dataset.videoId)
-                    || registeringVideoId === button.dataset.videoId;
+                    disabled
+                    || registered
+                    || (!selected
+                        && selectedIds.size >= remainingCapacity());
 
                 button.setAttribute(
-                    'aria-disabled',
-                    String(button.disabled || busy)
+                    'aria-pressed',
+                    String(selected)
                 );
+
+                button.classList.toggle(
+                    'is-registered',
+                    registered
+                );
+
+                const status = button.querySelector(
+                    '.video-picker-status'
+                );
+
+                status.hidden = !registered;
+
+                status.textContent = registered
+                    ? registeredLabel(key)
+                    : '';
             });
     }
 
-    async function registerVideo(videoId, button) {
+    function toggleSelection(key) {
 
-        const key = String(videoId);
-
-        if (busy || loading || restoring || !initialized
-            || isFull()
+        if (!initialized || loading || busy || restoring
             || registeredIds.has(key)) return;
 
-        busy = true;
-        registeringVideoId = key;
+        if (selectedIds.has(key)) {
 
-        button.setAttribute('aria-busy', 'true');
+            selectedIds.delete(key);
+
+        } else {
+
+            if (selectedIds.size >= remainingCapacity()) return;
+
+            selectedIds.add(key);
+        }
+
+        submitMessage.textContent = '';
+
+        updateUI();
+    }
+
+    async function registerSelected() {
+
+        if (!initialized || busy || loading || restoring
+            || !selectedIds.size) return;
+
+        busy = true;
+
+        submitMessage.textContent = '';
 
         updateUI();
 
         try {
 
-            await api(
-                `${baseUrl}/${videoId}`,
-                {
-                    method: 'PUT',
-                    body: JSON.stringify({
-                        category: targetCategory
-                    })
-                }
+            await api(`${baseUrl}/batch`, {
+                method: 'PUT',
+                body: JSON.stringify({
+                    category: targetCategory,
+                    videoIds: [...selectedIds].map(Number)
+                })
+            });
+
+            selectedIds.clear();
+
+            window.location.replace(
+                ui.categoryUrl('/profile/videos', targetCategory)
             );
-
-            registeredIds.set(key, targetCategory);
-
-            button.textContent = registeredLabel(key);
-
-            message.textContent = '';
 
         } catch (error) {
 
-            message.textContent = error.message;
+            submitMessage.textContent = error.message;
 
         } finally {
 
             busy = false;
-            registeringVideoId = null;
-
-            button.removeAttribute('aria-busy');
-
             updateUI();
         }
     }
 
     function createCard(video) {
 
-        const card = document.createElement('div');
+        return ui.createPickerCard(video, {
 
-        card.className = 'profile-video-card';
+            label: text.add,
 
-        const key = String(video.id);
+            preview: detailThumbnail(video),
 
-        const exists = registeredIds.has(key);
-
-        const button = ui.createButton(
-            registeredLabel(key),
-            () => registerVideo(video.id, button)
-        );
-
-        button.dataset.videoId = key;
-        button.disabled = exists || isFull();
-
-        const categorySlot = document.createElement('div');
-
-        categorySlot.className = 'profile-picker-category-slot';
-
-        ui.appendCategoryTags(categorySlot, video);
-
-
-        card.append(
-            categorySlot,
-            ui.createDateWithMemo(video),
-            detailThumbnail(video),
-            button
-        );
-
-        return card;
+            onSelect: () => toggleSelection(
+                String(video.id)
+            )
+        });
     }
 
     async function loadCategories() {
@@ -291,8 +323,18 @@
         }
     }
 
-    category.onchange = () => loadVideos(true);
-    favorite.onchange = () => loadVideos(true);
+    function changeFilter() {
+
+        selectedIds.clear();
+        submitMessage.textContent = '';
+
+        loadVideos(true);
+    }
+
+    category.onchange = changeFilter;
+    favorite.onchange = changeFilter;
+
+    submitButton.onclick = registerSelected;
     loadMore.onclick = () => loadVideos();
 
     async function restorePicker(saved) {
@@ -307,6 +349,8 @@
         ) ? filter : '';
 
         favorite.checked = saved.favorite === true;
+
+        selectedIds = new Set(saved.selectedIds || []);
 
         updateUI();
 
@@ -327,6 +371,16 @@
             }
 
             if (page > 0) {
+
+                const visibleIds = new Set(
+                    [...list.querySelectorAll('.video-picker-choice')]
+                        .map(button => button.dataset.videoId)
+                );
+
+                selectedIds = new Set(
+                    [...selectedIds].filter(key => visibleIds.has(key))
+                );
+
                 navigation.clearReturn();
                 navigation.restoreScroll(list, saved);
             }
@@ -395,12 +449,7 @@
                 registeredIds.set(String(video.videoId), video.category);
             }
 
-            list.querySelectorAll('button[data-video-id]')
-                .forEach(button => {
-
-                    button.textContent =
-                        registeredLabel(button.dataset.videoId);
-                });
+            updateUI();
 
         } catch (error) {
 

@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ko"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(#{profile.video.select}, 'messages', ~{::section}, '/css/profile.css')}">
+
+<section class="profile-page message-video-picker-page"
+         th:attr="data-connection-id=${connectionId}">
+
+  <div class="profile-subpage-heading">
+
+    <a id="message-picker-back"
+       th:href="@{/messages/connections/{id}(id=${connectionId})}"
+       class="public-profile-back"
+       th:attr="aria-label=#{nav.messages}">
+
+      <svg viewBox="0 0 24 24"
+           fill="none"
+           stroke="currentColor"
+           stroke-width="1.7"
+           stroke-linecap="round"
+           stroke-linejoin="round"
+           aria-hidden="true">
+        <path d="m12 19-7-7 7-7M5 12h14"/>
+      </svg>
+
+    </a>
+
+    <h1 th:text="#{profile.video.select}"></h1>
+
+  </div>
+
+  <p id="message-picker-recipient"
+     class="profile-message"></p>
+
+  <div class="profile-video-filters">
+
+    <select id="message-picker-category"
+            class="category-dropdown"
+            th:attr="aria-label=#{library.category.filter}"
+            disabled>
+
+      <option value="" th:text="#{profile.video.all}"></option>
+      <option value="UNSORTED" th:text="#{profile.video.unsorted}"></option>
+
+    </select>
+
+    <label>
+      <input id="message-picker-favorite"
+             type="checkbox"
+             disabled>
+      <span th:text="#{profile.video.favorite}"></span>
+    </label>
+
+  </div>
+
+  <p id="message-picker-status"
+     class="profile-message"
+     role="status"></p>
+
+  <div id="message-picker-list"
+       class="profile-video-grid"></div>
+
+  <button id="message-picker-more"
+          class="profile-secondary-button profile-video-load-more"
+          type="button"
+          th:text="#{profile.video.loadMore}"
+          hidden></button>
+
+  <div class="message-picker-actions">
+
+    <button id="message-picker-send"
+            class="profile-primary-button"
+            type="button"
+            th:text="#{messages.picker.send}"
+            disabled></button>
+
+  </div>
+
+  <script th:inline="javascript">
+
+    window.messagePickerText = {
+      select: /*[[#{profile.video.select}]]*/ '',
+      recipient: /*[[#{messages.picker.recipient}]]*/ '',
+      empty: /*[[#{messages.picker.empty}]]*/ '',
+      readonly: /*[[#{messages.chat.readonly}]]*/ ''
+    };
+
+  </script>
+
+  <script th:src="@{/js/api.js}" defer></script>
+  <script th:src="@{/js/profile-video-common.js}" defer></script>
+  <script th:src="@{/js/message-video-select.js}" defer></script>
+
+</section>
+</html>

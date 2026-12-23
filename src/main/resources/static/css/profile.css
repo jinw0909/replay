@@ -873,7 +873,7 @@
 
 .profile-video-manage-card {
     display: grid;
-    grid-template-columns: 140px minmax(0, 1fr);
+    grid-template-columns: minmax(0, min(42%, 240px)) minmax(0, 1fr);
     align-items: center;
     gap: 16px;
 
@@ -881,17 +881,13 @@
     border-bottom: 1px solid var(--border);
 }
 
-.profile-video-manage-card .profile-video-thumbnail {
-    aspect-ratio: 4 / 3;
-}
+
 
 .profile-video-manage-info {
     min-width: 0;
 }
 
-.profile-video-manage-info .profile-video-date {
-    margin: 0 0 12px;
-}
+
 
 .profile-video-select-page .profile-video-filters {
     margin-top: 24px;
@@ -925,7 +921,7 @@
     }
 
     .profile-video-manage-card {
-        grid-template-columns: 108px minmax(0, 1fr);
+        grid-template-columns: minmax(0, 42%) minmax(0, 1fr);
         gap: 12px;
     }
 }
@@ -945,12 +941,7 @@
     font-size: 13px;
 }
 
-.profile-video-manage-list.ordering
-.profile-video-manage-card {
-    grid-template-columns:
-        28px 120px minmax(0, 1fr) auto;
-    gap: 12px;
-}
+
 
 .profile-order-handle {
     display: flex;
@@ -995,12 +986,7 @@
 
 @media (max-width: 768px) {
 
-    .profile-video-manage-list.ordering
-    .profile-video-manage-card {
-        grid-template-columns:
-            24px 84px minmax(0, 1fr) auto;
-        gap: 8px;
-    }
+
 
     .profile-order-controls button {
         padding: 7px 10px;
@@ -1012,10 +998,7 @@
         min-height: 36px;
     }
 
-    .profile-video-manage-list.ordering
-    .profile-video-date {
-        font-size: 11px;
-    }
+
 }
 
 #profile-order-edit {
@@ -1170,9 +1153,7 @@
     min-width: 0;
 }
 
-#profile-video-picker-list .profile-video-card > button {
-    margin-top: auto;
-}
+
 
 
 
@@ -1210,21 +1191,9 @@
 
 /* Memo alignment in profile video management */
 
-#profile-video-list .profile-video-manage-info .profile-video-date-row {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    justify-content: flex-start;
-    flex-wrap: nowrap;
-    gap: 6px;
-}
 
-#profile-video-list .profile-video-date-row .profile-video-date {
-    flex: 0 1 auto;
-    width: auto;
-    margin: 0;
-    white-space: nowrap;
-}
+
+
 
 /* Compact memo icon hover */
 
@@ -1329,23 +1298,14 @@
     row-gap: 24px;
 }
 
-#profile-video-picker-list .profile-video-card > button[data-video-id] {
-    margin-top: 0;
-}
+
 
 .profile-picker-category-slot {
     min-height: 26px;
     min-width: 0;
 }
 
-@supports (grid-template-rows: subgrid) {
-    #profile-video-picker-list .profile-video-card {
-        display: grid;
-        grid-row: span 4;
-        grid-template-rows: subgrid;
-        row-gap: 8px;
-    }
-}
+
 
 
 #profile-video-picker-list .profile-video-date {
@@ -1516,4 +1476,288 @@ a.profile-video-detail-link:focus-visible {
 .profile-message-link svg {
     width: 18px;
     height: 18px;
+}
+
+
+/* Message video picker */
+
+.video-picker-choice {
+    position: absolute;
+    inset: 0;
+
+    width: 100%;
+    height: 100%;
+
+    padding: 0;
+    border: 0;
+    border-radius: inherit;
+
+    background: transparent;
+    cursor: pointer;
+}
+
+.video-picker-check {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+
+    display: grid;
+    place-items: center;
+
+    width: 24px;
+    height: 24px;
+
+    border: 1px solid #ffffffaa;
+    border-radius: 50%;
+
+    background: #0008;
+    color: transparent;
+}
+
+.video-picker-choice[aria-pressed="true"] {
+    box-shadow: inset 0 0 0 2px var(--primary);
+}
+
+.video-picker-choice[aria-pressed="true"] .video-picker-check {
+    border-color: var(--primary);
+    background: var(--primary);
+    color: var(--background);
+}
+
+.message-picker-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 24px;
+    padding: 16px 0;
+    border-top: 1px solid var(--border);
+}
+
+.message-picker-actions button {
+    min-width: 120px;
+}
+
+@media (max-width: 768px) {
+    .message-picker-actions button {
+        width: 100%;
+    }
+}
+
+
+/* Single-line category tags in video pickers */
+
+.profile-picker-category-slot {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    height: 26px;
+    overflow: hidden;
+}
+
+.profile-picker-category-slot .profile-video-category-tags {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+
+    overflow-x: auto;
+    overflow-y: hidden;
+
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+}
+
+.profile-picker-category-slot .profile-video-category-tags::-webkit-scrollbar {
+    display: none;
+}
+
+.profile-picker-category-slot .profile-video-category-tag {
+    flex: 0 0 auto;
+    max-width: none;
+    white-space: nowrap;
+    overflow-wrap: normal;
+}
+
+.profile-picker-category-slot .is-dragging {
+    cursor: grabbing;
+    user-select: none;
+}
+
+.message-video-picker-page .profile-video-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+
+/* Shared video picker cards */
+
+#profile-video-picker-list .video-picker-card,
+#message-picker-list .video-picker-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+.video-picker-card .profile-video-date-row {
+    min-height: 24px;
+    margin: 0;
+    padding: 0;
+}
+
+.video-picker-card .profile-video-date {
+    margin: 0;
+}
+
+.video-picker-card .video-memo-button {
+    flex: 0 0 24px;
+    width: 24px;
+    height: 24px;
+    min-width: 24px;
+    min-height: 24px;
+}
+
+.video-picker-choice:focus-visible,
+.video-picker-preview:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: -2px;
+}
+
+.profile-video-select-page .video-picker-choice:disabled {
+    opacity: 1;
+}
+
+.video-picker-choice:disabled:not(.is-registered)
+.video-picker-check {
+    opacity: 0.45;
+}
+
+.video-picker-choice.is-registered {
+    background: rgba(0, 0, 0, 0.55);
+    cursor: default;
+}
+
+.video-picker-choice.is-registered .video-picker-check {
+    display: none;
+}
+
+.video-picker-status {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: 8px;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 600;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.video-picker-status[hidden] {
+    display: none;
+}
+
+.video-picker-preview {
+    position: absolute;
+    z-index: 2;
+    top: 8px;
+    right: 8px;
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.65);
+    color: #fff;
+    font-size: 12px;
+    text-decoration: none;
+}
+
+.profile-video-submit-message:empty {
+    display: none;
+}
+
+
+/* Shared video media card */
+
+.profile-video-media-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+.profile-video-media-card .profile-video-date-row {
+    min-height: 24px;
+    margin: 0;
+    padding: 0;
+}
+
+.profile-video-media-card .profile-video-date {
+    margin: 0;
+}
+
+/* Profile video management */
+
+.profile-video-manage-media .profile-video-thumbnail {
+    aspect-ratio: 16 / 9;
+}
+
+.profile-video-manage-info {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+}
+
+.profile-video-manage-info .profile-video-move-category {
+    width: 100%;
+    min-width: 0;
+}
+
+.profile-video-manage-info .profile-video-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    margin: 0;
+}
+
+.profile-video-manage-info .profile-video-actions button {
+    max-width: 100%;
+    text-align: left;
+}
+
+.profile-video-manage-info .profile-video-actions svg {
+    flex-shrink: 0;
+}
+
+/* Identical media layout in ordering mode */
+
+.profile-video-manage-order {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 16px;
+    min-width: 0;
+}
+
+.profile-video-manage-order .profile-order-handle {
+    width: 44px;
+    min-height: 44px;
+    flex-shrink: 0;
+    touch-action: none;
+}
+
+@media (max-width: 768px) {
+
+    .profile-video-manage-info {
+        gap: 8px;
+    }
+
+    .profile-video-manage-info .profile-video-actions {
+        gap: 4px 8px;
+    }
 }
