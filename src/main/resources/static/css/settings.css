@@ -194,3 +194,10 @@
     outline: 2px solid var(--primary);
     outline-offset: 2px;
 }
+
+@media (hover: hover) and (pointer: fine) {
+    .settings-page .profile-account-link,
+    .settings-page .settings-option {
+        padding-inline: var(--interactive-row-padding);
+    }
+}

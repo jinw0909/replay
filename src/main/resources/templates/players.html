@@ -12,7 +12,7 @@
      role="status"
      aria-live="polite"></p>
 
-  <fieldset id="connection-controls" disabled>
+  <fieldset id="connection-controls" aria-busy="true" disabled>
 
     <div class="players-search-section">
 
@@ -72,7 +72,21 @@
       <h2 th:text="#{players.connected}"></h2>
 
       <div id="players-connection-list"
-           class="connection-list"></div>
+           class="connection-list">
+
+        <div class="connection-person player-loading-row"
+             aria-hidden="true">
+
+          <div class="connection-avatar"></div>
+
+          <div class="connection-identity">
+            <div class="player-loading-name"></div>
+            <div class="player-loading-username"></div>
+          </div>
+
+        </div>
+
+      </div>
 
     </div>
 
