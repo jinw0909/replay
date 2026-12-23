@@ -615,3 +615,8 @@ span.nav-item.active {
 .messages-nav-badge[hidden] {
     display: none;
 }
+
+/* Interactive row spacing */
+:root {
+    --interactive-row-padding: 16px;
+}

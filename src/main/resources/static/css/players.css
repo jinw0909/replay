@@ -132,3 +132,41 @@
     line-height: 1.6;
     white-space: normal;
 }
+
+
+/* Initial player loading state */
+
+#connection-controls[aria-busy="true"]
+.connection-input-row button:disabled {
+    opacity: 1;
+}
+
+#players-connection-list {
+    min-height: 48px;
+}
+
+.player-loading-row .connection-avatar {
+    background: var(--surface);
+}
+
+.player-loading-name,
+.player-loading-username {
+    background: var(--surface);
+    border-radius: 4px;
+}
+
+.player-loading-name {
+    width: 110px;
+    height: 16px;
+}
+
+.player-loading-username {
+    width: 76px;
+    height: 13px;
+}
+
+@media (max-width: 768px) {
+    #players-connection-list {
+        min-height: 40px;
+    }
+}

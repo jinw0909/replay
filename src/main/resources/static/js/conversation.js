@@ -139,7 +139,7 @@
 
         const avatar = $('chat-avatar');
 
-        if (!avatar.hidden) return;
+        if (avatar.dataset.rendered === 'true') return;
 
         const placeholder = element(
             'span',
@@ -148,7 +148,7 @@
         );
 
         avatar.append(placeholder);
-        avatar.hidden = false;
+        avatar.dataset.rendered = 'true';
 
         if (player.profileImageUrl) {
 
@@ -169,20 +169,22 @@
         }
     }
 
-    function renderMessages() {
+    function renderMessages(start = 0) {
 
-        container.replaceChildren();
+        const fragment = document.createDocumentFragment();
 
-        let previousDay = null;
+        let previousDay = start > 0
+            ? new Date(messages[start - 1].createdAt).toDateString()
+            : null;
 
-        messages.forEach(message => {
+        messages.slice(start).forEach(message => {
 
             const date = new Date(message.createdAt);
             const day = date.toDateString();
 
             if (day !== previousDay) {
 
-                container.append(element(
+                fragment.append(element(
                     'div',
                     'chat-date',
                     date.toLocaleDateString(text.language, {
@@ -220,8 +222,14 @@
             time.dateTime = message.createdAt;
 
             row.append(bubble, time);
-            container.append(row);
+            fragment.append(row);
         });
+
+        if (start === 0) {
+            container.replaceChildren(fragment);
+        } else {
+            container.append(fragment);
+        }
 
         updateControls();
     }
@@ -244,6 +252,8 @@
             message => knownIds.has(message.messageId)
         );
 
+        let renderFrom = 0;
+
         if (!messages.length || !overlap) {
 
             messages = result.messages;
@@ -256,6 +266,12 @@
                 message => !knownIds.has(message.messageId)
             );
 
+            const lastId = messages.at(-1).messageId;
+
+            if (newMessages.every(message => message.messageId > lastId)) {
+                renderFrom = messages.length;
+            }
+
             messages.push(...newMessages);
 
             messages.sort(
@@ -263,7 +279,7 @@
             );
         }
 
-        renderMessages();
+        renderMessages(renderFrom);
 
         if (forceBottom || nearBottom || !overlap) {
             scrollToBottom();
@@ -282,10 +298,6 @@
         updateControls();
 
         try {
-
-            if (initial) {
-                status.textContent = text.loading;
-            }
 
             context = await api(connectionApi);
 
@@ -424,6 +436,64 @@
         input.style.overflowY =
             height > 120 ? 'auto' : 'hidden';
     }
+
+    // Desktop drag scrolling
+
+    let mouseDrag = null;
+
+    scroll.addEventListener('pointerdown', event => {
+
+        if (event.pointerType !== 'mouse'
+            || event.button !== 0
+            || !event.isPrimary
+            || scroll.scrollHeight <= scroll.clientHeight) return;
+
+        if (event.target.closest(
+            '.chat-bubble, .chat-time, .chat-date, a, button, input, textarea'
+        )) return;
+
+        mouseDrag = {
+            pointerId: event.pointerId,
+            startY: event.clientY,
+            startTop: scroll.scrollTop
+        };
+
+        scroll.setPointerCapture(event.pointerId);
+        event.preventDefault();
+    });
+
+    scroll.addEventListener('pointermove', event => {
+
+        if (!mouseDrag
+            || event.pointerId !== mouseDrag.pointerId) return;
+
+        const delta = event.clientY - mouseDrag.startY;
+
+        if (!scroll.classList.contains('is-mouse-dragging')
+            && Math.abs(delta) < 5) return;
+
+        scroll.classList.add('is-mouse-dragging');
+
+        scroll.scrollTop = mouseDrag.startTop - delta;
+    });
+
+    function stopMouseDrag(event) {
+
+        if (!mouseDrag
+            || event.pointerId !== mouseDrag.pointerId) return;
+
+        mouseDrag = null;
+
+        scroll.classList.remove('is-mouse-dragging');
+
+        if (scroll.hasPointerCapture(event.pointerId)) {
+            scroll.releasePointerCapture(event.pointerId);
+        }
+    }
+
+    scroll.addEventListener('pointerup', stopMouseDrag);
+    scroll.addEventListener('pointercancel', stopMouseDrag);
+    scroll.addEventListener('lostpointercapture', stopMouseDrag);
 
     let scrollTimer;
 

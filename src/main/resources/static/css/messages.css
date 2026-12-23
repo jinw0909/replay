@@ -548,3 +548,60 @@
 .conversation-row.unread .conversation-preview {
     color: var(--text);
 }
+
+
+/* Conversation list loading */
+
+.conversation-loading-row:hover {
+    background: transparent;
+}
+
+.conversation-loading-name,
+.conversation-loading-preview {
+    background: var(--surface);
+    border-radius: 4px;
+}
+
+.conversation-loading-name {
+    width: 110px;
+    height: 16px;
+}
+
+.conversation-loading-preview {
+    width: 160px;
+    max-width: 100%;
+    height: 13px;
+}
+
+
+/* Stable conversation header */
+
+.chat-header {
+    flex-shrink: 0;
+}
+
+.chat-header h1 {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.chat-form {
+    flex-shrink: 0;
+}
+
+
+/* Desktop drag scrolling */
+
+.chat-scroll.is-mouse-dragging {
+    cursor: grabbing;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .conversation-row {
+        padding-inline: var(--interactive-row-padding);
+    }
+}

@@ -25,6 +25,7 @@
     let searchKeyword = '';
     let navigatingToProfile = false;
     let busy = false;
+    let lastSnapshot = null;
 
     function element(tag, className = '', text = '') {
 
@@ -76,6 +77,11 @@
         } catch (error) {
 
             showMessage(error.message, 'error');
+
+            if (lastSnapshot === null) {
+                document.querySelector('.player-loading-row')?.remove();
+                controls.setAttribute('aria-busy', 'false');
+            }
 
         } finally {
 
@@ -627,10 +633,25 @@
             api(`${COACHING_REQUESTS_API}/sent`)
         ]);
 
-        renderConnections();
-        renderReceived();
-        renderSent();
-        renderSearch();
+        const snapshot = JSON.stringify([
+            connections,
+            received,
+            sent,
+            coaching,
+            coachingReceived,
+            coachingSent
+        ]);
+
+        if (snapshot !== lastSnapshot) {
+            renderConnections();
+            renderReceived();
+            renderSent();
+            renderSearch();
+
+            lastSnapshot = snapshot;
+        }
+
+        controls.setAttribute('aria-busy', 'false');
 
         document.dispatchEvent(
             new CustomEvent('players:request-count', {
@@ -803,11 +824,6 @@
         }
     });
 
-    run(async () => {
-
-        showMessage(messages.loading);
-
-        await restorePage();
-    });
+    run(restorePage);
 
 })();
