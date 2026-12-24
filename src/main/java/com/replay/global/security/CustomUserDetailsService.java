@@ -1,6 +1,6 @@
 package com.replay.global.security;
 
-import com.replay.domain.user.repository.UserRepository;
+import com.replay.domain.player.repository.PlayerRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -16,21 +16,21 @@ public class CustomUserDetailsService implements UserDetailsService {
 
     public static final String NO_PASSWORD = "{no-password}";
 
-    private final UserRepository userRepository;
+    private final PlayerRepository playerRepository;
 
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
-        var user = userRepository.findByUsername(username)
+        var player = playerRepository.findByUsername(username)
                 .orElseThrow(() ->
                         new UsernameNotFoundException("User not found"));
 
         return User.builder()
-                .username(user.getUsername())
-                .password(user.hasPassword()
-                        ? user.getPassword()
+                .username(player.getUsername())
+                .password(player.hasPassword()
+                        ? player.getPassword()
                         : NO_PASSWORD)
-                .roles(user.getRole().name())
-                .disabled(!user.isEnabled())
+                .roles(player.getRole().name())
+                .disabled(!player.isEnabled())
                 .build();
     }
 }

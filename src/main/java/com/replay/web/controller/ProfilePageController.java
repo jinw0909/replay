@@ -1,7 +1,7 @@
 package com.replay.web.controller;
 
-import com.replay.domain.user.service.UserSocialAccountService;
-import com.replay.domain.user.service.UserAccountService;
+import com.replay.domain.player.service.PlayerSocialAccountService;
+import com.replay.domain.player.service.PlayerAccountService;
 import lombok.RequiredArgsConstructor;
 import jakarta.servlet.http.HttpServletRequest;
 import com.replay.global.security.GooglePasswordSetupSession;
@@ -21,11 +21,11 @@ public class ProfilePageController {
 
     private final Environment environment;
 
-    private final UserAccountService userAccountService;
+    private final PlayerAccountService userAccountService;
 
     private final GooglePasswordSetupSession googlePasswordSetupSession;
 
-    private final UserSocialAccountService
+    private final PlayerSocialAccountService
             userSocialAccountService;
 
     @GetMapping("/profile")

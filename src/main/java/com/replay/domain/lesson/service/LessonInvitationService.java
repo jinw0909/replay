@@ -6,9 +6,8 @@ import com.replay.domain.lesson.repository.LessonInvitationRepository;
 import com.replay.domain.lesson.entity.Lesson;
 import com.replay.domain.lesson.entity.LessonStatus;
 import com.replay.domain.lesson.repository.LessonRepository;
-import com.replay.domain.lesson.service.LessonService;
-import com.replay.domain.user.entity.User;
-import com.replay.domain.user.repository.UserRepository;
+import com.replay.domain.player.entity.Player;
+import com.replay.domain.player.repository.PlayerRepository;
 import com.replay.global.exception.ApiException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -30,7 +29,7 @@ public class LessonInvitationService {
 
     private static final int MAX_ACTIVE_INVITATIONS = 10;
 
-    private final UserRepository userRepository;
+    private final PlayerRepository playerRepository;
 
     private final LessonRepository lessonRepository;
 
@@ -48,9 +47,9 @@ public class LessonInvitationService {
             InvitationCreateRequest request
     ) {
 
-        User inviter = userRepository
+        Player inviter = playerRepository
                 .findByUsernameForUpdate(username)
-                .filter(User::isEnabled)
+                .filter(Player::isEnabled)
                 .orElseThrow(() -> new ApiException(
                         HttpStatus.NOT_FOUND,
                         "error.connection.userNotFound"
@@ -101,7 +100,7 @@ public class LessonInvitationService {
     }
 
     private void validateInvitation(
-            User inviter,
+            Player inviter,
             InvitationType type
     ) {
 
@@ -120,8 +119,8 @@ public class LessonInvitationService {
             InvitationCodeRequest request
     ) {
 
-        User recipient = userRepository.findByUsername(username)
-                .filter(User::isEnabled)
+        Player recipient = playerRepository.findByUsername(username)
+                .filter(Player::isEnabled)
                 .orElseThrow(() -> new ApiException(
                         HttpStatus.NOT_FOUND,
                         "error.connection.userNotFound"
@@ -145,7 +144,7 @@ public class LessonInvitationService {
 
         validateLesson(parties);
 
-        User inviter = invitation.getInviter();
+        Player inviter = invitation.getInviter();
 
         return new InvitationPreviewResponse(
                 invitation.getId(),
@@ -167,7 +166,7 @@ public class LessonInvitationService {
                 request.code()
         );
 
-        Long recipientId = userRepository
+        Long recipientId = playerRepository
                 .findIdByUsername(username)
                 .orElseThrow(() -> new ApiException(
                         HttpStatus.NOT_FOUND,
@@ -186,15 +185,15 @@ public class LessonInvitationService {
         }
 
         // ID 순서대로 잠금을 획득한다.
-        User first = lockUser(
+        Player first = lockPlayer(
                 Math.min(recipientId, inviterId)
         );
 
-        User second = lockUser(
+        Player second = lockPlayer(
                 Math.max(recipientId, inviterId)
         );
 
-        User recipient = first.getId().equals(recipientId)
+        Player recipient = first.getId().equals(recipientId)
                 ? first
                 : second;
 
@@ -228,10 +227,10 @@ public class LessonInvitationService {
         );
     }
 
-    private User lockUser(Long userId) {
+    private Player lockPlayer(Long playerId) {
 
-        return userRepository.findByIdForUpdate(userId)
-                .filter(User::isEnabled)
+        return playerRepository.findByIdForUpdate(playerId)
+                .filter(Player::isEnabled)
                 .orElseThrow(() -> new ApiException(
                         HttpStatus.NOT_FOUND,
                         "error.connection.userNotFound"
@@ -260,10 +259,10 @@ public class LessonInvitationService {
 
     private LessonParties resolveParties(
             LessonInvitation invitation,
-            User recipient
+            Player recipient
     ) {
 
-        User inviter = invitation.getInviter();
+        Player inviter = invitation.getInviter();
 
         if (!inviter.isEnabled() || !recipient.isEnabled()) {
             throw invalidInvitation();
@@ -308,8 +307,8 @@ public class LessonInvitationService {
     }
 
     private record LessonParties(
-            User student,
-            User coach
+            Player student,
+            Player coach
     ) {
     }
 
@@ -317,8 +316,8 @@ public class LessonInvitationService {
             String username
     ) {
 
-        User inviter = userRepository.findByUsername(username)
-                .filter(User::isEnabled)
+        Player inviter = playerRepository.findByUsername(username)
+                .filter(Player::isEnabled)
                 .orElseThrow(() -> new ApiException(
                         HttpStatus.NOT_FOUND,
                         "error.connection.userNotFound"
@@ -343,9 +342,9 @@ public class LessonInvitationService {
             Long invitationId
     ) {
 
-        User inviter = userRepository
+        Player inviter = playerRepository
                 .findByUsernameForUpdate(username)
-                .filter(User::isEnabled)
+                .filter(Player::isEnabled)
                 .orElseThrow(() -> new ApiException(
                         HttpStatus.NOT_FOUND,
                         "error.connection.userNotFound"
@@ -377,7 +376,7 @@ public class LessonInvitationService {
             Instant now
     ) {
 
-        User usedBy = invitation.getUsedBy();
+        Player usedBy = invitation.getUsedBy();
 
         return new InvitationSummaryResponse(
                 invitation.getId(),

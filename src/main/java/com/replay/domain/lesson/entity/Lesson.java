@@ -1,6 +1,6 @@
 package com.replay.domain.lesson.entity;
 
-import com.replay.domain.user.entity.User;
+import com.replay.domain.player.entity.Player;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -32,11 +32,11 @@ public class Lesson {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "student_id", nullable = false)
-    private User student;
+    private Player student;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "coach_id", nullable = false)
-    private User coach;
+    private Player coach;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
@@ -50,7 +50,7 @@ public class Lesson {
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
-    public Lesson(User student, User coach) {
+    public Lesson(Player student, Player coach) {
 
         if (student.getId().equals(coach.getId())) {
             throw new IllegalArgumentException(

@@ -8,7 +8,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 
-import com.replay.domain.connection.dto.ConnectionDtos.PlayerSummary;
+import com.replay.domain.roster.dto.RosterDtos.PlayerSummary;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -42,7 +42,7 @@ public final class MessageDtos {
     public record ConversationResponse(
             Long conversationId,
             ConversationType type,
-            Long connectionId,
+            Long rosterConnectionId,
             PlayerSummary player,
             boolean canSend,
             long unreadCount,

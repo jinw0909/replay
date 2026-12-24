@@ -5,9 +5,9 @@ import com.replay.domain.lesson.dto.LessonsResponse;
 import com.replay.domain.lesson.entity.Lesson;
 import com.replay.domain.lesson.entity.LessonStatus;
 import com.replay.domain.lesson.repository.LessonRepository;
-import com.replay.domain.user.entity.User;
-import com.replay.domain.user.repository.UserRepository;
-import com.replay.domain.user.repository.UserProfileRepository;
+import com.replay.domain.player.entity.Player;
+import com.replay.domain.player.repository.PlayerRepository;
+import com.replay.domain.player.repository.PlayerProfileRepository;
 import com.replay.infra.storage.s3.S3Service;
 import com.replay.global.exception.ApiException;
 import lombok.RequiredArgsConstructor;
@@ -24,8 +24,8 @@ import java.util.*;
 public class LessonService {
 
     private final LessonRepository lessonRepository;
-    private final UserRepository userRepository;
-    private final UserProfileRepository userProfileRepository;
+    private final PlayerRepository playerRepository;
+    private final PlayerProfileRepository playerProfileRepository;
     private final S3Service s3Service;
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
@@ -38,14 +38,14 @@ public class LessonService {
             );
         }
 
-        User first = lockUser(Math.min(studentId, coachId));
-        User second = lockUser(Math.max(studentId, coachId));
+        Player first = lockPlayer(Math.min(studentId, coachId));
+        Player second = lockPlayer(Math.max(studentId, coachId));
 
-        User student = first.getId().equals(studentId)
+        Player student = first.getId().equals(studentId)
                 ? first
                 : second;
 
-        User coach = first.getId().equals(coachId)
+        Player coach = first.getId().equals(coachId)
                 ? first
                 : second;
 
@@ -66,37 +66,37 @@ public class LessonService {
 
     public LessonsResponse getLessons(String username) {
 
-        User user = userRepository.findByUsername(username)
-                .filter(User::isEnabled)
+        Player player = playerRepository.findByUsername(username)
+                .filter(Player::isEnabled)
                 .orElseThrow(this::userNotFound);
 
         List<Lesson> learning =
                 lessonRepository
                         .findAllByStudent_IdOrderByStartedAtDesc(
-                                user.getId()
+                                player.getId()
                         );
 
         List<Lesson> teaching =
                 lessonRepository
                         .findAllByCoach_IdOrderByStartedAtDesc(
-                                user.getId()
+                                player.getId()
                         );
 
-        Set<Long> userIds = new HashSet<>();
+        Set<Long> playerIds = new HashSet<>();
 
         learning.forEach(lesson ->
-                userIds.add(lesson.getCoach().getId())
+                playerIds.add(lesson.getCoach().getId())
         );
 
         teaching.forEach(lesson ->
-                userIds.add(lesson.getStudent().getId())
+                playerIds.add(lesson.getStudent().getId())
         );
 
         Map<Long, String> profileImageUrls =
                 new HashMap<>();
 
-        if (!userIds.isEmpty()) {
-            userProfileRepository.findAllById(userIds)
+        if (!playerIds.isEmpty()) {
+            playerProfileRepository.findAllById(playerIds)
                     .forEach(profile -> {
 
                         String imageKey =
@@ -104,7 +104,7 @@ public class LessonService {
 
                         if (imageKey != null) {
                             profileImageUrls.put(
-                                    profile.getUserId(),
+                                    profile.getPlayerId(),
                                     s3Service.presignOptionalImage(imageKey)
                             );
                         }
@@ -133,32 +133,32 @@ public class LessonService {
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public void endLesson(String username, Long lessonId) {
 
-        Long userId = userRepository.findIdByUsername(username)
+        Long playerId = playerRepository.findIdByUsername(username)
                 .orElseThrow(this::userNotFound);
 
         var participants = lessonRepository
-                .findParticipantIds(lessonId, userId)
+                .findParticipantIds(lessonId, playerId)
                 .orElseThrow(this::lessonNotFound);
 
-        User first = userRepository.findByIdForUpdate(
+        Player first = playerRepository.findByIdForUpdate(
                 Math.min(
                         participants.getStudentId(),
                         participants.getCoachId()
                 )
         ).orElseThrow(this::userNotFound);
 
-        User second = userRepository.findByIdForUpdate(
+        Player second = playerRepository.findByIdForUpdate(
                 Math.max(
                         participants.getStudentId(),
                         participants.getCoachId()
                 )
         ).orElseThrow(this::userNotFound);
 
-        User currentUser = first.getId().equals(userId)
+        Player currentPlayer = first.getId().equals(playerId)
                 ? first
                 : second;
 
-        if (!currentUser.isEnabled()) {
+        if (!currentPlayer.isEnabled()) {
             throw userNotFound();
         }
 
@@ -166,8 +166,8 @@ public class LessonService {
                 .findByIdForUpdate(lessonId)
                 .orElseThrow(this::lessonNotFound);
 
-        if (!lesson.getStudent().getId().equals(userId)
-                && !lesson.getCoach().getId().equals(userId)) {
+        if (!lesson.getStudent().getId().equals(playerId)
+                && !lesson.getCoach().getId().equals(playerId)) {
             throw lessonNotFound();
         }
 
@@ -176,7 +176,7 @@ public class LessonService {
 
     private LessonSummaryResponse toResponse(
             Lesson lesson,
-            User counterpart,
+            Player counterpart,
             Map<Long, String> profileImageUrls
     ) {
 
@@ -206,10 +206,10 @@ public class LessonService {
         );
     }
 
-    private User lockUser(Long userId) {
+    private Player lockPlayer(Long playerId) {
 
-        return userRepository.findByIdForUpdate(userId)
-                .filter(User::isEnabled)
+        return playerRepository.findByIdForUpdate(playerId)
+                .filter(Player::isEnabled)
                 .orElseThrow(() -> new ApiException(
                         HttpStatus.NOT_FOUND,
                         "error.lesson.userNotFound"

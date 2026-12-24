@@ -3,9 +3,9 @@ package com.replay.domain.video.service;
 import com.replay.domain.category.dto.CategoryResponse;
 import com.replay.domain.category.entity.Category;
 import com.replay.domain.category.repository.CategoryRepository;
-import com.replay.domain.user.entity.User;
-import com.replay.domain.user.repository.UserRepository;
-import com.replay.domain.user.repository.ProfileVideoRepository;
+import com.replay.domain.player.entity.Player;
+import com.replay.domain.player.repository.PlayerRepository;
+import com.replay.domain.player.repository.ProfileVideoRepository;
 import com.replay.domain.video.dto.*;
 import com.replay.domain.video.entity.Video;
 import com.replay.domain.video.entity.VideoStatus;
@@ -47,7 +47,7 @@ import java.util.stream.Collectors;
 public class VideoService {
 
     private final VideoRepository videoRepository;
-    private final UserRepository userRepository;
+    private final PlayerRepository playerRepository;
     private final CategoryRepository categoryRepository;
     private final VideoCategoryQueryService videoCategoryQueryService;
     private final S3Service s3Service;
@@ -59,7 +59,7 @@ public class VideoService {
             String username,
             VideoUploadInitRequest request
     ) {
-        User owner = findUser(username);
+        Player owner = findUser(username);
 
         String sha256 = request.sha256()
                 .toLowerCase(Locale.ROOT);
@@ -212,10 +212,10 @@ public class VideoService {
             Long videoId
     ) {
 
-        User user = findUser(username);
+        Player player = findUser(username);
 
         Video video = findAccessibleVideo(
-                user.getId(),
+                player.getId(),
                 videoId
         );
 
@@ -227,7 +227,7 @@ public class VideoService {
         }
 
         boolean ownedByMe = video.getOwner().getId()
-                .equals(user.getId());
+                .equals(player.getId());
 
         Map<Long, List<CategoryResponse>> categoryMap =
                 videoCategoryQueryService.getCategoryMap(List.of(videoId));
@@ -247,10 +247,10 @@ public class VideoService {
             Long videoId
     ) {
 
-        User user = findUser(username);
+        Player player = findUser(username);
 
         Video video = findAccessibleVideo(
-                user.getId(),
+                player.getId(),
                 videoId
         );
 
@@ -266,8 +266,8 @@ public class VideoService {
         );
     }
 
-    private User findUser(String username) {
-        return userRepository.findByUsername(username)
+    private Player findUser(String username) {
+        return playerRepository.findByUsername(username)
                 .orElseThrow(() ->
                         new ResponseStatusException(
                                 HttpStatus.UNAUTHORIZED
@@ -279,10 +279,10 @@ public class VideoService {
             String username,
             Long videoId
     ) {
-        User user = findUser(username);
+        Player player = findUser(username);
 
         return videoRepository
-                .findByIdAndOwner_Id(videoId, user.getId())
+                .findByIdAndOwner_Id(videoId, player.getId())
                 .orElseThrow(() ->
                         new ApiException(
                                 HttpStatus.NOT_FOUND,
@@ -330,7 +330,7 @@ public class VideoService {
             );
         }
 
-        User owner = findUser(username);
+        Player owner = findUser(username);
 
         PageRequest pageable = PageRequest.of(
                 page,
@@ -377,7 +377,7 @@ public class VideoService {
     @Transactional
     public void deleteVideo(String username, Long videoId) {
 
-        User owner = findUser(username);
+        Player owner = findUser(username);
 
         Video video = videoRepository
                 .findOwnedVideoForUpdate(videoId, owner.getId())
@@ -413,7 +413,7 @@ public class VideoService {
             MultipartFile file
     ) {
 
-        User owner = userRepository.findByUsername(username)
+        Player owner = playerRepository.findByUsername(username)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.UNAUTHORIZED
                 ));
@@ -818,10 +818,10 @@ public class VideoService {
             String username,
             Long videoId
     ) {
-        User user = findUser(username);
+        Player player = findUser(username);
 
         return videoRepository
-                .findOwnedVideoForUpdate(videoId, user.getId())
+                .findOwnedVideoForUpdate(videoId, player.getId())
                 .orElseThrow(() -> new ApiException(
                         HttpStatus.NOT_FOUND,
                         "error.video.notFound"
@@ -830,14 +830,14 @@ public class VideoService {
 
 
     private Video findAccessibleVideo(
-            Long userId,
+            Long playerId,
             Long videoId
     ) {
 
         return videoRepository
                 .findAccessibleVideo(
                         videoId,
-                        userId
+                        playerId
                 )
                 .orElseThrow(() -> new ApiException(
                         HttpStatus.NOT_FOUND,
@@ -858,7 +858,7 @@ public class VideoService {
             );
         }
 
-        User user = findUser(username);
+        Player player = findUser(username);
 
         PageRequest pageable = PageRequest.of(
                 page,
@@ -871,7 +871,7 @@ public class VideoService {
 
         Page<Video> videos =
                 videoRepository.findSharedVideos(
-                        user.getId(),
+                        player.getId(),
                         VideoStatus.READY,
                         pageable
                 );
@@ -913,7 +913,7 @@ public class VideoService {
             );
         }
 
-        User owner = findUser(username);
+        Player owner = findUser(username);
 
         List<VideoCalendarResponse.Day> days =
                 videoRepository.findCalendarCounts(
@@ -940,7 +940,7 @@ public class VideoService {
 
     public LocalDate getLatestLibraryDate(String username) {
 
-        User owner = findUser(username);
+        Player owner = findUser(username);
 
         return videoRepository.findLatestLibraryDate(
                         owner.getId(),

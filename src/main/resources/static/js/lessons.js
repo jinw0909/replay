@@ -238,7 +238,7 @@
 
             const identity = createElement(
                 'div',
-                'connection-identity'
+                'roster-connection-identity'
             );
 
             identity.append(
@@ -304,7 +304,7 @@
 
             const identity = createElement(
                 'div',
-                'connection-identity'
+                'roster-connection-identity'
             );
 
             identity.append(

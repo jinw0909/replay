@@ -1,6 +1,6 @@
 package com.replay.domain.message.entity;
 
-import com.replay.domain.user.entity.User;
+import com.replay.domain.player.entity.Player;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -42,7 +42,7 @@ public class Message {
             nullable = false,
             updatable = false
     )
-    private User sender;
+    private Player sender;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20, updatable = false)
@@ -59,7 +59,7 @@ public class Message {
 
     public Message(
             Conversation conversation,
-            User sender,
+            Player sender,
             String content
     ) {
 
@@ -74,7 +74,7 @@ public class Message {
 
     public static Message video(
             Conversation conversation,
-            User sender,
+            Player sender,
             Long videoId
     ) {
 
@@ -89,7 +89,7 @@ public class Message {
 
     private Message(
             Conversation conversation,
-            User sender,
+            Player sender,
             MessageType type,
             String content,
             Long videoId

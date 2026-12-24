@@ -4,7 +4,7 @@
       th:replace="~{fragments/layout :: layout(#{nav.messages}, 'messages', ~{::section}, '/css/messages.css')}">
 
 <section class="chat-page"
-         th:attr="data-connection-id=${connectionId}">
+         th:attr="data-roster-connection-id=${rosterConnectionId}">
 
   <header class="chat-header">
 

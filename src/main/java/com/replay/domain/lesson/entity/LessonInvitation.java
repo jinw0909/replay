@@ -1,6 +1,6 @@
 package com.replay.domain.lesson.entity;
 
-import com.replay.domain.user.entity.User;
+import com.replay.domain.player.entity.Player;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -34,7 +34,7 @@ public class LessonInvitation {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "inviter_id", nullable = false)
-    private User inviter;
+    private Player inviter;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)
@@ -55,14 +55,14 @@ public class LessonInvitation {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "used_by_id")
-    private User usedBy;
+    private Player usedBy;
 
     private Instant usedAt;
 
     private Instant revokedAt;
 
     public LessonInvitation(
-            User inviter,
+            Player inviter,
             InvitationType type,
             String codeHash,
             Instant createdAt,
@@ -94,7 +94,7 @@ public class LessonInvitation {
                 && !isExpired(now);
     }
 
-    public void use(User user, Instant now) {
+    public void use(Player player, Instant now) {
 
         if (!isAvailable(now)) {
             throw new IllegalStateException(
@@ -102,7 +102,7 @@ public class LessonInvitation {
             );
         }
 
-        this.usedBy = user;
+        this.usedBy = player;
         this.usedAt = now;
     }
 

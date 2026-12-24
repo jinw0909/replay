@@ -3,11 +3,11 @@ package com.replay.domain.coaching.service;
 import com.replay.domain.coaching.dto.CoachingDtos.*;
 import com.replay.domain.coaching.entity.*;
 import com.replay.domain.coaching.repository.*;
-import com.replay.domain.connection.dto.ConnectionDtos.PlayerSummary;
-import com.replay.domain.connection.entity.Connection;
-import com.replay.domain.connection.repository.ConnectionRepository;
-import com.replay.domain.user.entity.User;
-import com.replay.domain.user.repository.UserRepository;
+import com.replay.domain.roster.dto.RosterDtos.PlayerSummary;
+import com.replay.domain.roster.entity.RosterConnection;
+import com.replay.domain.roster.repository.RosterConnectionRepository;
+import com.replay.domain.player.entity.Player;
+import com.replay.domain.player.repository.PlayerRepository;
 import com.replay.global.exception.ApiException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -25,8 +25,8 @@ public class CoachingService {
 
     private final CoachingRelationshipRepository relationshipRepository;
     private final CoachingRequestRepository requestRepository;
-    private final ConnectionRepository connectionRepository;
-    private final UserRepository userRepository;
+    private final RosterConnectionRepository rosterConnectionRepository;
+    private final PlayerRepository playerRepository;
 
     // 코칭 관계 요청
 
@@ -38,35 +38,35 @@ public class CoachingService {
 
         validateRequestType(request.type());
 
-        Long userId = getUserId(username);
+        Long playerId = getPlayerId(username);
 
-        Connection connection =
-                lockConnection(request.connectionId(), userId);
+        RosterConnection rosterConnection =
+                lockRosterConnection(request.rosterConnectionId(), playerId);
 
-        User sender = connection.getOtherUser(
-                connection.getOtherUser(userId).getId()
+        Player sender = rosterConnection.getOtherPlayer(
+                rosterConnection.getOtherPlayer(playerId).getId()
         );
 
-        User recipient = connection.getOtherUser(userId);
+        Player recipient = rosterConnection.getOtherPlayer(playerId);
 
-        validateConnection(connection);
+        validateRosterConnection(rosterConnection);
         requireEnabled(sender);
         requireEnabled(recipient);
 
         CoachingRequest coachingRequest = new CoachingRequest(
-                connection,
+                rosterConnection,
                 sender,
                 recipient,
                 request.type()
         );
 
         validateRelationship(
-                connection.getId(),
+                rosterConnection.getId(),
                 coachingRequest.getStudentId()
         );
 
-        if (requestRepository.existsByConnection_IdAndStatus(
-                connection.getId(),
+        if (requestRepository.existsByRosterConnection_IdAndStatus(
+                rosterConnection.getId(),
                 CoachingRequestStatus.PENDING
         )) {
             throw error(HttpStatus.CONFLICT, "duplicateRequest");
@@ -85,43 +85,43 @@ public class CoachingService {
             Long requestId
     ) {
 
-        Long userId = getUserId(username);
+        Long playerId = getPlayerId(username);
 
-        Long connectionId = findRequestConnectionId(
+        Long rosterConnectionId = findRequestRosterConnectionId(
                 requestId,
-                userId
+                playerId
         );
 
-        Connection connection =
-                lockConnection(connectionId, userId);
+        RosterConnection rosterConnection =
+                lockRosterConnection(rosterConnectionId, playerId);
 
         CoachingRequest request = lockRequest(requestId);
 
-        validateRecipient(request, userId);
+        validateRecipient(request, playerId);
         validatePending(request);
         validateRequestType(request.getType());
-        validateConnection(connection);
+        validateRosterConnection(rosterConnection);
 
         requireEnabled(request.getSender());
         requireEnabled(request.getRecipient());
 
         validateRelationship(
-                connectionId,
+                rosterConnectionId,
                 request.getStudentId()
         );
 
-        User coach = connection.getOtherUser(
+        Player coach = rosterConnection.getOtherPlayer(
                 request.getStudentId()
         );
 
-        User student = connection.getOtherUser(
+        Player student = rosterConnection.getOtherPlayer(
                 request.getCoachId()
         );
 
         CoachingRelationship relationship =
                 relationshipRepository.save(
                         new CoachingRelationship(
-                                connection,
+                                rosterConnection,
                                 coach,
                                 student
                         )
@@ -137,16 +137,16 @@ public class CoachingService {
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public void reject(String username, Long requestId) {
 
-        Long userId = getUserId(username);
+        Long playerId = getPlayerId(username);
 
-        lockConnection(
-                findRequestConnectionId(requestId, userId),
-                userId
+        lockRosterConnection(
+                findRequestRosterConnectionId(requestId, playerId),
+                playerId
         );
 
         CoachingRequest request = lockRequest(requestId);
 
-        validateRecipient(request, userId);
+        validateRecipient(request, playerId);
         validatePending(request);
 
         request.reject();
@@ -157,16 +157,16 @@ public class CoachingService {
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public void cancel(String username, Long requestId) {
 
-        Long userId = getUserId(username);
+        Long playerId = getPlayerId(username);
 
-        lockConnection(
-                findRequestConnectionId(requestId, userId),
-                userId
+        lockRosterConnection(
+                findRequestRosterConnectionId(requestId, playerId),
+                playerId
         );
 
         CoachingRequest request = lockRequest(requestId);
 
-        if (!request.getSender().getId().equals(userId)) {
+        if (!request.getSender().getId().equals(playerId)) {
             throw requestNotFound();
         }
 
@@ -180,13 +180,13 @@ public class CoachingService {
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public void end(String username, Long relationshipId) {
 
-        Long userId = getUserId(username);
+        Long playerId = getPlayerId(username);
 
-        Long connectionId = relationshipRepository
-                .findConnectionId(relationshipId, userId)
+        Long rosterConnectionId = relationshipRepository
+                .findRosterConnectionId(relationshipId, playerId)
                 .orElseThrow(this::relationshipNotFound);
 
-        lockConnection(connectionId, userId);
+        lockRosterConnection(rosterConnectionId, playerId);
 
         CoachingRelationship relationship =
                 relationshipRepository
@@ -196,19 +196,19 @@ public class CoachingService {
         relationship.end();
     }
 
-    // Connection 종료 시 호출
-    // 호출자가 사용자 및 Connection 행을 잠근 상태여야 함
+    // RosterConnection 종료 시 호출
+    // 호출자가 사용자 및 RosterConnection 행을 잠근 상태여야 함
 
     @Transactional(propagation = Propagation.MANDATORY)
-    public void endForConnection(Long connectionId) {
+    public void endForConnection(Long rosterConnectionId) {
 
         relationshipRepository
-                .findAllByConnection_IdAndEndedAtIsNull(connectionId)
+                .findAllByRosterConnection_IdAndEndedAtIsNull(rosterConnectionId)
                 .forEach(CoachingRelationship::end);
 
         requestRepository
-                .findAllByConnection_IdAndStatus(
-                        connectionId,
+                .findAllByRosterConnection_IdAndStatus(
+                        rosterConnectionId,
                         CoachingRequestStatus.PENDING
                 )
                 .forEach(CoachingRequest::cancel);
@@ -218,15 +218,15 @@ public class CoachingService {
 
     public MyCoachingResponse getMyCoaching(String username) {
 
-        Long userId = getEnabledUserId(username);
+        Long playerId = getEnabledPlayerId(username);
 
         RelationshipResponse learning = relationshipRepository
-                .findByStudent_IdAndEndedAtIsNull(userId)
+                .findByStudent_IdAndEndedAtIsNull(playerId)
                 .map(this::toRelationshipResponse)
                 .orElse(null);
 
         List<RelationshipResponse> teaching = relationshipRepository
-                .findAllByCoach_IdAndEndedAtIsNullOrderByStartedAtDesc(userId)
+                .findAllByCoach_IdAndEndedAtIsNullOrderByStartedAtDesc(playerId)
                 .stream()
                 .map(this::toRelationshipResponse)
                 .toList();
@@ -238,7 +238,7 @@ public class CoachingService {
 
         return requestRepository
                 .findAllByRecipient_IdAndStatusOrderByCreatedAtDesc(
-                        getEnabledUserId(username),
+                        getEnabledPlayerId(username),
                         CoachingRequestStatus.PENDING
                 )
                 .stream()
@@ -250,7 +250,7 @@ public class CoachingService {
 
         return requestRepository
                 .findAllBySender_IdAndStatusOrderByCreatedAtDesc(
-                        getEnabledUserId(username),
+                        getEnabledPlayerId(username),
                         CoachingRequestStatus.PENDING
                 )
                 .stream()
@@ -262,7 +262,7 @@ public class CoachingService {
 
         return new CountResponse(
                 requestRepository.countByRecipient_IdAndStatus(
-                        getEnabledUserId(username),
+                        getEnabledPlayerId(username),
                         CoachingRequestStatus.PENDING
                 )
         );
@@ -281,7 +281,7 @@ public class CoachingService {
     }
 
     private void validateRelationship(
-            Long connectionId,
+            Long rosterConnectionId,
             Long studentId
     ) {
 
@@ -292,25 +292,25 @@ public class CoachingService {
         }
 
         if (relationshipRepository
-                .existsByConnection_IdAndEndedAtIsNull(connectionId)) {
+                .existsByRosterConnection_IdAndEndedAtIsNull(rosterConnectionId)) {
 
             throw error(HttpStatus.CONFLICT, "alreadyCoaching");
         }
     }
 
-    private void validateConnection(Connection connection) {
+    private void validateRosterConnection(RosterConnection rosterConnection) {
 
-        if (!connection.isActive()) {
+        if (!rosterConnection.isActive()) {
             throw error(HttpStatus.CONFLICT, "inactiveConnection");
         }
     }
 
     private void validateRecipient(
             CoachingRequest request,
-            Long userId
+            Long playerId
     ) {
 
-        if (!request.getRecipient().getId().equals(userId)) {
+        if (!request.getRecipient().getId().equals(playerId)) {
             throw requestNotFound();
         }
     }
@@ -322,40 +322,40 @@ public class CoachingService {
         }
     }
 
-    // 사용자 → Connection 순서로 잠금 획득
+    // 사용자 → RosterConnection 순서로 잠금 획득
 
-    private Connection lockConnection(
-            Long connectionId,
-            Long userId
+    private RosterConnection lockRosterConnection(
+            Long rosterConnectionId,
+            Long playerId
     ) {
 
-        var participants = connectionRepository
-                .findParticipantIds(connectionId, userId)
+        var participants = rosterConnectionRepository
+                .findParticipantIds(rosterConnectionId, playerId)
                 .orElseThrow(this::connectionNotFound);
 
         Long firstId = participants.getFirstId();
         Long secondId = participants.getSecondId();
 
-        User first = lockUser(Math.min(firstId, secondId));
-        User second = lockUser(Math.max(firstId, secondId));
+        Player first = lockPlayer(Math.min(firstId, secondId));
+        Player second = lockPlayer(Math.max(firstId, secondId));
 
         requireEnabled(
-                first.getId().equals(userId) ? first : second
+                first.getId().equals(playerId) ? first : second
         );
 
-        return connectionRepository
-                .findByIdForUpdate(connectionId)
-                .filter(connection -> connection.includes(userId))
+        return rosterConnectionRepository
+                .findByIdForUpdate(rosterConnectionId)
+                .filter(rosterConnection -> rosterConnection.includes(playerId))
                 .orElseThrow(this::connectionNotFound);
     }
 
-    private Long findRequestConnectionId(
+    private Long findRequestRosterConnectionId(
             Long requestId,
-            Long userId
+            Long playerId
     ) {
 
         return requestRepository
-                .findConnectionId(requestId, userId)
+                .findRosterConnectionId(requestId, playerId)
                 .orElseThrow(this::requestNotFound);
     }
 
@@ -366,41 +366,41 @@ public class CoachingService {
                 .orElseThrow(this::requestNotFound);
     }
 
-    private Long getUserId(String username) {
+    private Long getPlayerId(String username) {
 
-        return userRepository.findIdByUsername(username)
+        return playerRepository.findIdByUsername(username)
                 .orElseThrow(this::userNotFound);
     }
 
-    private Long getEnabledUserId(String username) {
+    private Long getEnabledPlayerId(String username) {
 
-        return userRepository.findByUsername(username)
-                .filter(User::isEnabled)
-                .map(User::getId)
+        return playerRepository.findByUsername(username)
+                .filter(Player::isEnabled)
+                .map(Player::getId)
                 .orElseThrow(this::userNotFound);
     }
 
-    private User lockUser(Long userId) {
+    private Player lockPlayer(Long playerId) {
 
-        return userRepository.findByIdForUpdate(userId)
+        return playerRepository.findByIdForUpdate(playerId)
                 .orElseThrow(this::userNotFound);
     }
 
-    private void requireEnabled(User user) {
+    private void requireEnabled(Player player) {
 
-        if (!user.isEnabled()) {
+        if (!player.isEnabled()) {
             throw userNotFound();
         }
     }
 
     // DTO 변환
 
-    private PlayerSummary toPlayerSummary(User user) {
+    private PlayerSummary toPlayerSummary(Player player) {
 
         return new PlayerSummary(
-                user.getId(),
-                user.getUsername(),
-                user.getNickname(),
+                player.getId(),
+                player.getUsername(),
+                player.getNickname(),
                 null
         );
     }
@@ -411,7 +411,7 @@ public class CoachingService {
 
         return new RequestResponse(
                 request.getId(),
-                request.getConnection().getId(),
+                request.getRosterConnection().getId(),
                 request.getRelationship() == null
                         ? null
                         : request.getRelationship().getId(),
@@ -430,7 +430,7 @@ public class CoachingService {
 
         return new RelationshipResponse(
                 relationship.getId(),
-                relationship.getConnection().getId(),
+                relationship.getRosterConnection().getId(),
                 toPlayerSummary(relationship.getCoach()),
                 toPlayerSummary(relationship.getStudent()),
                 relationship.getStartedAt()

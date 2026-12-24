@@ -1,7 +1,7 @@
 package com.replay.web.api;
 
-import com.replay.domain.player.dto.PlayerRelationshipResponse;
-import com.replay.domain.player.service.PlayerRelationshipQueryService;
+import com.replay.domain.roster.dto.PlayerRelationshipResponse;
+import com.replay.domain.roster.service.PlayerRelationshipQueryService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 

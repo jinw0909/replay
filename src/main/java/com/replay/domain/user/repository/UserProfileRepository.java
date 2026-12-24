@@ -1,7 +1,0 @@
-package com.replay.domain.user.repository;
-
-import com.replay.domain.user.entity.UserProfile;
-import org.springframework.data.jpa.repository.JpaRepository;
-
-public interface UserProfileRepository extends JpaRepository<UserProfile, Long> {
-}

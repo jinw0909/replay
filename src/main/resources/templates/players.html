@@ -24,13 +24,13 @@
                minlength="2"
                maxlength="50"
                autocomplete="off"
-               th:placeholder="#{user.search.placeholder}"
-               th:attr="aria-label=#{user.search.placeholder}"
+               th:placeholder="#{player.search.placeholder}"
+               th:attr="aria-label=#{player.search.placeholder}"
                required>
 
         <button type="submit"
                 class="connection-primary-button"
-                th:text="#{user.search.button}">
+                th:text="#{player.search.button}">
         </button>
 
       </form>
@@ -79,7 +79,7 @@
 
           <div class="connection-avatar"></div>
 
-          <div class="connection-identity">
+          <div class="roster-connection-identity">
             <div class="player-loading-name"></div>
             <div class="player-loading-username"></div>
           </div>
@@ -114,7 +114,7 @@
       coachRequest: /*[[#{players.requestType.coach}]]*/ '',
       coachingAccepted: /*[[#{players.coaching.accepted}]]*/ '',
       loading: /*[[#{library.loading}]]*/ '',
-      searchEmpty: /*[[#{user.search.empty}]]*/ '',
+      searchEmpty: /*[[#{player.search.empty}]]*/ '',
       empty: /*[[#{connection.empty}]]*/ '',
       connect: /*[[#{players.connect}]]*/ '',
       connected: /*[[#{players.alreadyConnected}]]*/ '',

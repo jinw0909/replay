@@ -1,6 +1,6 @@
 package com.replay.global.security;
 
-import com.replay.domain.user.service.UserSocialAccountService;
+import com.replay.domain.player.service.PlayerSocialAccountService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
@@ -10,14 +10,14 @@ import org.springframework.security.oauth2.core.OAuth2Error;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 import org.springframework.stereotype.Component;
 
-import static com.replay.web.api.UserSocialAccountApiController.GOOGLE_LINK_AUTHORIZATION;
-import static com.replay.web.api.UserSocialAccountApiController.GOOGLE_PASSWORD_SETUP_AUTHORIZATION;
+import static com.replay.web.api.PlayerSocialAccountApiController.GOOGLE_LINK_AUTHORIZATION;
+import static com.replay.web.api.PlayerSocialAccountApiController.GOOGLE_PASSWORD_SETUP_AUTHORIZATION;
 
 @Component
 @RequiredArgsConstructor
 public class GoogleAuthenticationResultConverter {
 
-    private final UserSocialAccountService userSocialAccountService;
+    private final PlayerSocialAccountService userSocialAccountService;
 
     private final CustomUserDetailsService customUserDetailsService;
 

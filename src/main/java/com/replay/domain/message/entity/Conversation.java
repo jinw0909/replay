@@ -1,6 +1,6 @@
 package com.replay.domain.message.entity;
 
-import com.replay.domain.connection.entity.Connection;
+import com.replay.domain.roster.entity.RosterConnection;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -14,7 +14,7 @@ import java.time.LocalDateTime;
         uniqueConstraints = {
                 @UniqueConstraint(
                         name = "uk_conversation_connection",
-                        columnNames = "connection_id"
+                        columnNames = "roster_connection_id"
                 )
         }
 )
@@ -32,39 +32,39 @@ public class Conversation {
 
     @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(
-            name = "connection_id",
+            name = "roster_connection_id",
             nullable = true,
             updatable = false
     )
-    private Connection connection;
+    private RosterConnection rosterConnection;
 
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
     private LocalDateTime lastMessageAt;
 
-    public Conversation(Connection connection) {
+    public Conversation(RosterConnection rosterConnection) {
 
-        if (!connection.isActive()) {
+        if (!rosterConnection.isActive()) {
             throw new IllegalArgumentException(
-                    "Connection is not active"
+                    "RosterConnection is not active"
             );
         }
 
         this.type = ConversationType.DIRECT;
-        this.connection = connection;
+        this.rosterConnection = rosterConnection;
         this.createdAt = LocalDateTime.now();
     }
 
-    public boolean includes(Long userId) {
+    public boolean includes(Long playerId) {
         return type == ConversationType.DIRECT
-                && connection != null
-                && connection.includes(userId);
+                && rosterConnection != null
+                && rosterConnection.includes(playerId);
     }
 
-    public boolean canSend(Long userId) {
-        return includes(userId)
-                && connection.isActive();
+    public boolean canSend(Long playerId) {
+        return includes(playerId)
+                && rosterConnection.isActive();
     }
 
     public void recordMessage(LocalDateTime sentAt) {

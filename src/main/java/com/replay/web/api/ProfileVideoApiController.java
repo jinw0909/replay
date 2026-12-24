@@ -1,12 +1,12 @@
 package com.replay.web.api;
 
-import com.replay.domain.user.dto.ProfileVideoResponse;
-import com.replay.domain.user.entity.ProfileVideoCategory;
+import com.replay.domain.player.dto.ProfileVideoResponse;
+import com.replay.domain.player.entity.ProfileVideoCategory;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.Positive;
-import com.replay.domain.user.service.ProfileVideoService;
+import com.replay.domain.player.service.ProfileVideoService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
@@ -134,7 +134,7 @@ public class ProfileVideoApiController {
         );
     }
 
-    @GetMapping("/api/users/profile/{username}/videos")
+    @GetMapping("/api/players/profile/{username}/videos")
     public ResponseEntity<List<ProfileVideoResponse>> getPublicVideos(
             Principal principal,
             @PathVariable String username
@@ -148,7 +148,7 @@ public class ProfileVideoApiController {
                 ));
     }
 
-    @GetMapping("/api/users/profile/{username}/videos/{videoId}/playback")
+    @GetMapping("/api/players/profile/{username}/videos/{videoId}/playback")
     public ResponseEntity<Map<String, String>> playback(
             Principal principal,
             @PathVariable String username,

@@ -1,7 +1,7 @@
 package com.replay.domain.video.entity;
 
 import com.replay.domain.category.entity.Category;
-import com.replay.domain.user.entity.User;
+import com.replay.domain.player.entity.Player;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -38,7 +38,7 @@ public class Video {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "owner_id", nullable = false)
-    private User owner;
+    private Player owner;
 
     @Column(nullable = false, unique = true, length = 512)
     private String storageKey;
@@ -92,7 +92,7 @@ public class Video {
     private LocalDateTime updatedAt;
 
     public Video(
-            User owner,
+            Player owner,
             String storageKey,
             String originalFilename,
             String contentType,

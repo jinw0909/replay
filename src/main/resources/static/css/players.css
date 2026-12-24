@@ -14,7 +14,7 @@
     text-decoration: none;
 }
 
-.player-profile-link:hover .connection-identity strong {
+.player-profile-link:hover .roster-connection-identity strong {
     text-decoration: underline;
 }
 
@@ -53,7 +53,7 @@
 
 /* Player management */
 
-.connection-identity > .player-role {
+.roster-connection-identity > .player-role {
     color: var(--primary);
     font-weight: 600;
 }

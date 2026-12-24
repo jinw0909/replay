@@ -444,7 +444,7 @@ window.ProfileVideoPlayer = (() => {
 
         baseUrl = ownProfile
             ? '/api/me/profile/videos'
-            : '/api/users/profile/'
+            : '/api/players/profile/'
                 + encodeURIComponent(options.username)
                 + '/videos';
 

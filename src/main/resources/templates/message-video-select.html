@@ -4,12 +4,12 @@
       th:replace="~{fragments/layout :: layout(#{profile.video.select}, 'messages', ~{::section}, '/css/profile.css')}">
 
 <section class="profile-page message-video-picker-page"
-         th:attr="data-connection-id=${connectionId}">
+         th:attr="data-roster-connection-id=${rosterConnectionId}">
 
   <div class="profile-subpage-heading">
 
     <a id="message-picker-back"
-       th:href="@{/messages/connections/{id}(id=${connectionId})}"
+       th:href="@{/messages/roster-connections/{id}(id=${rosterConnectionId})}"
        class="public-profile-back"
        th:attr="aria-label=#{nav.messages}">
 

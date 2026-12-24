@@ -1,7 +1,7 @@
 package com.replay.domain.coaching.entity;
 
-import com.replay.domain.connection.entity.Connection;
-import com.replay.domain.user.entity.User;
+import com.replay.domain.roster.entity.RosterConnection;
+import com.replay.domain.player.entity.Player;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -23,7 +23,7 @@ import java.time.LocalDateTime;
                 ),
                 @Index(
                         name = "idx_coaching_request_connection",
-                        columnList = "connection_id, status"
+                        columnList = "roster_connection_id, status"
                 )
         }
 )
@@ -36,16 +36,16 @@ public class CoachingRequest {
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "connection_id", nullable = false)
-    private Connection connection;
+    @JoinColumn(name = "roster_connection_id", nullable = false)
+    private RosterConnection rosterConnection;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "sender_id", nullable = false)
-    private User sender;
+    private Player sender;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "recipient_id", nullable = false)
-    private User recipient;
+    private Player recipient;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "relationship_id")
@@ -65,9 +65,9 @@ public class CoachingRequest {
     private LocalDateTime resolvedAt;
 
     public CoachingRequest(
-            Connection connection,
-            User sender,
-            User recipient,
+            RosterConnection rosterConnection,
+            Player sender,
+            Player recipient,
             CoachingRequestType type
     ) {
 
@@ -77,9 +77,9 @@ public class CoachingRequest {
             );
         }
 
-        if (!connection.isActive()
-                || !connection.includes(sender.getId())
-                || !connection.includes(recipient.getId())
+        if (!rosterConnection.isActive()
+                || !rosterConnection.includes(sender.getId())
+                || !rosterConnection.includes(recipient.getId())
                 || sender.getId().equals(recipient.getId())) {
 
             throw new IllegalArgumentException(
@@ -87,7 +87,7 @@ public class CoachingRequest {
             );
         }
 
-        this.connection = connection;
+        this.rosterConnection = rosterConnection;
         this.sender = sender;
         this.recipient = recipient;
         this.type = type;
@@ -118,8 +118,8 @@ public class CoachingRequest {
         ensurePending();
 
         if (!relationship.isActive()
-                || !relationship.getConnection().getId()
-                    .equals(connection.getId())
+                || !relationship.getRosterConnection().getId()
+                    .equals(rosterConnection.getId())
                 || !relationship.getCoach().getId()
                     .equals(getCoachId())
                 || !relationship.getStudent().getId()

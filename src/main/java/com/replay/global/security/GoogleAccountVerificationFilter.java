@@ -1,9 +1,9 @@
 package com.replay.global.security;
 
-import com.replay.domain.user.dto.GoogleLinkAuthorization;
-import com.replay.domain.user.dto.GooglePasswordSetupAuthorization;
-import com.replay.domain.user.service.UserAccountService;
-import com.replay.domain.user.service.UserSocialAccountService;
+import com.replay.domain.player.dto.GoogleLinkAuthorization;
+import com.replay.domain.player.dto.GooglePasswordSetupAuthorization;
+import com.replay.domain.player.service.PlayerAccountService;
+import com.replay.domain.player.service.PlayerSocialAccountService;
 import com.replay.global.exception.ApiException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -27,9 +27,9 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import java.io.IOException;
 import java.time.Instant;
 
-import static com.replay.web.api.UserSocialAccountApiController
+import static com.replay.web.api.PlayerSocialAccountApiController
         .GOOGLE_LINK_AUTHORIZATION;
-import static com.replay.web.api.UserSocialAccountApiController
+import static com.replay.web.api.PlayerSocialAccountApiController
         .GOOGLE_PASSWORD_SETUP_AUTHORIZATION;
 
 public class GoogleAccountVerificationFilter
@@ -39,8 +39,8 @@ public class GoogleAccountVerificationFilter
             authorizationRequestRepository;
 
     private final ClientRegistrationRepository clientRegistrationRepository;
-    private final UserAccountService userAccountService;
-    private final UserSocialAccountService userSocialAccountService;
+    private final PlayerAccountService userAccountService;
+    private final PlayerSocialAccountService userSocialAccountService;
     private final GooglePasswordSetupSession passwordSetupSession;
 
     private final OidcAuthorizationCodeAuthenticationProvider provider =
@@ -53,8 +53,8 @@ public class GoogleAccountVerificationFilter
             AuthorizationRequestRepository<OAuth2AuthorizationRequest>
                     authorizationRequestRepository,
             ClientRegistrationRepository clientRegistrationRepository,
-            UserAccountService userAccountService,
-            UserSocialAccountService userSocialAccountService,
+            PlayerAccountService userAccountService,
+            PlayerSocialAccountService userSocialAccountService,
             GooglePasswordSetupSession passwordSetupSession
     ) {
         this.authorizationRequestRepository =

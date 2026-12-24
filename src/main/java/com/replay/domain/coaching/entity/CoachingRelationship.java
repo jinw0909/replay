@@ -1,7 +1,7 @@
 package com.replay.domain.coaching.entity;
 
-import com.replay.domain.connection.entity.Connection;
-import com.replay.domain.user.entity.User;
+import com.replay.domain.roster.entity.RosterConnection;
+import com.replay.domain.player.entity.Player;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -23,7 +23,7 @@ import java.time.LocalDateTime;
                 ),
                 @Index(
                         name = "idx_coaching_connection_active",
-                        columnList = "connection_id, ended_at"
+                        columnList = "roster_connection_id, ended_at"
                 )
         }
 )
@@ -36,16 +36,16 @@ public class CoachingRelationship {
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "connection_id", nullable = false)
-    private Connection connection;
+    @JoinColumn(name = "roster_connection_id", nullable = false)
+    private RosterConnection rosterConnection;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "coach_id", nullable = false)
-    private User coach;
+    private Player coach;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "student_id", nullable = false)
-    private User student;
+    private Player student;
 
     @Column(nullable = false, updatable = false)
     private LocalDateTime startedAt;
@@ -53,14 +53,14 @@ public class CoachingRelationship {
     private LocalDateTime endedAt;
 
     public CoachingRelationship(
-            Connection connection,
-            User coach,
-            User student
+            RosterConnection rosterConnection,
+            Player coach,
+            Player student
     ) {
 
-        if (!connection.isActive()
-                || !connection.includes(coach.getId())
-                || !connection.includes(student.getId())
+        if (!rosterConnection.isActive()
+                || !rosterConnection.includes(coach.getId())
+                || !rosterConnection.includes(student.getId())
                 || coach.getId().equals(student.getId())) {
 
             throw new IllegalArgumentException(
@@ -68,7 +68,7 @@ public class CoachingRelationship {
             );
         }
 
-        this.connection = connection;
+        this.rosterConnection = rosterConnection;
         this.coach = coach;
         this.student = student;
         this.startedAt = LocalDateTime.now();

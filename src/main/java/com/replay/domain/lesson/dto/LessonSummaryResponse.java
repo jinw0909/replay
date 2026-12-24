@@ -6,7 +6,7 @@ import java.time.LocalDateTime;
 
 public record LessonSummaryResponse(
         Long lessonId,
-        Long userId,
+        Long playerId,
         String username,
         String nickname,
         LessonStatus status,

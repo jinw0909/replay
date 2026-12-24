@@ -1,8 +1,8 @@
 package com.replay.global.config;
 
 import com.replay.global.security.*;
-import com.replay.domain.user.service.UserAccountService;
-import com.replay.domain.user.service.UserSocialAccountService;
+import com.replay.domain.player.service.PlayerAccountService;
+import com.replay.domain.player.service.PlayerSocialAccountService;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.beans.factory.ObjectProvider;
 import jakarta.servlet.DispatcherType;
@@ -121,8 +121,8 @@ public class SecurityConfig {
             GoogleRegistrationSession googleRegistrationSession,
             GoogleRegistrationLoginService googleRegistrationLoginService,
             GooglePasswordSetupSession googlePasswordSetupSession,
-            UserAccountService userAccountService,
-            UserSocialAccountService userSocialAccountService,
+            PlayerAccountService userAccountService,
+            PlayerSocialAccountService userSocialAccountService,
             ObjectProvider<ClientRegistrationRepository>
                     clientRegistrationRepositoryProvider
 

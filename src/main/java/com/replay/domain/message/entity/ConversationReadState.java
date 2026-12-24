@@ -1,6 +1,6 @@
 package com.replay.domain.message.entity;
 
-import com.replay.domain.user.entity.User;
+import com.replay.domain.player.entity.Player;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -14,13 +14,13 @@ import java.time.LocalDateTime;
         uniqueConstraints = {
                 @UniqueConstraint(
                         name = "uk_conversation_read_user",
-                        columnNames = {"conversation_id", "user_id"}
+                        columnNames = {"conversation_id", "player_id"}
                 )
         },
         indexes = {
                 @Index(
                         name = "idx_conversation_read_user",
-                        columnList = "user_id"
+                        columnList = "player_id"
                 )
         }
 )
@@ -37,8 +37,8 @@ public class ConversationReadState {
     private Conversation conversation;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "user_id", nullable = false)
-    private User user;
+    @JoinColumn(name = "player_id", nullable = false)
+    private Player player;
 
     @Column(nullable = false)
     private Long lastReadMessageId;
@@ -48,12 +48,12 @@ public class ConversationReadState {
 
     public ConversationReadState(
             Conversation conversation,
-            User user,
+            Player player,
             Long messageId
     ) {
 
         this.conversation = conversation;
-        this.user = user;
+        this.player = player;
         this.lastReadMessageId = messageId;
         this.readAt = LocalDateTime.now();
     }

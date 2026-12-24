@@ -1,8 +1,8 @@
 package com.replay.global.config;
 
-import com.replay.domain.user.entity.User;
-import com.replay.domain.user.entity.UserRole;
-import com.replay.domain.user.repository.UserRepository;
+import com.replay.domain.player.entity.Player;
+import com.replay.domain.player.entity.PlayerRole;
+import com.replay.domain.player.repository.PlayerRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
@@ -14,7 +14,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class AccountInitializer implements ApplicationRunner {
 
-    private final UserRepository userRepository;
+    private final PlayerRepository playerRepository;
     private final PasswordEncoder passwordEncoder;
 
     // Admin
@@ -28,13 +28,13 @@ public class AccountInitializer implements ApplicationRunner {
     private String adminNickname;
 
     // User
-    @Value("${replay.user.username:}")
+    @Value("${replay.player.username:}")
     private String userUsername;
 
-    @Value("${replay.user.password:}")
+    @Value("${replay.player.password:}")
     private String userPassword;
 
-    @Value("${replay.user.nickname:Player}")
+    @Value("${replay.player.nickname:Player}")
     private String userNickname;
 
     // Coach
@@ -54,21 +54,21 @@ public class AccountInitializer implements ApplicationRunner {
                 adminUsername,
                 adminPassword,
                 adminNickname,
-                UserRole.ADMIN
+                PlayerRole.ADMIN
         );
 
         createAccount(
                 userUsername,
                 userPassword,
                 userNickname,
-                UserRole.USER
+                PlayerRole.USER
         );
 
         createAccount(
                 coachUsername,
                 coachPassword,
                 coachNickname,
-                UserRole.USER
+                PlayerRole.USER
         );
     }
 
@@ -76,24 +76,24 @@ public class AccountInitializer implements ApplicationRunner {
             String username,
             String password,
             String nickname,
-            UserRole role
+            PlayerRole role
     ) {
 
         if (username.isBlank() || password.isBlank()) {
             return;
         }
 
-        if (userRepository.existsByUsername(username)) {
+        if (playerRepository.existsByUsername(username)) {
             return;
         }
 
-        User user = new User(
+        Player player = new Player(
                 username,
                 passwordEncoder.encode(password),
                 nickname,
                 role
         );
 
-        userRepository.save(user);
+        playerRepository.save(player);
     }
 }

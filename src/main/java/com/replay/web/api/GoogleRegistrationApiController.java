@@ -1,8 +1,8 @@
 package com.replay.web.api;
 
-import com.replay.domain.user.dto.GoogleRegistrationAuthorization;
-import com.replay.domain.user.dto.GoogleRegistrationRequest;
-import com.replay.domain.user.service.UserRegistrationService;
+import com.replay.domain.player.dto.GoogleRegistrationAuthorization;
+import com.replay.domain.player.dto.GoogleRegistrationRequest;
+import com.replay.domain.player.service.PlayerRegistrationService;
 import com.replay.global.exception.ApiException;
 import com.replay.global.security.GoogleRegistrationSession;
 import com.replay.global.security.RegistrationRateLimiter;
@@ -23,7 +23,7 @@ import java.security.Principal;
 @RequestMapping("/api/auth/register/google")
 public class GoogleRegistrationApiController {
 
-    private final UserRegistrationService userRegistrationService;
+    private final PlayerRegistrationService userRegistrationService;
     private final GoogleRegistrationSession googleRegistrationSession;
     private final RegistrationRateLimiter registrationRateLimiter;
     private final GoogleRegistrationLoginService googleRegistrationLoginService;

@@ -8,38 +8,38 @@ import org.springframework.web.bind.annotation.PathVariable;
 @Controller
 public class MessagePageController {
 
-    @GetMapping("/messages/connections/{connectionId}")
+    @GetMapping("/messages/roster-connections/{rosterConnectionId}")
     public String conversation(
-            @PathVariable("connectionId") Long connectionId,
+            @PathVariable("rosterConnectionId") Long rosterConnectionId,
             Model model
     ) {
 
-        model.addAttribute("connectionId", connectionId);
+        model.addAttribute("rosterConnectionId", rosterConnectionId);
 
         return "conversation";
     }
 
-    @GetMapping("/messages/connections/{connectionId}/videos/{conversationId}/{messageId}")
+    @GetMapping("/messages/roster-connections/{rosterConnectionId}/videos/{conversationId}/{messageId}")
     public String video(
-            @PathVariable("connectionId") Long connectionId,
+            @PathVariable("rosterConnectionId") Long rosterConnectionId,
             @PathVariable("conversationId") Long conversationId,
             @PathVariable("messageId") Long messageId,
             Model model
     ) {
 
-        model.addAttribute("connectionId", connectionId);
+        model.addAttribute("rosterConnectionId", rosterConnectionId);
         model.addAttribute("conversationId", conversationId);
         model.addAttribute("messageId", messageId);
 
         return "message-video";
     }
-    @GetMapping("/messages/connections/{connectionId}/videos/select")
+    @GetMapping("/messages/roster-connections/{rosterConnectionId}/videos/select")
     public String selectVideo(
-            @PathVariable("connectionId") Long connectionId,
+            @PathVariable("rosterConnectionId") Long rosterConnectionId,
             Model model
     ) {
 
-        model.addAttribute("connectionId", connectionId);
+        model.addAttribute("rosterConnectionId", rosterConnectionId);
 
         return "message-video-select";
     }
