@@ -1,7 +1,7 @@
 (() => {
 
     const page = document.querySelector('.chat-page');
-    const connectionId = page.dataset.connectionId;
+    const rosterConnectionId = page.dataset.rosterConnectionId;
 
     const text = window.chatText;
     const $ = id => document.getElementById(id);
@@ -23,7 +23,7 @@
             const previous = new URL(document.referrer);
 
             if (previous.origin === location.origin
-                && previous.pathname.startsWith('/users/')
+                && previous.pathname.startsWith('/players/')
                 && history.length > 1) {
 
                 event.preventDefault();
@@ -32,7 +32,7 @@
         });
 
     const baseApi = '/api/me/conversations';
-    const connectionApi = `${baseApi}/connections/${connectionId}`;
+    const connectionApi = `${baseApi}/roster-connections/${rosterConnectionId}`;
 
     const status = $('chat-status');
     const scroll = $('chat-scroll');
@@ -43,7 +43,7 @@
     const attachButton = $('chat-attach');
 
     const pickerStorageKey =
-        'replay.chatPicker.' + connectionId;
+        'replay.chatPicker.' + rosterConnectionId;
 
     let openingPicker = false;
 
@@ -222,7 +222,7 @@
             ...history.state,
 
             chatVideoReturn: {
-                connectionId,
+                rosterConnectionId,
                 conversationId: context?.conversationId,
                 messageId,
                 pickerToken,
@@ -273,8 +273,8 @@
 
         updateControls();
 
-        const url = '/messages/connections/'
-            + encodeURIComponent(connectionId)
+        const url = '/messages/roster-connections/'
+            + encodeURIComponent(rosterConnectionId)
             + '/videos/select';
 
         try {
@@ -320,7 +320,7 @@
 
         const state = history.state?.chatVideoReturn;
 
-        return state?.connectionId === connectionId
+        return state?.rosterConnectionId === rosterConnectionId
             ? state
             : null;
     }
@@ -494,8 +494,8 @@
             '↗ ' + text.videoDetail
         );
 
-        detail.href = '/messages/connections/'
-            + encodeURIComponent(connectionId)
+        detail.href = '/messages/roster-connections/'
+            + encodeURIComponent(rosterConnectionId)
             + '/videos/'
             + encodeURIComponent(message.conversationId)
             + '/'

@@ -16,10 +16,10 @@ public interface CoachingRelationshipRepository
 
     boolean existsByStudent_IdAndEndedAtIsNull(Long studentId);
 
-    boolean existsByConnection_IdAndEndedAtIsNull(Long connectionId);
+    boolean existsByRosterConnection_IdAndEndedAtIsNull(Long rosterConnectionId);
 
     List<CoachingRelationship>
-    findAllByConnection_IdAndEndedAtIsNull(Long connectionId);
+    findAllByRosterConnection_IdAndEndedAtIsNull(Long rosterConnectionId);
 
     @EntityGraph(attributePaths = {"coach", "student"})
     Optional<CoachingRelationship>
@@ -40,16 +40,16 @@ public interface CoachingRelationshipRepository
     );
 
     @Query("""
-            SELECT r.connection.id
+            SELECT r.rosterConnection.id
             FROM CoachingRelationship r
             WHERE r.id = :id
               AND (
-                  r.coach.id = :userId
-                  OR r.student.id = :userId
+                  r.coach.id = :playerId
+                  OR r.student.id = :playerId
               )
             """)
-    Optional<Long> findConnectionId(
+    Optional<Long> findRosterConnectionId(
             @Param("id") Long id,
-            @Param("userId") Long userId
+            @Param("playerId") Long playerId
     );
 }

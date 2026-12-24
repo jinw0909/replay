@@ -83,7 +83,7 @@
 
         if (panel.hidden) return;
 
-        switch (relationship.connectionState) {
+        switch (relationship.rosterConnectionState) {
 
             case 'NONE':
                 addButton.hidden = false;
@@ -91,7 +91,7 @@
 
             case 'SENT':
                 showStatus(messages.pending);
-                cancelButton.hidden = !relationship.connectionRequestId;
+                cancelButton.hidden = !relationship.rosterRequestId;
                 break;
 
             case 'RECEIVED':
@@ -102,8 +102,8 @@
             case 'CONNECTED':
 
                 messageLink.href =
-                    '/messages/connections/'
-                    + encodeURIComponent(relationship.connectionId)
+                    '/messages/roster-connections/'
+                    + encodeURIComponent(relationship.rosterConnectionId)
                     + '?from=profile';
 
                 messageLink.hidden = false;
@@ -161,19 +161,19 @@
 
     addButton.addEventListener('click', () => {
 
-        if (relationship?.connectionState !== 'NONE') return;
+        if (relationship?.rosterConnectionState !== 'NONE') return;
 
         run(async () => {
 
-            const request = await api('/api/me/connections/requests', {
+            const request = await api('/api/me/roster/requests', {
                 method: 'POST',
                 body: JSON.stringify({
                     recipientId: relationship.playerId
                 })
             });
 
-            relationship.connectionState = 'SENT';
-            relationship.connectionRequestId = request.requestId;
+            relationship.rosterConnectionState = 'SENT';
+            relationship.rosterRequestId = request.requestId;
             render();
 
             await refresh();
@@ -182,19 +182,19 @@
 
     cancelButton.addEventListener('click', () => {
 
-        if (relationship?.connectionState !== 'SENT'
-            || !relationship.connectionRequestId) return;
+        if (relationship?.rosterConnectionState !== 'SENT'
+            || !relationship.rosterRequestId) return;
 
         run(async () => {
 
             await api(
-                '/api/me/connections/requests/'
-                    + relationship.connectionRequestId,
+                '/api/me/roster/requests/'
+                    + relationship.rosterRequestId,
                 { method: 'DELETE' }
             );
 
-            relationship.connectionState = 'NONE';
-            relationship.connectionRequestId = null;
+            relationship.rosterConnectionState = 'NONE';
+            relationship.rosterRequestId = null;
 
             render();
             await refresh();

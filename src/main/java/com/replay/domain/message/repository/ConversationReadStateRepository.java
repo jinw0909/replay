@@ -9,8 +9,8 @@ public interface ConversationReadStateRepository
         extends JpaRepository<ConversationReadState, Long> {
 
     Optional<ConversationReadState>
-        findByConversation_IdAndUser_Id(
+        findByConversation_IdAndPlayer_Id(
                 Long conversationId,
-                Long userId
+                Long playerId
         );
 }

@@ -12,12 +12,12 @@ import com.replay.domain.message.entity.ConversationReadState;
 import com.replay.domain.message.repository.ConversationReadStateRepository;
 import com.replay.domain.message.repository.ConversationRepository;
 import com.replay.domain.message.repository.MessageRepository;
-import com.replay.domain.connection.entity.Connection;
-import com.replay.domain.connection.repository.ConnectionRepository;
-import com.replay.domain.user.entity.User;
-import com.replay.domain.user.repository.UserRepository;
-import com.replay.domain.user.repository.UserProfileRepository;
-import com.replay.domain.connection.dto.ConnectionDtos.PlayerSummary;
+import com.replay.domain.roster.entity.RosterConnection;
+import com.replay.domain.roster.repository.RosterConnectionRepository;
+import com.replay.domain.player.entity.Player;
+import com.replay.domain.player.repository.PlayerRepository;
+import com.replay.domain.player.repository.PlayerProfileRepository;
+import com.replay.domain.roster.dto.RosterDtos.PlayerSummary;
 import com.replay.infra.storage.s3.S3Service;
 import org.springframework.data.domain.PageRequest;
 
@@ -37,9 +37,9 @@ public class MessageService {
     private final ConversationRepository conversationRepository;
     private final MessageRepository messageRepository;
     private final ConversationReadStateRepository readStateRepository;
-    private final ConnectionRepository connectionRepository;
-    private final UserRepository userRepository;
-    private final UserProfileRepository userProfileRepository;
+    private final RosterConnectionRepository rosterConnectionRepository;
+    private final PlayerRepository playerRepository;
+    private final PlayerProfileRepository playerProfileRepository;
     private final S3Service s3Service;
     private final VideoRepository videoRepository;
 
@@ -48,17 +48,17 @@ public class MessageService {
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public MessageResponse send(
             String username,
-            Long connectionId,
+            Long rosterConnectionId,
             SendRequest request
     ) {
 
         SendContext context = prepareSend(
                 username,
-                connectionId
+                rosterConnectionId
         );
 
         Conversation conversation =
-                getOrCreateConversation(context.connection());
+                getOrCreateConversation(context.rosterConnection());
 
         Message message = messageRepository.save(
                 new Message(
@@ -77,13 +77,13 @@ public class MessageService {
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public MessageResponse sendVideo(
             String username,
-            Long connectionId,
+            Long rosterConnectionId,
             SendVideoRequest request
     ) {
 
         SendContext context = prepareSend(
                 username,
-                connectionId
+                rosterConnectionId
         );
 
         Video video = videoRepository
@@ -102,7 +102,7 @@ public class MessageService {
         }
 
         Conversation conversation =
-                getOrCreateConversation(context.connection());
+                getOrCreateConversation(context.rosterConnection());
 
         Message message = messageRepository.save(
                 Message.video(
@@ -120,24 +120,24 @@ public class MessageService {
 
     private SendContext prepareSend(
             String username,
-            Long connectionId
+            Long rosterConnectionId
     ) {
 
-        Long userId = getUserId(username);
+        Long playerId = getPlayerId(username);
 
-        Connection connection =
-                lockConnection(connectionId, userId);
+        RosterConnection rosterConnection =
+                lockRosterConnection(rosterConnectionId, playerId);
 
-        if (!connection.isActive()) {
+        if (!rosterConnection.isActive()) {
             throw error(
                     HttpStatus.CONFLICT,
                     "inactiveConnection"
             );
         }
 
-        User recipient = connection.getOtherUser(userId);
+        Player recipient = rosterConnection.getOtherPlayer(playerId);
 
-        User sender = connection.getOtherUser(
+        Player sender = rosterConnection.getOtherPlayer(
                 recipient.getId()
         );
 
@@ -152,25 +152,25 @@ public class MessageService {
             );
         }
 
-        return new SendContext(connection, sender);
+        return new SendContext(rosterConnection, sender);
     }
 
     private Conversation getOrCreateConversation(
-            Connection connection
+            RosterConnection rosterConnection
     ) {
 
         return conversationRepository
-                .findByConnection_Id(connection.getId())
+                .findByRosterConnection_Id(rosterConnection.getId())
                 .orElseGet(() ->
                         conversationRepository.save(
-                                new Conversation(connection)
+                                new Conversation(rosterConnection)
                         )
                 );
     }
 
     private record SendContext(
-            Connection connection,
-            User sender
+            RosterConnection rosterConnection,
+            Player sender
     ) {
     }
 
@@ -178,39 +178,39 @@ public class MessageService {
             String username
     ) {
 
-        Long userId = getEnabledUserId(username);
+        Long playerId = getEnabledPlayerId(username);
 
         return conversationRepository
-                .findAllByParticipant(userId)
+                .findAllByParticipant(playerId)
                 .stream()
                 .map(conversation -> toConversationResponse(
-                        conversation.getConnection(),
+                        conversation.getRosterConnection(),
                         conversation,
-                        userId
+                        playerId
                 ))
                 .toList();
     }
 
-    public ConversationResponse getByConnection(
+    public ConversationResponse getByRosterConnection(
             String username,
-            Long connectionId
+            Long rosterConnectionId
     ) {
 
-        Long userId = getEnabledUserId(username);
+        Long playerId = getEnabledPlayerId(username);
 
-        Connection connection = connectionRepository
-                .findById(connectionId)
-                .filter(item -> item.includes(userId))
+        RosterConnection rosterConnection = rosterConnectionRepository
+                .findById(rosterConnectionId)
+                .filter(item -> item.includes(playerId))
                 .orElseThrow(this::connectionNotFound);
 
         Conversation conversation = conversationRepository
-                .findByConnection_Id(connectionId)
+                .findByRosterConnection_Id(rosterConnectionId)
                 .orElse(null);
 
         return toConversationResponse(
-                connection,
+                rosterConnection,
                 conversation,
-                userId
+                playerId
         );
     }
 
@@ -220,10 +220,10 @@ public class MessageService {
             Long beforeId
     ) {
 
-        Long userId = getEnabledUserId(username);
+        Long playerId = getEnabledPlayerId(username);
 
         conversationRepository
-                .findByIdAndParticipant(conversationId, userId)
+                .findByIdAndParticipant(conversationId, playerId)
                 .orElseThrow(() -> error(
                         HttpStatus.NOT_FOUND,
                         "conversationNotFound"
@@ -267,7 +267,7 @@ public class MessageService {
         List<MessageResponse> responses = page
                 .reversed()
                 .stream()
-                .map(message -> toMessageResponse(message, userId))
+                .map(message -> toMessageResponse(message, playerId))
                 .toList();
 
         return new MessagePageResponse(
@@ -278,14 +278,14 @@ public class MessageService {
     }
 
     private ConversationResponse toConversationResponse(
-            Connection connection,
+            RosterConnection rosterConnection,
             Conversation conversation,
-            Long userId
+            Long playerId
     ) {
 
-        User other = connection.getOtherUser(userId);
+        Player other = rosterConnection.getOtherPlayer(playerId);
 
-        String imageKey = userProfileRepository
+        String imageKey = playerProfileRepository
                 .findById(other.getId())
                 .map(profile -> profile.getProfileImageKey())
                 .orElse(null);
@@ -304,7 +304,7 @@ public class MessageService {
                             conversation.getId()
                     )
                     .map(message ->
-                            toMessageResponse(message, userId)
+                            toMessageResponse(message, playerId)
                     )
                     .orElse(null);
 
@@ -313,14 +313,14 @@ public class MessageService {
                         ? null
                         : conversation.getId(),
                 ConversationType.DIRECT,
-                connection.getId(),
+                rosterConnection.getId(),
                 player,
-                connection.isActive() && other.isEnabled(),
+                rosterConnection.isActive() && other.isEnabled(),
                 conversation == null
                         ? 0L
                         : messageRepository.countUnreadInConversation(
                                 conversation.getId(),
-                                userId
+                                playerId
                         ),
                 conversation == null
                         ? null
@@ -329,11 +329,11 @@ public class MessageService {
         );
     }
 
-    private Long getEnabledUserId(String username) {
+    private Long getEnabledPlayerId(String username) {
 
-        return userRepository.findByUsername(username)
-                .filter(User::isEnabled)
-                .map(User::getId)
+        return playerRepository.findByUsername(username)
+                .filter(Player::isEnabled)
+                .map(Player::getId)
                 .orElseThrow(this::userNotFound);
     }
 
@@ -344,16 +344,16 @@ public class MessageService {
             MarkReadRequest request
     ) {
 
-        Long userId = getUserId(username);
+        Long playerId = getPlayerId(username);
 
-        User user = lockUser(userId);
+        Player player = lockPlayer(playerId);
 
-        if (!user.isEnabled()) {
+        if (!player.isEnabled()) {
             throw userNotFound();
         }
 
         Conversation conversation = conversationRepository
-                .findByIdAndParticipant(conversationId, userId)
+                .findByIdAndParticipant(conversationId, playerId)
                 .orElseThrow(() -> error(
                         HttpStatus.NOT_FOUND,
                         "conversationNotFound"
@@ -371,15 +371,15 @@ public class MessageService {
         }
 
         ConversationReadState state = readStateRepository
-                .findByConversation_IdAndUser_Id(
+                .findByConversation_IdAndPlayer_Id(
                         conversationId,
-                        userId
+                        playerId
                 )
                 .orElseGet(() ->
                         readStateRepository.save(
                                 new ConversationReadState(
                                         conversation,
-                                        user,
+                                        player,
                                         request.messageId()
                                 )
                         )
@@ -390,49 +390,49 @@ public class MessageService {
 
     public UnreadCountResponse getUnreadCount(String username) {
 
-        Long userId = getEnabledUserId(username);
+        Long playerId = getEnabledPlayerId(username);
 
         return new UnreadCountResponse(
-                messageRepository.countUnreadByUserId(userId)
+                messageRepository.countUnreadByPlayerId(playerId)
         );
     }
 
-    private Connection lockConnection(
-            Long connectionId,
-            Long userId
+    private RosterConnection lockRosterConnection(
+            Long rosterConnectionId,
+            Long playerId
     ) {
 
-        var participants = connectionRepository
-                .findParticipantIds(connectionId, userId)
+        var participants = rosterConnectionRepository
+                .findParticipantIds(rosterConnectionId, playerId)
                 .orElseThrow(this::connectionNotFound);
 
         Long firstId = participants.getFirstId();
         Long secondId = participants.getSecondId();
 
-        lockUser(Math.min(firstId, secondId));
-        lockUser(Math.max(firstId, secondId));
+        lockPlayer(Math.min(firstId, secondId));
+        lockPlayer(Math.max(firstId, secondId));
 
-        return connectionRepository
-                .findByIdForUpdate(connectionId)
-                .filter(connection -> connection.includes(userId))
+        return rosterConnectionRepository
+                .findByIdForUpdate(rosterConnectionId)
+                .filter(rosterConnection -> rosterConnection.includes(playerId))
                 .orElseThrow(this::connectionNotFound);
     }
 
-    private User lockUser(Long userId) {
+    private Player lockPlayer(Long playerId) {
 
-        return userRepository.findByIdForUpdate(userId)
+        return playerRepository.findByIdForUpdate(playerId)
                 .orElseThrow(this::userNotFound);
     }
 
-    private Long getUserId(String username) {
+    private Long getPlayerId(String username) {
 
-        return userRepository.findIdByUsername(username)
+        return playerRepository.findIdByUsername(username)
                 .orElseThrow(this::userNotFound);
     }
 
     private MessageResponse toMessageResponse(
             Message message,
-            Long userId
+            Long playerId
     ) {
 
         return new MessageResponse(
@@ -443,7 +443,7 @@ public class MessageService {
                 message.getContent(),
                 toVideoAttachment(message),
                 message.getCreatedAt(),
-                message.getSender().getId().equals(userId)
+                message.getSender().getId().equals(playerId)
         );
     }
 
@@ -503,10 +503,10 @@ public class MessageService {
             Long messageId
     ) {
 
-        Long userId = getEnabledUserId(username);
+        Long playerId = getEnabledPlayerId(username);
 
         conversationRepository
-                .findByIdAndParticipant(conversationId, userId)
+                .findByIdAndParticipant(conversationId, playerId)
                 .orElseThrow(() -> error(
                         HttpStatus.NOT_FOUND,
                         "conversationNotFound"

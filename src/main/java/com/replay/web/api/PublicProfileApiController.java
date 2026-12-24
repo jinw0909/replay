@@ -1,8 +1,8 @@
 package com.replay.web.api;
 
-import com.replay.domain.user.dto.PublicProfileResponse;
-import com.replay.domain.user.dto.UserSearchResponse;
-import com.replay.domain.user.service.PublicProfileService;
+import com.replay.domain.player.dto.PublicProfileResponse;
+import com.replay.domain.player.dto.PlayerSearchResponse;
+import com.replay.domain.player.service.PublicProfileService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
@@ -11,13 +11,13 @@ import java.util.List;
 
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/api/users")
+@RequestMapping("/api/players")
 public class PublicProfileApiController {
 
     private final PublicProfileService publicProfileService;
 
     @GetMapping("/search")
-    public List<UserSearchResponse> searchUsers(
+    public List<PlayerSearchResponse> searchUsers(
             Principal principal,
             @RequestParam("username") String username
     ) {

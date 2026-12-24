@@ -1,6 +1,6 @@
 package com.replay.domain.video.entity;
 
-import com.replay.domain.user.entity.User;
+import com.replay.domain.player.entity.Player;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -45,7 +45,7 @@ public class VideoAccessGrant {
                     name = "fk_video_access_grant_recipient"
             )
     )
-    private User recipient;
+    private Player recipient;
 
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
@@ -53,7 +53,7 @@ public class VideoAccessGrant {
 
     public VideoAccessGrant(
             Video video,
-            User recipient
+            Player recipient
     ) {
         this.video = video;
         this.recipient = recipient;

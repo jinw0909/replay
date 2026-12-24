@@ -15,18 +15,18 @@ import java.util.Optional;
 public interface CoachingRequestRepository
         extends JpaRepository<CoachingRequest, Long> {
 
-    Optional<CoachingRequest> findByConnection_IdAndStatus(
-            Long connectionId,
+    Optional<CoachingRequest> findByRosterConnection_IdAndStatus(
+            Long rosterConnectionId,
             CoachingRequestStatus status
     );
 
-    boolean existsByConnection_IdAndStatus(
-            Long connectionId,
+    boolean existsByRosterConnection_IdAndStatus(
+            Long rosterConnectionId,
             CoachingRequestStatus status
     );
 
-    List<CoachingRequest> findAllByConnection_IdAndStatus(
-            Long connectionId,
+    List<CoachingRequest> findAllByRosterConnection_IdAndStatus(
+            Long rosterConnectionId,
             CoachingRequestStatus status
     );
 
@@ -60,16 +60,16 @@ public interface CoachingRequestRepository
     );
 
     @Query("""
-            SELECT r.connection.id
+            SELECT r.rosterConnection.id
             FROM CoachingRequest r
             WHERE r.id = :id
               AND (
-                  r.sender.id = :userId
-                  OR r.recipient.id = :userId
+                  r.sender.id = :playerId
+                  OR r.recipient.id = :playerId
               )
             """)
-    Optional<Long> findConnectionId(
+    Optional<Long> findRosterConnectionId(
             @Param("id") Long id,
-            @Param("userId") Long userId
+            @Param("playerId") Long playerId
     );
 }

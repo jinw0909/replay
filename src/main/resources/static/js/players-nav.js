@@ -37,7 +37,7 @@
         try {
 
             const counts = await Promise.all([
-                getCount('/api/me/connections/requests/pending-count'),
+                getCount('/api/me/roster/requests/pending-count'),
                 getCount('/api/me/coaching/requests/pending-count')
             ]);
 

@@ -2,7 +2,7 @@ package com.replay.domain.coaching.dto;
 
 import com.replay.domain.coaching.entity.CoachingRequestStatus;
 import com.replay.domain.coaching.entity.CoachingRequestType;
-import com.replay.domain.connection.dto.ConnectionDtos.PlayerSummary;
+import com.replay.domain.roster.dto.RosterDtos.PlayerSummary;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 
@@ -15,14 +15,14 @@ public final class CoachingDtos {
     }
 
     public record CreateRequest(
-            @NotNull @Positive Long connectionId,
+            @NotNull @Positive Long rosterConnectionId,
             @NotNull CoachingRequestType type
     ) {
     }
 
     public record RequestResponse(
             Long requestId,
-            Long connectionId,
+            Long rosterConnectionId,
             Long relationshipId,
             CoachingRequestType type,
             CoachingRequestStatus status,
@@ -35,7 +35,7 @@ public final class CoachingDtos {
 
     public record RelationshipResponse(
             Long relationshipId,
-            Long connectionId,
+            Long rosterConnectionId,
             PlayerSummary coach,
             PlayerSummary student,
             LocalDateTime startedAt

@@ -1,6 +1,6 @@
 package com.replay.global.security;
 
-import com.replay.domain.user.dto.GooglePasswordSetupAuthorization;
+import com.replay.domain.player.dto.GooglePasswordSetupAuthorization;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Component;

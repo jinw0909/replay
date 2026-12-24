@@ -53,13 +53,13 @@ public interface LessonRepository
             FROM Lesson l
             WHERE l.id = :id
               AND (
-                  l.student.id = :userId
-                  OR l.coach.id = :userId
+                  l.student.id = :playerId
+                  OR l.coach.id = :playerId
               )
             """)
     Optional<LessonParticipantIds> findParticipantIds(
             @Param("id") Long id,
-            @Param("userId") Long userId
+            @Param("playerId") Long playerId
     );
 
     interface LessonParticipantIds {

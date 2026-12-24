@@ -17,17 +17,17 @@ public class MessageApiController {
 
     private final MessageService messageService;
 
-    @PostMapping("/connections/{connectionId}/messages")
+    @PostMapping("/roster-connections/{rosterConnectionId}/messages")
     @ResponseStatus(HttpStatus.CREATED)
     public MessageResponse send(
             Principal principal,
-            @PathVariable("connectionId") Long connectionId,
+            @PathVariable("rosterConnectionId") Long rosterConnectionId,
             @Valid @RequestBody SendRequest request
     ) {
 
         return messageService.send(
                 principal.getName(),
-                connectionId,
+                rosterConnectionId,
                 request
         );
     }
@@ -42,15 +42,15 @@ public class MessageApiController {
         );
     }
 
-    @GetMapping("/connections/{connectionId}")
-    public ConversationResponse getByConnection(
+    @GetMapping("/roster-connections/{rosterConnectionId}")
+    public ConversationResponse getByRosterConnection(
             Principal principal,
-            @PathVariable("connectionId") Long connectionId
+            @PathVariable("rosterConnectionId") Long rosterConnectionId
     ) {
 
-        return messageService.getByConnection(
+        return messageService.getByRosterConnection(
                 principal.getName(),
-                connectionId
+                rosterConnectionId
         );
     }
 
@@ -96,17 +96,17 @@ public class MessageApiController {
         );
     }
 
-    @PostMapping("/connections/{connectionId}/videos")
+    @PostMapping("/roster-connections/{rosterConnectionId}/videos")
     @ResponseStatus(HttpStatus.CREATED)
     public MessageResponse sendVideo(
             Principal principal,
-            @PathVariable("connectionId") Long connectionId,
+            @PathVariable("rosterConnectionId") Long rosterConnectionId,
             @Valid @RequestBody SendVideoRequest request
     ) {
 
         return messageService.sendVideo(
                 principal.getName(),
-                connectionId,
+                rosterConnectionId,
                 request
         );
     }

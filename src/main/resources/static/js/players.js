@@ -1,6 +1,6 @@
 (() => {
 
-    const API = '/api/me/connections';
+    const API = '/api/me/roster';
     const REQUESTS_API = `${API}/requests`;
 
     const COACHING_API = '/api/me/coaching';
@@ -91,7 +91,7 @@
     }
 
     function playerId(player) {
-        return String(player.userId ?? player.id);
+        return String(player.playerId ?? player.id);
     }
 
     function playerRow(
@@ -114,7 +114,7 @@
             'player-profile-link'
         );
 
-        link.href = '/users/'
+        link.href = '/players/'
             + encodeURIComponent(player.username) + '?from=players';
 
         link.addEventListener('click', event => {
@@ -167,7 +167,7 @@
 
         const identity = element(
             'div',
-            'connection-identity'
+            'roster-connection-identity'
         );
 
         identity.append(
@@ -208,23 +208,23 @@
 
     function managedPlayerRow(connection) {
 
-        const id = connection.connectionId;
+        const id = connection.rosterConnectionId;
 
         const learning =
-            coaching.learning?.connectionId === id
+            coaching.learning?.rosterConnectionId === id
                 ? coaching.learning
                 : null;
 
         const teaching = coaching.teaching.find(
-            item => item.connectionId === id
+            item => item.rosterConnectionId === id
         );
 
         const outgoing = coachingSent.find(
-            item => item.connectionId === id
+            item => item.rosterConnectionId === id
         );
 
         const incoming = coachingReceived.find(
-            item => item.connectionId === id
+            item => item.rosterConnectionId === id
         );
 
         const relationship = learning || teaching;
@@ -311,7 +311,7 @@
                         {
                             method: 'POST',
                             body: JSON.stringify({
-                                connectionId: id,
+                                rosterConnectionId: id,
                                 type: 'INVITE_COACH'
                             })
                         }
@@ -358,7 +358,7 @@
         );
 
         const identity = row.querySelector(
-            '.connection-identity'
+            '.roster-connection-identity'
         );
 
         const label = learning
@@ -466,7 +466,7 @@
 
                 const connection = connections.find(
                     connection =>
-                        connection.connectionId === request.connectionId
+                        connection.rosterConnectionId === request.rosterConnectionId
                 );
 
                 player = connection?.player || player;
@@ -515,7 +515,7 @@
                 incoming
             );
 
-            row.querySelector('.connection-identity').append(
+            row.querySelector('.roster-connection-identity').append(
                 element(
                     'span',
                     '',
@@ -665,7 +665,7 @@
     async function search(keyword) {
 
         searchedPlayers = await api(
-            '/api/users/search?username='
+            '/api/players/search?username='
                 + encodeURIComponent(keyword)
         );
 

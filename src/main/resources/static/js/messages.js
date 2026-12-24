@@ -89,8 +89,8 @@
 
         const link = element('a', 'conversation-row');
 
-        link.href = '/messages/connections/'
-            + encodeURIComponent(item.connectionId);
+        link.href = '/messages/roster-connections/'
+            + encodeURIComponent(item.rosterConnectionId);
 
         const identity = element('div', 'conversation-identity');
 
@@ -187,7 +187,7 @@
 
         conversations.forEach((item, index) => {
 
-            const key = String(item.connectionId);
+            const key = String(item.rosterConnectionId);
             const signature = rowSignature(item);
             const previous = renderedRows.get(key);
 

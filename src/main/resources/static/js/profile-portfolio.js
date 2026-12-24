@@ -16,7 +16,7 @@
 
     const profileUrl = ownProfile
         ? '/api/me/profile'
-        : '/api/users/profile/'
+        : '/api/players/profile/'
             + encodeURIComponent(username);
 
     const visibilityButton = byId(

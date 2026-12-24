@@ -1,7 +1,7 @@
 (() => {
 
     const page = document.querySelector('.message-video-picker-page');
-    const connectionId = page.dataset.connectionId;
+    const rosterConnectionId = page.dataset.rosterConnectionId;
 
     const ui = window.ProfileVideoUI;
     const text = window.messagePickerText;
@@ -15,16 +15,16 @@
     const more = $('message-picker-more');
     const sendButton = $('message-picker-send');
 
-    const connectionApi = '/api/me/conversations/connections/'
-        + encodeURIComponent(connectionId);
+    const connectionApi = '/api/me/conversations/roster-connections/'
+        + encodeURIComponent(rosterConnectionId);
 
-    const chatUrl = '/messages/connections/'
-        + encodeURIComponent(connectionId);
+    const chatUrl = '/messages/roster-connections/'
+        + encodeURIComponent(rosterConnectionId);
 
     const backButton = $('message-picker-back');
 
     const pickerStorageKey =
-        'replay.chatPicker.' + connectionId;
+        'replay.chatPicker.' + rosterConnectionId;
 
     const returnToken = new URLSearchParams(
         location.search

@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 @Controller
 public class PublicProfilePageController {
 
-    @GetMapping("/users/{username}")
+    @GetMapping("/players/{username}")
     public String profile(
             @PathVariable("username") String username,
             @RequestParam(name = "from", required = false) String from,

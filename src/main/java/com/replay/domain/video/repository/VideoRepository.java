@@ -176,18 +176,18 @@ public interface VideoRepository extends JpaRepository<Video, Long> {
     FROM Video v
     WHERE v.id = :videoId
       AND (
-          v.owner.id = :userId
+          v.owner.id = :playerId
           OR EXISTS (
               SELECT g.id
               FROM VideoAccessGrant g
               WHERE g.video = v
-                AND g.recipient.id = :userId
+                AND g.recipient.id = :playerId
           )
       )
     """)
     Optional<Video> findAccessibleVideo(
             @Param("videoId") Long videoId,
-            @Param("userId") Long userId
+            @Param("playerId") Long playerId
     );
 
 
@@ -196,16 +196,16 @@ public interface VideoRepository extends JpaRepository<Video, Long> {
     SELECT v
     FROM Video v
     WHERE v.status = :status
-      AND v.owner.id <> :userId
+      AND v.owner.id <> :playerId
       AND EXISTS (
           SELECT g.id
           FROM VideoAccessGrant g
           WHERE g.video = v
-            AND g.recipient.id = :userId
+            AND g.recipient.id = :playerId
       )
     """)
     Page<Video> findSharedVideos(
-            @Param("userId") Long userId,
+            @Param("playerId") Long playerId,
             @Param("status") VideoStatus status,
             Pageable pageable
     );

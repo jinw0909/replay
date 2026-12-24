@@ -215,7 +215,7 @@
     font-weight: 600;
 }
 
-.connection-identity {
+.roster-connection-identity {
     display: flex;
     flex: 1;
     flex-direction: column;
@@ -225,7 +225,7 @@
     overflow-wrap: anywhere;
 }
 
-.connection-identity > span {
+.roster-connection-identity > span {
     color: var(--muted);
     font-size: 13px;
 }
